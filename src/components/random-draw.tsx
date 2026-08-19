@@ -822,7 +822,9 @@ export function RandomDraw() {
           <div
             className={cn(
               "mt-4 rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-              importOpen ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0",
+              importOpen
+                ? "translate-y-0 opacity-100"
+                : "-translate-y-3 opacity-0",
             )}
           >
             <p className="text-xs text-muted">
@@ -865,7 +867,11 @@ export function RandomDraw() {
               >
                 取消
               </Button>
-              <Button size="sm" disabled={!importText.trim()} onClick={importConfig}>
+              <Button
+                size="sm"
+                disabled={!importText.trim()}
+                onClick={importConfig}
+              >
                 应用配置
               </Button>
             </div>
@@ -884,53 +890,53 @@ export function RandomDraw() {
             抽选池还是空的，先在上面点封面把歌曲加进来。
           </p>
         ) : (
-            <>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-                {poolView.slice(0, poolShown).map((song) => {
-                  const key = songKey(song);
-                  const exiting = exitingPool.has(key);
-                  return (
-                    <div
-                      key={key}
-                      className={cn(
-                        "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card ring-2 ring-pink/80",
-                        "transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.4,0,0.2,1)]",
-                        exiting && "scale-95 opacity-0",
-                      )}
-                    >
-                      <CoverArt
-                        song={song}
-                        className="aspect-square w-full outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={busy || exiting}
-                        title={`将「${song.title}」移出抽选池`}
-                        onClick={() => togglePick(key)}
-                        className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
-                      <p className="truncate px-1.5 py-1 text-[10px] font-medium">
-                        {song.title}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-              {poolShown < poolView.length && (
-                <div className="mt-3 flex justify-center">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setPoolShown((n) => n + 40)}
+          <>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+              {poolView.slice(0, poolShown).map((song) => {
+                const key = songKey(song);
+                const exiting = exitingPool.has(key);
+                return (
+                  <div
+                    key={key}
+                    className={cn(
+                      "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card ring-2 ring-pink/80",
+                      "transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.4,0,0.2,1)]",
+                      exiting && "scale-95 opacity-0",
+                    )}
                   >
-                    再显示 40 首
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
+                    <CoverArt
+                      song={song}
+                      className="aspect-square w-full outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || exiting}
+                      title={`将「${song.title}」移出抽选池`}
+                      onClick={() => togglePick(key)}
+                      className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                    <p className="truncate px-1.5 py-1 text-[10px] font-medium">
+                      {song.title}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+            {poolShown < poolView.length && (
+              <div className="mt-3 flex justify-center">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPoolShown((n) => n + 40)}
+                >
+                  再显示 40 首
+                </Button>
+              </div>
+            )}
+          </>
+        )}
       </AutoHeight>
 
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
@@ -1045,7 +1051,9 @@ export function RandomDraw() {
               <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
                 {shownResult.title}
               </h2>
-              <p className="mt-1 text-sm text-deep-muted">{shownResult.artist}</p>
+              <p className="mt-1 text-sm text-deep-muted">
+                {shownResult.artist}
+              </p>
               <p className="mt-2 text-xs tracking-wide text-deep-muted">
                 {shownResult.category} · {shownResult.version}
               </p>
@@ -1087,53 +1095,54 @@ export function RandomDraw() {
             <p className="stream-in text-sm text-muted">还没有抽选记录。</p>
           ) : (
             <ul className="stream-in flex overflow-x-auto pb-1">
-                {history.map((item, index) => {
-                  const leave = leaving[item.id];
-                  return (
-                    <li
-                      key={item.id}
-                      className={cn(
-                        "relative shrink-0 overflow-hidden",
-                        "transition-[width,margin,opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]",
-                        leave === "out"
-                          ? "mr-0 w-0 scale-95 opacity-0 duration-300"
-                          : "mr-3 w-[228px] sm:w-[240px] duration-300",
-                        leave === "fade" && "scale-[0.96] opacity-0 duration-[280ms]",
-                      )}
-                    >
-                      <div className="w-[228px] rounded-2xl bg-white/85 p-3 shadow-card sm:w-[240px]">
-                        <span className="absolute left-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-ink/70 text-[11px] font-bold text-white">
-                          {index + 1}
-                        </span>
-                        <button
-                          type="button"
-                          title="删除这条记录"
-                          disabled={Boolean(leave)}
-                          onClick={() => leaveHistoryItem(item.id)}
-                          className="absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                        <CoverArt
-                          song={item.song}
-                          className="aspect-square w-full rounded-xl outline-none"
-                        />
-                        <h3 className="mt-3 truncate font-display text-sm font-extrabold">
-                          {item.song.title}
-                        </h3>
-                        <p className="truncate text-xs text-muted">
-                          {item.song.artist}
-                        </p>
-                        <p className="mt-1 truncate text-[11px] tracking-wide text-faint">
-                          {item.song.category} · {item.song.version}
-                        </p>
-                        <div className="mt-3">
-                          <LevelPills song={item.song} compact />
-                        </div>
+              {history.map((item, index) => {
+                const leave = leaving[item.id];
+                return (
+                  <li
+                    key={item.id}
+                    className={cn(
+                      "relative shrink-0 overflow-hidden",
+                      "transition-[width,margin,opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      leave === "out"
+                        ? "mr-0 w-0 scale-95 opacity-0 duration-300"
+                        : "mr-3 w-[228px] sm:w-[240px] duration-300",
+                      leave === "fade" &&
+                        "scale-[0.96] opacity-0 duration-[280ms]",
+                    )}
+                  >
+                    <div className="w-[228px] rounded-2xl bg-white/85 p-3 shadow-card sm:w-[240px]">
+                      <span className="absolute left-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-ink/70 text-[11px] font-bold text-white">
+                        {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        title="删除这条记录"
+                        disabled={Boolean(leave)}
+                        onClick={() => leaveHistoryItem(item.id)}
+                        className="absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                      <CoverArt
+                        song={item.song}
+                        className="aspect-square w-full rounded-xl outline-none"
+                      />
+                      <h3 className="mt-3 truncate font-display text-sm font-extrabold">
+                        {item.song.title}
+                      </h3>
+                      <p className="truncate text-xs text-muted">
+                        {item.song.artist}
+                      </p>
+                      <p className="mt-1 truncate text-[11px] tracking-wide text-faint">
+                        {item.song.category} · {item.song.version}
+                      </p>
+                      <div className="mt-3">
+                        <LevelPills song={item.song} compact />
                       </div>
-                    </li>
-                  );
-                })}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </AutoHeight>
