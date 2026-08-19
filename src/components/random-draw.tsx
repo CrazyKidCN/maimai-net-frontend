@@ -1,10 +1,14 @@
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   Dices,
   FileJson,
+  ListChecks,
   RotateCcw,
   Search,
+  Shuffle,
   SlidersHorizontal,
   Trash2,
   Upload,
@@ -651,28 +655,35 @@ export function RandomDraw() {
             点击歌曲封面以将歌曲添加进抽选池
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={busy || filtered.length === 0}
             onClick={pickAllFiltered}
-            className="text-sm font-medium text-pink hover:text-pink-deep disabled:opacity-50"
+            className={SECTION_ACTION_CLASS}
           >
+            <ListChecks className="size-3.5 text-pink" />
             一键全选
           </button>
           <button
             type="button"
             disabled={busy || filtered.length === 0}
             onClick={invertFiltered}
-            className="text-sm font-medium text-pink hover:text-pink-deep disabled:opacity-50"
+            className={SECTION_ACTION_CLASS}
           >
+            <Shuffle className="size-3.5 text-pink" />
             一键反选
           </button>
           <button
             type="button"
             onClick={() => setShowPool((v) => !v)}
-            className="text-sm font-medium text-muted hover:text-ink"
+            className={SECTION_ACTION_CLASS}
           >
+            {showPool ? (
+              <ChevronUp className="size-3.5 text-muted" />
+            ) : (
+              <ChevronDown className="size-3.5 text-muted" />
+            )}
             {showPool ? "收起列表" : "展开列表"}
           </button>
         </div>
@@ -754,7 +765,7 @@ export function RandomDraw() {
             type="button"
             disabled={busy || pool.length === 0}
             onClick={exportConfig}
-            className={POOL_ACTION_CLASS}
+            className={SECTION_ACTION_CLASS}
           >
             <Download className="size-3.5 text-pink" />
             导出抽选池歌曲
@@ -766,7 +777,7 @@ export function RandomDraw() {
               setImportOpen((v) => !v);
               setConfigMsg("");
             }}
-            className={POOL_ACTION_CLASS}
+            className={SECTION_ACTION_CLASS}
           >
             <Upload className="size-3.5 text-pink" />
             导入抽选池歌曲
@@ -1110,9 +1121,9 @@ export function RandomDraw() {
   );
 }
 
-// These two sit straight on the rainbow background, where the section's pink
-// text buttons wash out — same white pill as the reel toggles below them.
-const POOL_ACTION_CLASS =
+// Section-header actions sit straight on the rainbow background, where bare
+// text buttons wash out — same white pill as the reel toggles further down.
+const SECTION_ACTION_CLASS =
   "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-sm font-medium text-ink shadow-card backdrop-blur-md hover:shadow-card-hover disabled:opacity-50";
 
 function FilterLabel({ children }: { children: string }) {
