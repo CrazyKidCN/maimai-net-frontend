@@ -8,10 +8,10 @@ import {
   ListChecks,
   RotateCcw,
   Search,
-  Shuffle,
   SlidersHorizontal,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CoverArt } from "@/components/cover-art";
@@ -671,7 +671,7 @@ export function RandomDraw() {
             onClick={invertFiltered}
             className={SECTION_ACTION_CLASS}
           >
-            <Shuffle className="size-3.5 text-pink" />
+            <X className="size-3.5 text-pink" />
             一键反选
           </button>
           <button
