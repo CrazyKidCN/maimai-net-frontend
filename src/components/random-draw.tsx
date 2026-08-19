@@ -1,15 +1,26 @@
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Download,
   Dices,
   FileJson,
+  ListChecks,
+  ListX,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { CoverArt } from "@/components/cover-art";
 import { LevelPills } from "@/components/level-pills";
 import { Button } from "@/components/ui/button";
@@ -23,7 +34,6 @@ import {
   pickRandom,
   songKey,
   songs,
-  type ChartFilter,
   type DiffKey,
   type Song,
   type SongFilters,
@@ -34,9 +44,10 @@ const IDLE_SPEED = 28;
 const SPIN_SPEED = 2500;
 const STOP_EASE = 3;
 const STOP_MS = 6600;
-const ITEM_SIZE = 104;
 const ITEM_GAP = 10;
-const ITEM_STEP = ITEM_SIZE + ITEM_GAP;
+const COVER_NORMAL = 104;
+const COVER_BIG = 156;
+const REEL_TITLE_H = 26;
 
 type Phase = "idle" | "spinning" | "stopping" | "landed";
 
@@ -49,6 +60,19 @@ type HistoryItem = {
 const HIST_FADE_MS = 280;
 const HIST_SLIDE_MS = 340;
 const HIST_STAGGER_MS = 90;
+// Must stay in step with the card's own opacity/scale transition below, which
+// is what actually plays before the element unmounts.
+const CARD_EXIT_MS = 320;
+const REFLOW_MS = 340;
+const REFLOW_MIN_PX = 12;
+// How much a wrapping card swells at the midpoint of its flight, so it reads as
+// passing over the cards travelling the other way rather than through them.
+const WRAP_LIFT = 1.08;
+
+// FLIP has to read the new layout before the browser paints it, and the server
+// never animates anything.
+const useIsomorphicLayoutEffect =
+  typeof document === "undefined" ? useEffect : useLayoutEffect;
 
 function toggleValue<T>(list: T[], value: T) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -94,30 +118,22 @@ function easeStop(t: number) {
   return 1 - (1 - x) ** STOP_EASE;
 }
 
-const DIFF_KEYS = new Set<DiffKey>(["bas", "adv", "exp", "mas", "remas"]);
-const CHARTS = new Set<ChartFilter>(["all", "dx", "std"]);
+type PoolEntry = { title: string; image_file: string };
 
 type DrawConfig = {
   v: 1;
-  filters: SongFilters;
-  shuffleReel: boolean;
-  selected: { title: string; image_file: string }[];
+  pool: PoolEntry[];
 };
 
-function asStringArray(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.filter((x): x is string => typeof x === "string");
-}
-
+/** Accepts both the current `pool` field and the legacy `selected` one. */
 function parseDrawConfig(raw: string): DrawConfig {
   const data = JSON.parse(raw) as Record<string, unknown>;
-  const src = (data.filters ?? data) as Record<string, unknown>;
-  const chart = src.chart;
-  const diffs = asStringArray(src.diffs).filter((d): d is DiffKey =>
-    DIFF_KEYS.has(d as DiffKey),
-  );
-  const selectedRaw = Array.isArray(data.selected) ? data.selected : [];
-  const selected = selectedRaw.flatMap((item) => {
+  const list = Array.isArray(data.pool)
+    ? data.pool
+    : Array.isArray(data.selected)
+      ? data.selected
+      : [];
+  const pool = list.flatMap((item): PoolEntry[] => {
     if (!item || typeof item !== "object") return [];
     const row = item as { title?: unknown; image_file?: unknown };
     if (typeof row.title !== "string" || typeof row.image_file !== "string") {
@@ -125,19 +141,7 @@ function parseDrawConfig(raw: string): DrawConfig {
     }
     return [{ title: row.title, image_file: row.image_file }];
   });
-  return {
-    v: 1,
-    filters: {
-      query: typeof src.query === "string" ? src.query : "",
-      categories: asStringArray(src.categories),
-      versions: asStringArray(src.versions),
-      chart: CHARTS.has(chart as ChartFilter) ? (chart as ChartFilter) : "all",
-      diffs,
-      levels: asStringArray(src.levels),
-    },
-    shuffleReel: data.shuffleReel !== false,
-    selected,
-  };
+  return { v: 1, pool };
 }
 
 export function RandomDraw() {
@@ -149,9 +153,12 @@ export function RandomDraw() {
   const [resultOpen, setResultOpen] = useState(false);
   const [shownResult, setShownResult] = useState<Song | null>(null);
   const [showPool, setShowPool] = useState(true);
+  const [filteredShown, setFilteredShown] = useState(40);
   const [poolShown, setPoolShown] = useState(40);
-  const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [exitingPool, setExitingPool] = useState<Set<string>>(() => new Set());
   const [shuffleReel, setShuffleReel] = useState(true);
+  const [bigCover, setBigCover] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [configMsg, setConfigMsg] = useState("");
@@ -168,7 +175,9 @@ export function RandomDraw() {
   const stripLenRef = useRef(0);
   const poolRef = useRef<Song[]>([]);
   const shuffleRef = useRef(true);
-  const importLockRef = useRef(false);
+  const coverRef = useRef(COVER_NORMAL);
+  const stepRef = useRef(COVER_NORMAL + ITEM_GAP);
+  const clearResultRef = useRef<number>(undefined);
   const spinRef = useRef<{
     from: number;
     to: number;
@@ -179,20 +188,60 @@ export function RandomDraw() {
 
   const filtered = useMemo(() => filterSongs(songs, filters), [filters]);
   const pool = useMemo(
-    () => filtered.filter((s) => !excluded.has(songKey(s))),
-    [filtered, excluded],
+    () => songs.filter((s) => picked.has(songKey(s))),
+    [picked],
   );
+  // Songs mid-fade-out are already out of `pool` (so they cannot be drawn) but
+  // stay in the rendered list, in their own slot, until the transition ends.
+  const poolView = useMemo(
+    () =>
+      exitingPool.size === 0
+        ? pool
+        : songs.filter((s) => {
+            const key = songKey(s);
+            return picked.has(key) || exitingPool.has(key);
+          }),
+    [pool, picked, exitingPool],
+  );
+  const coverSize = bigCover ? COVER_BIG : COVER_NORMAL;
   poolRef.current = pool;
   shuffleRef.current = shuffleReel;
+  coverRef.current = coverSize;
+  stepRef.current = coverSize + ITEM_GAP;
   const busy = phase === "spinning" || phase === "stopping";
 
+  // The reel is the page's biggest list (~48 covers, each with its own
+  // lazy-load observer). Editing the pool must not re-render it, or the frame
+  // that the pool's own remove animation starts on drops.
+  const reelItems = useMemo(
+    () =>
+      strip.map((song, i) => (
+        <div
+          key={`${song.image_file}-${i}`}
+          data-reel-item
+          className={cn(
+            "relative shrink-0 overflow-hidden rounded-2xl bg-white/10",
+            phase === "landed" && i === winnerIndex && "ring-4 ring-pink",
+          )}
+          style={{ width: coverSize }}
+        >
+          <CoverArt
+            song={song}
+            className="block aspect-square w-full outline-none"
+          />
+          <p
+            className="truncate px-1.5 text-center text-[11px] font-medium text-deep-fg"
+            style={{ lineHeight: `${REEL_TITLE_H}px` }}
+          >
+            {song.title}
+          </p>
+        </div>
+      )),
+    [strip, phase, winnerIndex, coverSize],
+  );
+
   useEffect(() => {
-    if (importLockRef.current) {
-      importLockRef.current = false;
-      return;
-    }
-    setExcluded(new Set());
-    setPoolShown(40);
+    setFilteredShown(40);
   }, [filters]);
 
   useEffect(() => {
@@ -207,15 +256,36 @@ export function RandomDraw() {
 
   useEffect(() => {
     if (phase !== "idle") return;
-    setStrip(sampleLoop(pool, shuffleReel));
-    offsetRef.current = 0;
-    applyOffset(0);
+    const rebuild = () => {
+      setStrip(sampleLoop(poolRef.current, shuffleRef.current));
+      offsetRef.current = 0;
+      applyOffset(0);
+    };
+    // Rebuilding the reel replaces ~48 covers, each with its own lazy-load
+    // observer, which stalls a frame. Editing the pool must not pay that cost
+    // on the very frame its own remove animation starts on, so let the edit
+    // settle first. The first fill has nothing to stutter and fills at once.
+    if (stripLenRef.current === 0) {
+      rebuild();
+      return;
+    }
+    const id = window.setTimeout(rebuild, CARD_EXIT_MS + REFLOW_MS + 80);
+    return () => window.clearTimeout(id);
   }, [pool, phase, shuffleReel]);
 
   useEffect(() => {
     stripLenRef.current = strip.length;
     applyOffset(offsetRef.current);
   }, [strip]);
+
+  // Resizing the reel would slide the landed winner away from the pointer.
+  useEffect(() => {
+    if (phaseRef.current !== "landed" || winnerIndex === null) return;
+    const { viewW, itemW, step } = measure();
+    const to = winnerIndex * step - (viewW / 2 - itemW / 2);
+    offsetRef.current = to;
+    applyOffset(to);
+  }, [coverSize, winnerIndex]);
 
   useEffect(() => {
     let raf = 0;
@@ -232,7 +302,7 @@ export function RandomDraw() {
           offsetRef.current += (speed * dt) / 1000;
         }
         const loopItems = Math.max(1, Math.floor(stripLenRef.current / 2));
-        const loop = ITEM_STEP * loopItems;
+        const loop = stepRef.current * loopItems;
         if (loop > 0 && offsetRef.current >= loop) {
           offsetRef.current %= loop;
         }
@@ -272,7 +342,7 @@ export function RandomDraw() {
   function measure() {
     const rect = viewportRef.current?.getBoundingClientRect();
     const viewW = rect && rect.width > 80 ? rect.width : 720;
-    return { viewW, itemW: ITEM_SIZE, step: ITEM_STEP };
+    return { viewW, itemW: coverRef.current, step: stepRef.current };
   }
 
   function startSpin() {
@@ -298,12 +368,16 @@ export function RandomDraw() {
     }
     setResultOpen(false);
     setWinnerIndex(null);
-    window.setTimeout(() => {
+    // Keeps the previous winner on screen while the reel picks up speed. Held
+    // in a ref because `requestStop` publishes the next winner as soon as the
+    // player hits stop, which can happen before this fires.
+    window.clearTimeout(clearResultRef.current);
+    clearResultRef.current = window.setTimeout(() => {
       if (phaseRef.current !== "landed") setShownResult(null);
     }, 720);
     const nextStrip = sampleLoop(poolRef.current, shuffleRef.current);
     setStrip(nextStrip);
-    const loop = ITEM_STEP * Math.max(1, Math.floor(nextStrip.length / 2));
+    const loop = stepRef.current * Math.max(1, Math.floor(nextStrip.length / 2));
     offsetRef.current = loop > 0 ? offsetRef.current % loop : 0;
     applyOffset(offsetRef.current);
     phaseRef.current = "spinning";
@@ -347,6 +421,7 @@ export function RandomDraw() {
 
     spinRef.current = { from, to, start: performance.now(), duration, song: next };
     setWinner(next);
+    window.clearTimeout(clearResultRef.current);
     setShownResult(next);
     setWinnerIndex(winIdx);
     phaseRef.current = "stopping";
@@ -362,7 +437,6 @@ export function RandomDraw() {
   function resetFilters() {
     if (busy) return;
     setFilters(EMPTY_FILTERS);
-    setExcluded(new Set());
     setWinner(null);
     setShownResult(null);
     setResultOpen(false);
@@ -371,12 +445,61 @@ export function RandomDraw() {
     phaseRef.current = "idle";
   }
 
+  /** Holds keys in the rendered pool for one transition after they leave it. */
+  function fadeOutOfPool(keys: string[]) {
+    if (keys.length === 0) return;
+    setExitingPool((prev) => {
+      const next = new Set(prev);
+      for (const key of keys) next.add(key);
+      return next;
+    });
+    window.setTimeout(() => {
+      setExitingPool((prev) => {
+        const next = new Set(prev);
+        for (const key of keys) next.delete(key);
+        return next;
+      });
+    }, CARD_EXIT_MS);
+  }
+
+  function togglePick(key: string) {
+    if (picked.has(key)) {
+      setPicked((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+      fadeOutOfPool([key]);
+    } else {
+      setPicked((prev) => new Set(prev).add(key));
+    }
+  }
+
+  function pickAllFiltered() {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const s of filtered) next.add(songKey(s));
+      return next;
+    });
+  }
+
+  function invertFiltered() {
+    const keys = filtered.map(songKey);
+    setPicked((prev) => {
+      const next = new Set(prev);
+      for (const key of keys) {
+        if (next.has(key)) next.delete(key);
+        else next.add(key);
+      }
+      return next;
+    });
+    fadeOutOfPool(keys.filter((key) => picked.has(key)));
+  }
+
   function exportConfig() {
     const payload: DrawConfig = {
       v: 1,
-      filters,
-      shuffleReel,
-      selected: pool.map((s) => ({
+      pool: pool.map((s) => ({
         title: s.title,
         image_file: s.image_file,
       })),
@@ -390,28 +513,22 @@ export function RandomDraw() {
     a.click();
     URL.revokeObjectURL(url);
     void navigator.clipboard?.writeText(text).catch(() => undefined);
-    setConfigMsg(`已导出 ${payload.selected.length.toLocaleString("zh-CN")} 首候选`);
+    setConfigMsg(
+      `已导出抽选池 ${payload.pool.length.toLocaleString("zh-CN")} 首`,
+    );
   }
 
   function applyImportedText(raw: string) {
     try {
       const cfg = parseDrawConfig(raw);
-      const nextFiltered = filterSongs(songs, cfg.filters);
-      const selected = new Set(
-        cfg.selected.map((s) => `${s.title}::${s.image_file}`),
+      const known = new Set(songs.map(songKey));
+      const next = new Set(
+        cfg.pool
+          .map((s) => `${s.title}::${s.image_file}`)
+          .filter((key) => known.has(key)),
       );
-      const excl =
-        selected.size === 0
-          ? new Set<string>()
-          : new Set(
-              nextFiltered
-                .filter((s) => !selected.has(songKey(s)))
-                .map(songKey),
-            );
-      importLockRef.current = true;
-      setFilters(cfg.filters);
-      setShuffleReel(cfg.shuffleReel);
-      setExcluded(excl);
+      setPicked(next);
+      setExitingPool(new Set());
       setPoolShown(40);
       setShowPool(true);
       setWinner(null);
@@ -422,11 +539,7 @@ export function RandomDraw() {
       phaseRef.current = "idle";
       setImportOpen(false);
       setImportText("");
-      const kept =
-        selected.size === 0
-          ? nextFiltered.length
-          : nextFiltered.filter((s) => selected.has(songKey(s))).length;
-      setConfigMsg(`已导入，候选 ${kept.toLocaleString("zh-CN")} 首`);
+      setConfigMsg(`已导入，抽选池 ${next.size.toLocaleString("zh-CN")} 首`);
     } catch {
       setConfigMsg("JSON 无效，请检查后再试");
     }
@@ -473,7 +586,7 @@ export function RandomDraw() {
 
   const buttonLabel =
     phase === "spinning"
-      ? "抽选中, 点击停止"
+      ? "抽选中, 请点击停止"
       : phase === "stopping"
         ? "即将揭晓..."
         : winner
@@ -489,111 +602,24 @@ export function RandomDraw() {
         随机抽歌
       </h1>
       <p className="mt-3 max-w-2xl text-sm text-muted">
-        先筛出候选名单，再从里面抽出一首。默认是全曲库。
+        筛选歌曲，将歌曲添加进抽选池，再从里面抽出一首。默认是全曲库。
       </p>
 
       <section className="mt-8 rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-medium text-ink">
             <SlidersHorizontal className="size-4 text-pink" />
-            筛选候选
+            设置筛选条件
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={exportConfig}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink disabled:opacity-50"
-            >
-              <Download className="size-3.5" />
-              导出配置
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setImportOpen((v) => !v);
-                setConfigMsg("");
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink disabled:opacity-50"
-            >
-              <Upload className="size-3.5" />
-              导入配置
-            </button>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink"
-            >
-              <RotateCcw className="size-3.5" />
-              重置
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink"
+          >
+            <RotateCcw className="size-3.5" />
+            重置
+          </button>
         </div>
-
-        <div
-          className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ gridTemplateRows: importOpen ? "1fr" : "0fr" }}
-        >
-          <div className="overflow-hidden">
-            <div
-              className={cn(
-                "mt-4 rounded-2xl bg-white/80 p-3 shadow-card transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                importOpen
-                  ? "translate-y-0 opacity-100"
-                  : "-translate-y-3 opacity-0",
-              )}
-            >
-              <p className="text-xs text-muted">
-                粘贴导出的 JSON，或直接选择配置文件，会还原筛选条件和选中的歌曲。
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                onChange={(e) => {
-                  onPickConfigFile(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-ink shadow-card hover:shadow-card-hover disabled:opacity-50"
-              >
-                <FileJson className="size-3.5 text-pink" />
-                选择 JSON 文件
-              </button>
-              <textarea
-                value={importText}
-                disabled={busy}
-                onChange={(e) => setImportText(e.target.value)}
-                placeholder='{ "v": 1, "filters": { ... }, "selected": [ ... ] }'
-                className="mt-2 h-36 w-full resize-y rounded-xl bg-white/90 p-3 font-mono text-xs text-ink outline-none ring-1 ring-line focus:ring-pink"
-              />
-              <div className="mt-2 flex justify-end gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setImportOpen(false);
-                    setImportText("");
-                  }}
-                >
-                  取消
-                </Button>
-                <Button size="sm" disabled={!importText.trim()} onClick={importConfig}>
-                  应用配置
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-        {configMsg && (
-          <p className="mt-3 text-xs font-medium text-pink">{configMsg}</p>
-        )}
 
         <label className="relative mt-4 block">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -708,118 +734,98 @@ export function RandomDraw() {
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
-            POOL
+            FILTERED
           </p>
           <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
-            候选 {pool.length.toLocaleString("zh-CN")} 首
+            满足筛选条件的歌曲 {filtered.length.toLocaleString("zh-CN")} 首
           </p>
           <p className="mt-1 text-xs text-muted">
-            点封面可排除，再点恢复。默认全部参加抽选。
-            {excluded.size > 0
-              ? ` 已排除 ${excluded.size.toLocaleString("zh-CN")} 首。`
-              : ""}
+            点击歌曲封面以将歌曲添加进抽选池
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {excluded.size > 0 && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setExcluded(new Set())}
-              className="text-sm font-medium text-pink hover:text-pink-deep"
-            >
-              恢复全部
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy || filtered.length === 0}
+            onClick={pickAllFiltered}
+            className={SECTION_ACTION_CLASS}
+          >
+            <ListChecks className="size-3.5 text-pink" />
+            一键全选
+          </button>
+          <button
+            type="button"
+            disabled={busy || filtered.length === 0}
+            onClick={invertFiltered}
+            className={SECTION_ACTION_CLASS}
+          >
+            <ListX className="size-3.5 text-pink" />
+            一键反选
+          </button>
           <button
             type="button"
             onClick={() => setShowPool((v) => !v)}
-            className="text-sm font-medium text-muted hover:text-ink"
+            className={SECTION_ACTION_CLASS}
           >
-            {showPool ? "收起名单" : "查看候选名单"}
+            {showPool ? (
+              <ChevronUp className="size-3.5 text-muted" />
+            ) : (
+              <ChevronDown className="size-3.5 text-muted" />
+            )}
+            {showPool ? "收起列表" : "展开列表"}
           </button>
         </div>
       </div>
 
       {showPool && (
-        <div className="mt-4">
+        <AutoHeight>
           {filtered.length === 0 ? (
-            <p className="text-sm text-muted">没有符合条件的曲目。</p>
+            <p className="stream-in text-sm text-muted">没有符合条件的曲目。</p>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-                {filtered.slice(0, poolShown).map((song) => {
+                {filtered.slice(0, filteredShown).map((song) => {
                   const key = songKey(song);
-                  const selected = !excluded.has(key);
+                  const selected = picked.has(key);
                   return (
                     <button
                       key={key}
                       type="button"
                       disabled={busy}
-                      title={selected ? `点击排除「${song.title}」` : `点击恢复「${song.title}」`}
-                      onClick={() => {
-                        setExcluded((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(key)) next.delete(key);
-                          else next.add(key);
-                          return next;
-                        });
-                      }}
-                      className={cn(
-                        "group relative overflow-hidden rounded-lg bg-white/80 text-left shadow-card transition-[transform,box-shadow,opacity] duration-150",
-                        "cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover",
+                      title={
                         selected
-                          ? "ring-2 ring-pink/80"
-                          : "opacity-55 ring-1 ring-line",
+                          ? `点击将「${song.title}」移出抽选池`
+                          : `点击将「${song.title}」加入抽选池`
+                      }
+                      onClick={() => togglePick(key)}
+                      className={cn(
+                        "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card transition-[transform,box-shadow] duration-150",
+                        "cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover",
+                        selected ? "ring-2 ring-pink/80" : "ring-1 ring-line",
                       )}
                     >
                       <CoverArt
                         song={song}
-                        className={cn(
-                          "aspect-square w-full outline-none transition-[filter] duration-150",
-                          !selected && "grayscale",
-                        )}
+                        className="aspect-square w-full outline-none"
                       />
-                      <span
-                        className={cn(
-                          "absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full text-white shadow-sm",
-                          selected ? "bg-pink" : "bg-ink/55",
-                        )}
-                      >
-                        {selected ? (
+                      {selected && (
+                        <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-pink text-white shadow-sm">
                           <Check className="size-3" strokeWidth={3} />
-                        ) : (
-                          <span className="block h-0.5 w-2.5 rounded-full bg-white" />
-                        )}
-                      </span>
-                      <span
-                        className={cn(
-                          "pointer-events-none absolute inset-x-0 bottom-6 flex justify-center opacity-0 transition-opacity duration-150",
-                          "group-hover:opacity-100",
-                        )}
-                      >
-                        <span className="rounded-full bg-ink/75 px-2 py-0.5 text-[10px] font-medium text-white">
-                          {selected ? "点击排除" : "点击恢复"}
                         </span>
-                      </span>
-                      <p
-                        className={cn(
-                          "truncate px-1.5 py-1 text-[10px] font-medium",
-                          !selected && "text-muted line-through",
-                        )}
-                      >
+                      )}
+                      <p className="truncate px-1.5 py-1 text-[10px] font-medium">
                         {song.title}
                       </p>
                     </button>
                   );
                 })}
               </div>
-              {poolShown < filtered.length && (
+              {filteredShown < filtered.length && (
                 <div className="mt-3 flex justify-center">
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => setPoolShown((n) => n + 40)}
+                    onClick={() => setFilteredShown((n) => n + 40)}
                   >
                     再显示 40 首
                   </Button>
@@ -827,10 +833,188 @@ export function RandomDraw() {
               )}
             </>
           )}
-        </div>
+        </AutoHeight>
       )}
 
-      <div className="mt-8 flex items-center justify-end">
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
+            POOL
+          </p>
+          <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
+            抽选池歌曲 {pool.length.toLocaleString("zh-CN")} 首
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            点击封面右上角的垃圾桶可将歌曲移出抽选池
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy || pool.length === 0}
+            onClick={exportConfig}
+            className={SECTION_ACTION_CLASS}
+          >
+            <Download className="size-3.5 text-pink" />
+            导出抽选池歌曲
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setImportOpen((v) => !v);
+              setConfigMsg("");
+            }}
+            className={SECTION_ACTION_CLASS}
+          >
+            <Upload className="size-3.5 text-pink" />
+            导入抽选池歌曲
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ gridTemplateRows: importOpen ? "1fr" : "0fr" }}
+      >
+        <div className="overflow-hidden">
+          <div
+            className={cn(
+              "mt-4 rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              importOpen
+                ? "translate-y-0 opacity-100"
+                : "-translate-y-3 opacity-0",
+            )}
+          >
+            <p className="text-xs text-muted">
+              粘贴导出的 JSON，或直接选择配置文件，里面的歌曲会还原到抽选池。
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(e) => {
+                onPickConfigFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-ink shadow-card hover:shadow-card-hover disabled:opacity-50"
+            >
+              <FileJson className="size-3.5 text-pink" />
+              选择 JSON 文件
+            </button>
+            <textarea
+              value={importText}
+              disabled={busy}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder='{ "v": 1, "pool": [ { "title": "...", "image_file": "..." } ] }'
+              className="mt-2 h-36 w-full resize-y rounded-xl bg-white/90 p-3 font-mono text-xs text-ink outline-none ring-1 ring-line focus:ring-pink"
+            />
+            <div className="mt-2 flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setImportOpen(false);
+                  setImportText("");
+                }}
+              >
+                取消
+              </Button>
+              <Button
+                size="sm"
+                disabled={!importText.trim()}
+                onClick={importConfig}
+              >
+                应用配置
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {configMsg && (
+        <p className="mt-3 inline-flex rounded-full bg-white/70 px-3 py-1 text-xs font-medium text-pink-deep shadow-card backdrop-blur-md">
+          {configMsg}
+        </p>
+      )}
+
+      <AutoHeight>
+        {poolView.length === 0 ? (
+          <p className="stream-in text-sm text-muted">
+            抽选池还是空的，先在上面点封面把歌曲加进来。
+          </p>
+        ) : (
+          <>
+            <ReflowGrid className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+              {poolView.slice(0, poolShown).map((song) => {
+                const key = songKey(song);
+                const exiting = exitingPool.has(key);
+                return (
+                  <div
+                    key={key}
+                    data-reflow-key={key}
+                    className={cn(
+                      "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card ring-2 ring-pink/80",
+                      "transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.4,0,0.2,1)]",
+                      exiting && "scale-95 opacity-0",
+                    )}
+                  >
+                    <CoverArt
+                      song={song}
+                      className="aspect-square w-full outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || exiting}
+                      title={`将「${song.title}」移出抽选池`}
+                      onClick={() => togglePick(key)}
+                      className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                    <p className="truncate px-1.5 py-1 text-[10px] font-medium">
+                      {song.title}
+                    </p>
+                  </div>
+                );
+              })}
+            </ReflowGrid>
+            {poolShown < poolView.length && (
+              <div className="mt-3 flex justify-center">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPoolShown((n) => n + 40)}
+                >
+                  再显示 40 首
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </AutoHeight>
+
+      <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
+        <label
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 text-sm text-ink shadow-card",
+            busy && "cursor-not-allowed opacity-60",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={bigCover}
+            disabled={busy}
+            onChange={(e) => setBigCover(e.target.checked)}
+            className="size-4 accent-pink"
+          />
+          放大歌曲封面
+        </label>
         <label
           className={cn(
             "inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 text-sm text-ink shadow-card",
@@ -851,32 +1035,15 @@ export function RandomDraw() {
       <section className="mt-3 rounded-[2rem] bg-deep/82 px-3 pb-5 pt-4 text-deep-fg shadow-card backdrop-blur-md sm:px-5 sm:pb-6 sm:pt-5">
         <div
           ref={viewportRef}
-          className="reel-viewport relative h-[112px] w-full overflow-hidden rounded-2xl sm:h-[116px]"
+          className="reel-viewport relative w-full overflow-hidden rounded-2xl transition-[height] duration-300 ease-out"
+          style={{ height: coverSize + REEL_TITLE_H + 12 }}
         >
           <div
             ref={trackRef}
             className="absolute top-0 left-0 flex h-full items-center will-change-transform"
             style={{ gap: ITEM_GAP }}
           >
-            {strip.map((song, i) => {
-              const active = phase === "landed" && i === winnerIndex;
-              return (
-                <div
-                  key={`${song.image_file}-${i}`}
-                  data-reel-item
-                  className={cn(
-                    "relative shrink-0 overflow-hidden rounded-2xl bg-white/10",
-                    active && "ring-4 ring-pink",
-                  )}
-                  style={{ width: ITEM_SIZE, height: ITEM_SIZE }}
-                >
-                  <CoverArt
-                    song={song}
-                    className="block size-full outline-none"
-                  />
-                </div>
-              );
-            })}
+            {reelItems}
           </div>
         </div>
 
@@ -894,7 +1061,7 @@ export function RandomDraw() {
           </Button>
           {pool.length === 0 && (
             <p className="mt-3 text-center text-sm text-deep-muted">
-              候选名单是空的，先放宽筛选条件。
+              抽选池是空的，先在上面把歌曲加进抽选池。
             </p>
           )}
         </div>
@@ -920,7 +1087,9 @@ export function RandomDraw() {
               <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
                 {shownResult.title}
               </h2>
-              <p className="mt-1 text-sm text-deep-muted">{shownResult.artist}</p>
+              <p className="mt-1 text-sm text-deep-muted">
+                {shownResult.artist}
+              </p>
               <p className="mt-2 text-xs tracking-wide text-deep-muted">
                 {shownResult.category} · {shownResult.version}
               </p>
@@ -957,61 +1126,215 @@ export function RandomDraw() {
           )}
         </div>
 
-        {history.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">还没有抽选记录。</p>
-        ) : (
-          <ul className="mt-4 flex overflow-x-auto pb-1">
-            {history.map((item, index) => {
-              const leave = leaving[item.id];
-              return (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "relative shrink-0 overflow-hidden",
-                    "transition-[width,margin,opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]",
-                    leave === "out"
-                      ? "mr-0 w-0 scale-95 opacity-0 duration-300"
-                      : "mr-3 w-[228px] sm:w-[240px] duration-300",
-                    leave === "fade" && "scale-[0.96] opacity-0 duration-[280ms]",
-                  )}
-                >
-                  <div className="w-[228px] rounded-2xl bg-white/85 p-3 shadow-card sm:w-[240px]">
-                    <span className="absolute left-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-ink/70 text-[11px] font-bold text-white">
-                      {index + 1}
-                    </span>
-                    <button
-                      type="button"
-                      title="删除这条记录"
-                      disabled={Boolean(leave)}
-                      onClick={() => leaveHistoryItem(item.id)}
-                      className="absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                    <CoverArt
-                      song={item.song}
-                      className="aspect-square w-full rounded-xl outline-none"
-                    />
-                    <h3 className="mt-3 truncate font-display text-sm font-extrabold">
-                      {item.song.title}
-                    </h3>
-                    <p className="truncate text-xs text-muted">{item.song.artist}</p>
-                    <p className="mt-1 truncate text-[11px] tracking-wide text-faint">
-                      {item.song.category} · {item.song.version}
-                    </p>
-                    <div className="mt-3">
-                      <LevelPills song={item.song} compact />
+        <AutoHeight>
+          {history.length === 0 ? (
+            <p className="stream-in text-sm text-muted">还没有抽选记录。</p>
+          ) : (
+            <ul className="stream-in flex overflow-x-auto pb-1">
+              {history.map((item, index) => {
+                const leave = leaving[item.id];
+                return (
+                  <li
+                    key={item.id}
+                    className={cn(
+                      "relative shrink-0 overflow-hidden",
+                      "transition-[width,margin,opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      leave === "out"
+                        ? "mr-0 w-0 scale-95 opacity-0 duration-300"
+                        : "mr-3 w-[228px] sm:w-[240px] duration-300",
+                      leave === "fade" &&
+                        "scale-[0.96] opacity-0 duration-[280ms]",
+                    )}
+                  >
+                    <div className="w-[228px] rounded-2xl bg-white/85 p-3 shadow-card sm:w-[240px]">
+                      <span className="absolute left-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-ink/70 text-[11px] font-bold text-white">
+                        {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        title="删除这条记录"
+                        disabled={Boolean(leave)}
+                        onClick={() => leaveHistoryItem(item.id)}
+                        className="absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                      <CoverArt
+                        song={item.song}
+                        className="aspect-square w-full rounded-xl outline-none"
+                      />
+                      <h3 className="mt-3 truncate font-display text-sm font-extrabold">
+                        {item.song.title}
+                      </h3>
+                      <p className="truncate text-xs text-muted">
+                        {item.song.artist}
+                      </p>
+                      <p className="mt-1 truncate text-[11px] tracking-wide text-faint">
+                        {item.song.category} · {item.song.version}
+                      </p>
+                      <div className="mt-3">
+                        <LevelPills song={item.song} compact />
+                      </div>
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </AutoHeight>
       </section>
     </div>
   );
 }
+
+/**
+ * Animates its own height to whatever its content currently measures, so a
+ * section body grows or collapses instead of jumping when it swaps between an
+ * empty state and a list.
+ *
+ * Measured rather than driven by `grid-template-rows`: the empty state and the
+ * list swap in the same commit, so a content-driven collapse would have nothing
+ * left to shrink. A ResizeObserver also picks up rows appearing from "再显示
+ * 40 首" and cards leaving, which a dependency list would miss.
+ */
+function AutoHeight({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    setHeight(el.offsetHeight);
+    const observer = new ResizeObserver(() => setHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    // The cards' ring and drop shadow are box-shadows, so they paint outside
+    // the card box and the clip box would cut them off at the grid's left and
+    // bottom edges. The negative margin plus matching padding buys them room
+    // while keeping the content aligned with the section heading.
+    <div
+      className="-mx-1 overflow-hidden transition-[height] duration-[520ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+      style={{ height }}
+    >
+      <div ref={inner} className="px-1 pb-3 pt-4">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Animates the surviving cards from where they were to where the grid reflowed
+ * them. A CSS grid reflow is not transitionable, so removing a card would snap
+ * everything after it into place.
+ *
+ * Cards that stay on their row slide across. A card that wraps onto the end of
+ * the previous row travels a long diagonal against the direction everything
+ * else is moving, so it also scales up and takes a z-index for the duration —
+ * without that lift the two directions of travel just read as a collision.
+ *
+ * Positions come from `offsetLeft/offsetTop` rather than
+ * `getBoundingClientRect`, so they describe layout only — re-measuring a card
+ * mid-flight would otherwise pick up its own transform and restart the move.
+ */
+function ReflowGrid({
+  className,
+  children,
+}: {
+  className: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const placed = useRef(new Map<string, { x: number; y: number }>());
+
+  useIsomorphicLayoutEffect(() => {
+    const grid = ref.current;
+    if (!grid) return;
+    const originX = grid.offsetLeft;
+    const originY = grid.offsetTop;
+    const next = new Map<string, { x: number; y: number }>();
+    const moves: {
+      node: HTMLElement;
+      dx: number;
+      dy: number;
+      wrapped: boolean;
+    }[] = [];
+
+    // Read pass. Starting an animation invalidates style, so measuring and
+    // animating in one loop makes every card force its own reflow.
+    for (const child of grid.children) {
+      const node = child as HTMLElement;
+      const key = node.dataset.reflowKey;
+      if (!key) continue;
+      const spot = { x: node.offsetLeft - originX, y: node.offsetTop - originY };
+      next.set(key, spot);
+      const before = placed.current.get(key);
+      if (!before) continue;
+      const dx = before.x - spot.x;
+      const dy = before.y - spot.y;
+      // A slot change moves a card by at least a column; anything smaller is
+      // the grid shifting a few pixels (a scrollbar appearing, say) and
+      // animating it just makes the row twitch.
+      if (Math.abs(dy) >= REFLOW_MIN_PX) {
+        moves.push({ node, dx, dy, wrapped: true });
+      } else if (Math.abs(dx) >= REFLOW_MIN_PX) {
+        moves.push({ node, dx, dy: 0, wrapped: false });
+      }
+    }
+    placed.current = next;
+
+    // Write pass.
+    const timing = {
+      duration: REFLOW_MS,
+      easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+    };
+    for (const { node, dx, dy, wrapped } of moves) {
+      if (!wrapped) {
+        node.animate(
+          [
+            { transform: `translate(${dx}px, 0px)` },
+            { transform: "translate(0px, 0px)" },
+          ],
+          timing,
+        );
+        continue;
+      }
+      node.style.zIndex = "1";
+      const flight = node.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(1)` },
+          {
+            transform: `translate(${dx / 2}px, ${dy / 2}px) scale(${WRAP_LIFT})`,
+            offset: 0.5,
+          },
+          { transform: "translate(0px, 0px) scale(1)" },
+        ],
+        timing,
+      );
+      flight.finished
+        .then(() => {
+          node.style.zIndex = "";
+        })
+        .catch(() => {
+          node.style.zIndex = "";
+        });
+    }
+  });
+
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
+}
+
+// Section-header actions sit straight on the rainbow background, where bare
+// text buttons wash out — same white pill as the reel toggles further down.
+const SECTION_ACTION_CLASS =
+  "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-sm font-medium text-ink shadow-card backdrop-blur-md hover:shadow-card-hover disabled:opacity-50";
 
 function FilterLabel({ children }: { children: string }) {
   return (
