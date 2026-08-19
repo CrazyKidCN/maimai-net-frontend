@@ -15,7 +15,7 @@ export function SongCard({
       type="button"
       onClick={() => onOpen(song)}
       className={cn(
-        "group flex flex-col overflow-hidden rounded-xl bg-white/75 text-left shadow-card backdrop-blur-md",
+        "group flex size-full flex-col overflow-hidden rounded-xl bg-white/75 text-left shadow-card backdrop-blur-md",
         "transition-[transform,box-shadow] duration-200 ease-out",
         "hover:-translate-y-0.5 hover:shadow-card-hover",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink",

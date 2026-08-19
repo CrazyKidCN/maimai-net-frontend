@@ -117,7 +117,7 @@ export function SongBrowser({
           没有符合条件的曲目，试试换个关键词。
         </p>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-6 grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {shown.map((song, i) => (
             <StreamIn
               key={`${song.title}-${song.image_file}`}
