@@ -503,102 +503,15 @@ export function RandomDraw() {
             <SlidersHorizontal className="size-4 text-pink" />
             设置筛选条件
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={exportConfig}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink disabled:opacity-50"
-            >
-              <Download className="size-3.5" />
-              导出配置
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setImportOpen((v) => !v);
-                setConfigMsg("");
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink disabled:opacity-50"
-            >
-              <Upload className="size-3.5" />
-              导入配置
-            </button>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink"
-            >
-              <RotateCcw className="size-3.5" />
-              重置
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink"
+          >
+            <RotateCcw className="size-3.5" />
+            重置
+          </button>
         </div>
-
-        <div
-          className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ gridTemplateRows: importOpen ? "1fr" : "0fr" }}
-        >
-          <div className="overflow-hidden">
-            <div
-              className={cn(
-                "mt-4 rounded-2xl bg-white/80 p-3 shadow-card transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-                importOpen
-                  ? "translate-y-0 opacity-100"
-                  : "-translate-y-3 opacity-0",
-              )}
-            >
-              <p className="text-xs text-muted">
-                粘贴导出的 JSON，或直接选择配置文件，里面的歌曲会还原到抽选池。
-              </p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/json,.json"
-                className="sr-only"
-                onChange={(e) => {
-                  onPickConfigFile(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-ink shadow-card hover:shadow-card-hover disabled:opacity-50"
-              >
-                <FileJson className="size-3.5 text-pink" />
-                选择 JSON 文件
-              </button>
-              <textarea
-                value={importText}
-                disabled={busy}
-                onChange={(e) => setImportText(e.target.value)}
-                placeholder='{ "v": 1, "pool": [ { "title": "...", "image_file": "..." } ] }'
-                className="mt-2 h-36 w-full resize-y rounded-xl bg-white/90 p-3 font-mono text-xs text-ink outline-none ring-1 ring-line focus:ring-pink"
-              />
-              <div className="mt-2 flex justify-end gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setImportOpen(false);
-                    setImportText("");
-                  }}
-                >
-                  取消
-                </Button>
-                <Button size="sm" disabled={!importText.trim()} onClick={importConfig}>
-                  应用配置
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-        {configMsg && (
-          <p className="mt-3 text-xs font-medium text-pink">{configMsg}</p>
-        )}
 
         <label className="relative mt-4 block">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -808,17 +721,106 @@ export function RandomDraw() {
         </div>
       )}
 
-      <div className="mt-8">
-        <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
-          POOL
-        </p>
-        <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
-          抽选池歌曲 {pool.length.toLocaleString("zh-CN")} 首
-        </p>
-        <p className="mt-1 text-xs text-muted">
-          点击封面右上角的垃圾桶可将歌曲移出抽选池
-        </p>
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
+            POOL
+          </p>
+          <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
+            抽选池歌曲 {pool.length.toLocaleString("zh-CN")} 首
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            点击封面右上角的垃圾桶可将歌曲移出抽选池
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy || pool.length === 0}
+            onClick={exportConfig}
+            className={POOL_ACTION_CLASS}
+          >
+            <Download className="size-3.5 text-pink" />
+            导出抽选池歌曲
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setImportOpen((v) => !v);
+              setConfigMsg("");
+            }}
+            className={POOL_ACTION_CLASS}
+          >
+            <Upload className="size-3.5 text-pink" />
+            导入抽选池歌曲
+          </button>
+        </div>
       </div>
+
+      <div
+        className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ gridTemplateRows: importOpen ? "1fr" : "0fr" }}
+      >
+        <div className="overflow-hidden">
+          <div
+            className={cn(
+              "mt-4 rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+              importOpen ? "translate-y-0 opacity-100" : "-translate-y-3 opacity-0",
+            )}
+          >
+            <p className="text-xs text-muted">
+              粘贴导出的 JSON，或直接选择配置文件，里面的歌曲会还原到抽选池。
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              onChange={(e) => {
+                onPickConfigFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-ink shadow-card hover:shadow-card-hover disabled:opacity-50"
+            >
+              <FileJson className="size-3.5 text-pink" />
+              选择 JSON 文件
+            </button>
+            <textarea
+              value={importText}
+              disabled={busy}
+              onChange={(e) => setImportText(e.target.value)}
+              placeholder='{ "v": 1, "pool": [ { "title": "...", "image_file": "..." } ] }'
+              className="mt-2 h-36 w-full resize-y rounded-xl bg-white/90 p-3 font-mono text-xs text-ink outline-none ring-1 ring-line focus:ring-pink"
+            />
+            <div className="mt-2 flex justify-end gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setImportOpen(false);
+                  setImportText("");
+                }}
+              >
+                取消
+              </Button>
+              <Button size="sm" disabled={!importText.trim()} onClick={importConfig}>
+                应用配置
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {configMsg && (
+        <p className="mt-3 inline-flex rounded-full bg-white/70 px-3 py-1 text-xs font-medium text-pink-deep shadow-card backdrop-blur-md">
+          {configMsg}
+        </p>
+      )}
 
       <div className="mt-4">
         {pool.length === 0 ? (
@@ -1074,6 +1076,11 @@ export function RandomDraw() {
     </div>
   );
 }
+
+// These two sit straight on the rainbow background, where the section's pink
+// text buttons wash out — same white pill as the reel toggles below them.
+const POOL_ACTION_CLASS =
+  "inline-flex h-9 items-center gap-1.5 rounded-full bg-white/70 px-3.5 text-sm font-medium text-ink shadow-card backdrop-blur-md hover:shadow-card-hover disabled:opacity-50";
 
 function FilterLabel({ children }: { children: string }) {
   return (
