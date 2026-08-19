@@ -13,7 +13,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CoverArt } from "@/components/cover-art";
 import { LevelPills } from "@/components/level-pills";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,9 @@ type HistoryItem = {
 const HIST_FADE_MS = 280;
 const HIST_SLIDE_MS = 340;
 const HIST_STAGGER_MS = 90;
+// Must stay in step with the card's own opacity/scale transition below, which
+// is what actually plays before the element unmounts.
+const CARD_EXIT_MS = 320;
 
 function toggleValue<T>(list: T[], value: T) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -136,6 +139,7 @@ export function RandomDraw() {
   const [filteredShown, setFilteredShown] = useState(40);
   const [poolShown, setPoolShown] = useState(40);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [exitingPool, setExitingPool] = useState<Set<string>>(() => new Set());
   const [shuffleReel, setShuffleReel] = useState(true);
   const [bigCover, setBigCover] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -143,9 +147,7 @@ export function RandomDraw() {
   const [configMsg, setConfigMsg] = useState("");
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [leaving, setLeaving] = useState<Record<string, "fade" | "out">>({});
-  const [historyHeight, setHistoryHeight] = useState<number>();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const historyBodyRef = useRef<HTMLDivElement>(null);
   const leavingIdsRef = useRef(new Set<string>());
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -172,6 +174,18 @@ export function RandomDraw() {
     () => songs.filter((s) => picked.has(songKey(s))),
     [picked],
   );
+  // Songs mid-fade-out are already out of `pool` (so they cannot be drawn) but
+  // stay in the rendered list, in their own slot, until the transition ends.
+  const poolView = useMemo(
+    () =>
+      exitingPool.size === 0
+        ? pool
+        : songs.filter((s) => {
+            const key = songKey(s);
+            return picked.has(key) || exitingPool.has(key);
+          }),
+    [pool, picked, exitingPool],
+  );
   const coverSize = bigCover ? COVER_BIG : COVER_NORMAL;
   poolRef.current = pool;
   shuffleRef.current = shuffleReel;
@@ -188,14 +202,6 @@ export function RandomDraw() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
   }, []);
-
-  // Re-measure after every history mutation so the wrapper has a concrete
-  // height to animate between. Stays `undefined` until mount so the first
-  // paint is not clipped.
-  useEffect(() => {
-    const el = historyBodyRef.current;
-    if (el) setHistoryHeight(el.offsetHeight);
-  }, [history, leaving]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -380,13 +386,34 @@ export function RandomDraw() {
     phaseRef.current = "idle";
   }
 
-  function togglePick(key: string) {
-    setPicked((prev) => {
+  /** Holds keys in the rendered pool for one transition after they leave it. */
+  function fadeOutOfPool(keys: string[]) {
+    if (keys.length === 0) return;
+    setExitingPool((prev) => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      for (const key of keys) next.add(key);
       return next;
     });
+    window.setTimeout(() => {
+      setExitingPool((prev) => {
+        const next = new Set(prev);
+        for (const key of keys) next.delete(key);
+        return next;
+      });
+    }, CARD_EXIT_MS);
+  }
+
+  function togglePick(key: string) {
+    if (picked.has(key)) {
+      setPicked((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+      fadeOutOfPool([key]);
+    } else {
+      setPicked((prev) => new Set(prev).add(key));
+    }
   }
 
   function pickAllFiltered() {
@@ -398,15 +425,16 @@ export function RandomDraw() {
   }
 
   function invertFiltered() {
+    const keys = filtered.map(songKey);
     setPicked((prev) => {
       const next = new Set(prev);
-      for (const s of filtered) {
-        const key = songKey(s);
+      for (const key of keys) {
         if (next.has(key)) next.delete(key);
         else next.add(key);
       }
       return next;
     });
+    fadeOutOfPool(keys.filter((key) => picked.has(key)));
   }
 
   function exportConfig() {
@@ -441,6 +469,7 @@ export function RandomDraw() {
           .filter((key) => known.has(key)),
       );
       setPicked(next);
+      setExitingPool(new Set());
       setPoolShown(40);
       setShowPool(true);
       setWinner(null);
@@ -690,9 +719,10 @@ export function RandomDraw() {
       </div>
 
       {showPool && (
-        <div className="mt-4">
+        <AutoHeight>
+          <div className="pt-4">
           {filtered.length === 0 ? (
-            <p className="text-sm text-muted">没有符合条件的曲目。</p>
+            <p className="stream-in text-sm text-muted">没有符合条件的曲目。</p>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
@@ -711,7 +741,7 @@ export function RandomDraw() {
                       }
                       onClick={() => togglePick(key)}
                       className={cn(
-                        "relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card transition-[transform,box-shadow] duration-150",
+                        "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card transition-[transform,box-shadow] duration-150",
                         "cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover",
                         selected ? "ring-2 ring-pink/80" : "ring-1 ring-line",
                       )}
@@ -745,7 +775,8 @@ export function RandomDraw() {
               )}
             </>
           )}
-        </div>
+          </div>
+        </AutoHeight>
       )}
 
       <div className="mt-8 flex flex-wrap items-end justify-between gap-3">
@@ -849,55 +880,62 @@ export function RandomDraw() {
         </p>
       )}
 
-      <div className="mt-4">
-        {pool.length === 0 ? (
-          <p className="text-sm text-muted">
-            抽选池还是空的，先在上面点封面把歌曲加进来。
-          </p>
-        ) : (
-          <>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-              {pool.slice(0, poolShown).map((song) => {
-                const key = songKey(song);
-                return (
-                  <div
-                    key={key}
-                    className="relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card ring-2 ring-pink/80"
-                  >
-                    <CoverArt
-                      song={song}
-                      className="aspect-square w-full outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={busy}
-                      title={`将「${song.title}」移出抽选池`}
-                      onClick={() => togglePick(key)}
-                      className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+      <AutoHeight>
+        <div className="pt-4">
+          {poolView.length === 0 ? (
+            <p className="stream-in text-sm text-muted">
+              抽选池还是空的，先在上面点封面把歌曲加进来。
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+                {poolView.slice(0, poolShown).map((song) => {
+                  const key = songKey(song);
+                  const exiting = exitingPool.has(key);
+                  return (
+                    <div
+                      key={key}
+                      className={cn(
+                        "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card ring-2 ring-pink/80",
+                        "transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.4,0,0.2,1)]",
+                        exiting && "scale-95 opacity-0",
+                      )}
                     >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                    <p className="truncate px-1.5 py-1 text-[10px] font-medium">
-                      {song.title}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-            {poolShown < pool.length && (
-              <div className="mt-3 flex justify-center">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setPoolShown((n) => n + 40)}
-                >
-                  再显示 40 首
-                </Button>
+                      <CoverArt
+                        song={song}
+                        className="aspect-square w-full outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy || exiting}
+                        title={`将「${song.title}」移出抽选池`}
+                        onClick={() => togglePick(key)}
+                        className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                      <p className="truncate px-1.5 py-1 text-[10px] font-medium">
+                        {song.title}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
-            )}
-          </>
-        )}
-      </div>
+              {poolShown < poolView.length && (
+                <div className="mt-3 flex justify-center">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setPoolShown((n) => n + 40)}
+                  >
+                    再显示 40 首
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </AutoHeight>
 
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
         <label
@@ -1048,19 +1086,8 @@ export function RandomDraw() {
           )}
         </div>
 
-        {/*
-          Animating an explicit pixel height, not `grid-template-rows`: the
-          empty state and the list swap in the same commit, so a content-driven
-          collapse would have nothing left to shrink and would snap instead.
-          The easing is deliberately flatter than the file's usual ease-out,
-          which spends ~70% of a 500ms run in its first 100ms and reads as a
-          jump over this much travel.
-        */}
-        <div
-          className="overflow-hidden transition-[height] duration-[520ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
-          style={{ height: historyHeight }}
-        >
-          <div ref={historyBodyRef} className="pt-4">
+        <AutoHeight>
+          <div className="pt-4">
             {history.length === 0 ? (
               <p className="stream-in text-sm text-muted">还没有抽选记录。</p>
             ) : (
@@ -1115,8 +1142,41 @@ export function RandomDraw() {
               </ul>
             )}
           </div>
-        </div>
+        </AutoHeight>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Animates its own height to whatever its content currently measures, so a
+ * section body grows or collapses instead of jumping when it swaps between an
+ * empty state and a list.
+ *
+ * Measured rather than driven by `grid-template-rows`: the empty state and the
+ * list swap in the same commit, so a content-driven collapse would have nothing
+ * left to shrink. A ResizeObserver also picks up rows appearing from "再显示
+ * 40 首" and cards leaving, which a dependency list would miss.
+ */
+function AutoHeight({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+
+  useEffect(() => {
+    const el = inner.current;
+    if (!el) return;
+    setHeight(el.offsetHeight);
+    const observer = new ResizeObserver(() => setHeight(el.offsetHeight));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      className="overflow-hidden transition-[height] duration-[520ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+      style={{ height }}
+    >
+      <div ref={inner}>{children}</div>
     </div>
   );
 }
