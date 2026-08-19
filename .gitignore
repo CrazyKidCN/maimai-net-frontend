@@ -11,3 +11,7 @@ coverage/
 !.env.example
 .DS_Store
 *.local
+
+# Song covers are fetched at build/deploy time (see DEPLOY.md), not committed.
+/public/covers/*
+!/public/covers/README.txt
