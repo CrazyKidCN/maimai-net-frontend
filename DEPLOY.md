@@ -156,6 +156,14 @@ node scripts/make-og-card.mjs
 
 发一条带链接的推文，或用 X 的 Post Inspector 抓一次即可验证。X 会缓存卡片，改完图之后需要它重新抓取才会更新。
 
+### 上线后自查
+
+`scripts/qa-seo.mjs` 会逐页断言标题唯一性、canonical、og / twitter 组、robots、JSON-LD、sitemap 与 og.jpg 尺寸，并用 Twitterbot、Googlebot、Baiduspider 的 UA 各抓一次确认拿到的是渲染后的 HTML：
+
+```bash
+node scripts/qa-seo.mjs https://maimai-net.cn
+```
+
 ### 一个容易踩的坑
 
 canonical 用的是 `VITE_PUBLIC_HOSTNAME` 这一个域名，所以务必保留上面 Nginx 里 `www` → 主域名的 301，否则两个域名会互相抢权重。
