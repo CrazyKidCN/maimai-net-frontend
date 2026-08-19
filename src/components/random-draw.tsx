@@ -478,7 +478,7 @@ export function RandomDraw() {
 
   const buttonLabel =
     phase === "spinning"
-      ? "抽选中, 点击停止"
+      ? "抽选中, 请点击停止"
       : phase === "stopping"
         ? "即将揭晓..."
         : winner
