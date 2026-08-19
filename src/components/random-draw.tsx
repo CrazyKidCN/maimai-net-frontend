@@ -207,6 +207,36 @@ export function RandomDraw() {
   stepRef.current = coverSize + ITEM_GAP;
   const busy = phase === "spinning" || phase === "stopping";
 
+  // The reel is the page's biggest list (~48 covers, each with its own
+  // lazy-load observer). Editing the pool must not re-render it, or the frame
+  // that the pool's own remove animation starts on drops.
+  const reelItems = useMemo(
+    () =>
+      strip.map((song, i) => (
+        <div
+          key={`${song.image_file}-${i}`}
+          data-reel-item
+          className={cn(
+            "relative shrink-0 overflow-hidden rounded-2xl bg-white/10",
+            phase === "landed" && i === winnerIndex && "ring-4 ring-pink",
+          )}
+          style={{ width: coverSize }}
+        >
+          <CoverArt
+            song={song}
+            className="block aspect-square w-full outline-none"
+          />
+          <p
+            className="truncate px-1.5 text-center text-[11px] font-medium text-deep-fg"
+            style={{ lineHeight: `${REEL_TITLE_H}px` }}
+          >
+            {song.title}
+          </p>
+        </div>
+      )),
+    [strip, phase, winnerIndex, coverSize],
+  );
+
   useEffect(() => {
     setFilteredShown(40);
   }, [filters]);
@@ -223,9 +253,21 @@ export function RandomDraw() {
 
   useEffect(() => {
     if (phase !== "idle") return;
-    setStrip(sampleLoop(pool, shuffleReel));
-    offsetRef.current = 0;
-    applyOffset(0);
+    const rebuild = () => {
+      setStrip(sampleLoop(poolRef.current, shuffleRef.current));
+      offsetRef.current = 0;
+      applyOffset(0);
+    };
+    // Rebuilding the reel replaces ~48 covers, each with its own lazy-load
+    // observer, which stalls a frame. Editing the pool must not pay that cost
+    // on the very frame its own remove animation starts on, so let the edit
+    // settle first. The first fill has nothing to stutter and fills at once.
+    if (stripLenRef.current === 0) {
+      rebuild();
+      return;
+    }
+    const id = window.setTimeout(rebuild, CARD_EXIT_MS + REFLOW_MS + 80);
+    return () => window.clearTimeout(id);
   }, [pool, phase, shuffleReel]);
 
   useEffect(() => {
@@ -998,31 +1040,7 @@ export function RandomDraw() {
             className="absolute top-0 left-0 flex h-full items-center will-change-transform"
             style={{ gap: ITEM_GAP }}
           >
-            {strip.map((song, i) => {
-              const active = phase === "landed" && i === winnerIndex;
-              return (
-                <div
-                  key={`${song.image_file}-${i}`}
-                  data-reel-item
-                  className={cn(
-                    "relative shrink-0 overflow-hidden rounded-2xl bg-white/10",
-                    active && "ring-4 ring-pink",
-                  )}
-                  style={{ width: coverSize }}
-                >
-                  <CoverArt
-                    song={song}
-                    className="block aspect-square w-full outline-none"
-                  />
-                  <p
-                    className="truncate px-1.5 text-center text-[11px] font-medium text-deep-fg"
-                    style={{ lineHeight: `${REEL_TITLE_H}px` }}
-                  >
-                    {song.title}
-                  </p>
-                </div>
-              );
-            })}
+            {reelItems}
           </div>
         </div>
 
@@ -1252,9 +1270,8 @@ function ReflowGrid({
       // A slot change moves a card by at least a column; anything smaller is
       // the grid shifting a few pixels (a scrollbar appearing, say) and
       // animating it just makes the row twitch.
-      if (Math.abs(dy) >= REFLOW_MIN_PX) {
-        moves.push({ node, dx: 0, wrapped: true });
-      } else if (Math.abs(dx) >= REFLOW_MIN_PX) {
+      if (Math.abs(dy) >= REFLOW_MIN_PX) moves.push({ node, dx: 0, wrapped: true });
+      else if (Math.abs(dx) >= REFLOW_MIN_PX) {
         moves.push({ node, dx, wrapped: false });
       }
     }
