@@ -1,0 +1,1048 @@
+import {
+  Check,
+  Download,
+  Dices,
+  FileJson,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CoverArt } from "@/components/cover-art";
+import { LevelPills } from "@/components/level-pills";
+import { Button } from "@/components/ui/button";
+import {
+  ALL_LEVELS,
+  ALL_VERSIONS,
+  CATEGORIES,
+  DIFFS,
+  EMPTY_FILTERS,
+  filterSongs,
+  pickRandom,
+  songKey,
+  songs,
+  type ChartFilter,
+  type DiffKey,
+  type Song,
+  type SongFilters,
+} from "@/data/songs";
+import { cn } from "@/lib/utils";
+
+const IDLE_SPEED = 28;
+const SPIN_SPEED = 2500;
+const STOP_EASE = 3;
+const STOP_MS = 6600;
+const ITEM_SIZE = 104;
+const ITEM_GAP = 10;
+const ITEM_STEP = ITEM_SIZE + ITEM_GAP;
+
+type Phase = "idle" | "spinning" | "stopping" | "landed";
+
+type HistoryItem = {
+  id: string;
+  song: Song;
+  at: number;
+};
+
+const HIST_FADE_MS = 280;
+const HIST_SLIDE_MS = 340;
+const HIST_STAGGER_MS = 90;
+
+function toggleValue<T>(list: T[], value: T) {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
+function sampleLoop(pool: Song[], shuffle: boolean, count = 24): Song[] {
+  if (pool.length === 0) return [];
+  const n = Math.max(count, pool.length);
+  const picks: Song[] = [];
+  for (let i = 0; i < n; i += 1) {
+    picks.push(pool[i % pool.length]);
+  }
+  if (shuffle) {
+    for (let i = picks.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = picks[i];
+      picks[i] = picks[j] ?? picks[0];
+      picks[j] = tmp ?? picks[0];
+    }
+  }
+  return [...picks, ...picks];
+}
+
+function pickFrom(pool: Song[]) {
+  return pool[Math.floor(Math.random() * pool.length)] ?? pool[0];
+}
+
+function nextInOrder(pool: Song[], prev: Song | undefined) {
+  if (pool.length === 0) return prev as Song;
+  if (!prev) return pool[0];
+  const i = pool.findIndex((s) => songKey(s) === songKey(prev));
+  return pool[i < 0 ? 0 : (i + 1) % pool.length];
+}
+
+function onlyFromPool(list: Song[], pool: Song[]) {
+  if (pool.length === 0) return [];
+  const allowed = new Set(pool.map(songKey));
+  return list.map((s) => (allowed.has(songKey(s)) ? s : pickFrom(pool)));
+}
+
+function easeStop(t: number) {
+  const x = Math.min(1, Math.max(0, t));
+  return 1 - (1 - x) ** STOP_EASE;
+}
+
+const DIFF_KEYS = new Set<DiffKey>(["bas", "adv", "exp", "mas", "remas"]);
+const CHARTS = new Set<ChartFilter>(["all", "dx", "std"]);
+
+type DrawConfig = {
+  v: 1;
+  filters: SongFilters;
+  shuffleReel: boolean;
+  selected: { title: string; image_file: string }[];
+};
+
+function asStringArray(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.filter((x): x is string => typeof x === "string");
+}
+
+function parseDrawConfig(raw: string): DrawConfig {
+  const data = JSON.parse(raw) as Record<string, unknown>;
+  const src = (data.filters ?? data) as Record<string, unknown>;
+  const chart = src.chart;
+  const diffs = asStringArray(src.diffs).filter((d): d is DiffKey =>
+    DIFF_KEYS.has(d as DiffKey),
+  );
+  const selectedRaw = Array.isArray(data.selected) ? data.selected : [];
+  const selected = selectedRaw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as { title?: unknown; image_file?: unknown };
+    if (typeof row.title !== "string" || typeof row.image_file !== "string") {
+      return [];
+    }
+    return [{ title: row.title, image_file: row.image_file }];
+  });
+  return {
+    v: 1,
+    filters: {
+      query: typeof src.query === "string" ? src.query : "",
+      categories: asStringArray(src.categories),
+      versions: asStringArray(src.versions),
+      chart: CHARTS.has(chart as ChartFilter) ? (chart as ChartFilter) : "all",
+      diffs,
+      levels: asStringArray(src.levels),
+    },
+    shuffleReel: data.shuffleReel !== false,
+    selected,
+  };
+}
+
+export function RandomDraw() {
+  const [filters, setFilters] = useState<SongFilters>(EMPTY_FILTERS);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [strip, setStrip] = useState<Song[]>([]);
+  const [winner, setWinner] = useState<Song | null>(null);
+  const [winnerIndex, setWinnerIndex] = useState<number | null>(null);
+  const [resultOpen, setResultOpen] = useState(false);
+  const [shownResult, setShownResult] = useState<Song | null>(null);
+  const [showPool, setShowPool] = useState(true);
+  const [poolShown, setPoolShown] = useState(40);
+  const [excluded, setExcluded] = useState<Set<string>>(() => new Set());
+  const [shuffleReel, setShuffleReel] = useState(true);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [configMsg, setConfigMsg] = useState("");
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [leaving, setLeaving] = useState<Record<string, "fade" | "out">>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const leavingIdsRef = useRef(new Set<string>());
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const offsetRef = useRef(0);
+  const phaseRef = useRef<Phase>("idle");
+  const reduceRef = useRef(false);
+  const stripLenRef = useRef(0);
+  const poolRef = useRef<Song[]>([]);
+  const shuffleRef = useRef(true);
+  const importLockRef = useRef(false);
+  const spinRef = useRef<{
+    from: number;
+    to: number;
+    start: number;
+    duration: number;
+    song: Song;
+  } | null>(null);
+
+  const filtered = useMemo(() => filterSongs(songs, filters), [filters]);
+  const pool = useMemo(
+    () => filtered.filter((s) => !excluded.has(songKey(s))),
+    [filtered, excluded],
+  );
+  poolRef.current = pool;
+  shuffleRef.current = shuffleReel;
+  const busy = phase === "spinning" || phase === "stopping";
+
+  useEffect(() => {
+    if (importLockRef.current) {
+      importLockRef.current = false;
+      return;
+    }
+    setExcluded(new Set());
+    setPoolShown(40);
+  }, [filters]);
+
+  useEffect(() => {
+    reduceRef.current = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+  }, []);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "idle") return;
+    setStrip(sampleLoop(pool, shuffleReel));
+    offsetRef.current = 0;
+    applyOffset(0);
+  }, [pool, phase, shuffleReel]);
+
+  useEffect(() => {
+    stripLenRef.current = strip.length;
+    applyOffset(offsetRef.current);
+  }, [strip]);
+
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(40, now - last);
+      last = now;
+      const current = phaseRef.current;
+
+      if (current === "idle" || current === "spinning") {
+        if (!(current === "idle" && reduceRef.current)) {
+          const speed = current === "spinning" ? SPIN_SPEED : IDLE_SPEED;
+          offsetRef.current += (speed * dt) / 1000;
+        }
+        const loopItems = Math.max(1, Math.floor(stripLenRef.current / 2));
+        const loop = ITEM_STEP * loopItems;
+        if (loop > 0 && offsetRef.current >= loop) {
+          offsetRef.current %= loop;
+        }
+        applyOffset(offsetRef.current);
+      } else if (current === "stopping" && spinRef.current) {
+        const { from, to, start, duration, song } = spinRef.current;
+        const t = Math.min(1, (now - start) / duration);
+        offsetRef.current = from + (to - from) * easeStop(t);
+        applyOffset(offsetRef.current);
+        if (t >= 1) {
+          offsetRef.current = to;
+          applyOffset(to);
+          phaseRef.current = "landed";
+          setPhase("landed");
+          setResultOpen(true);
+          setHistory((prev) => [
+            ...prev,
+            { id: `${Date.now()}-${songKey(song)}`, song, at: Date.now() },
+          ]);
+          spinRef.current = null;
+        }
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  function applyOffset(value: number) {
+    if (trackRef.current) {
+      trackRef.current.style.transform = `translate3d(${-value}px, 0, 0)`;
+    }
+  }
+
+  function measure() {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    const viewW = rect && rect.width > 80 ? rect.width : 720;
+    return { viewW, itemW: ITEM_SIZE, step: ITEM_STEP };
+  }
+
+  function startSpin() {
+    if (phaseRef.current === "spinning" || phaseRef.current === "stopping") return;
+    if (poolRef.current.length === 0) return;
+    if (reduceRef.current) {
+      const next = pickRandom(poolRef.current);
+      if (!next) return;
+      setWinner(next);
+      setShownResult(next);
+      setResultOpen(true);
+      setWinnerIndex(0);
+      setStrip([next]);
+      offsetRef.current = 0;
+      applyOffset(0);
+      phaseRef.current = "landed";
+      setPhase("landed");
+      setHistory((prev) => [
+        ...prev,
+        { id: `${Date.now()}-${songKey(next)}`, song: next, at: Date.now() },
+      ]);
+      return;
+    }
+    setResultOpen(false);
+    setWinnerIndex(null);
+    window.setTimeout(() => {
+      if (phaseRef.current !== "landed") setShownResult(null);
+    }, 720);
+    const nextStrip = sampleLoop(poolRef.current, shuffleRef.current);
+    setStrip(nextStrip);
+    const loop = ITEM_STEP * Math.max(1, Math.floor(nextStrip.length / 2));
+    offsetRef.current = loop > 0 ? offsetRef.current % loop : 0;
+    applyOffset(offsetRef.current);
+    phaseRef.current = "spinning";
+    setPhase("spinning");
+  }
+
+  function requestStop() {
+    if (phaseRef.current !== "spinning") return;
+    const source = poolRef.current;
+    const next = pickRandom(source);
+    if (!next) return;
+
+    const { viewW, itemW, step } = measure();
+    const from = offsetRef.current;
+    const idealDist = (SPIN_SPEED * STOP_MS) / 1000 / STOP_EASE;
+    const winIdx = Math.max(
+      Math.floor(from / step) + 10,
+      Math.round((from + idealDist + viewW / 2 - itemW / 2) / step),
+    );
+    const jitter = (Math.random() - 0.5) * itemW * 0.18;
+    const to = winIdx * step - (viewW / 2 - itemW / 2) + jitter;
+    const actualDist = Math.max(step * 8, to - from);
+    const duration = Math.max(3600, (STOP_EASE * actualDist * 1000) / SPIN_SPEED);
+
+    setStrip((prev) => {
+      const shuffle = shuffleRef.current;
+      const sanitized = onlyFromPool(prev, source);
+      const copy = sanitized.length
+        ? sanitized
+        : sampleLoop(source, shuffle);
+      while (copy.length <= winIdx + 8) {
+        copy.push(
+          shuffle
+            ? pickFrom(source)
+            : nextInOrder(source, copy[copy.length - 1]),
+        );
+      }
+      copy[winIdx] = next;
+      return copy;
+    });
+
+    spinRef.current = { from, to, start: performance.now(), duration, song: next };
+    setWinner(next);
+    setShownResult(next);
+    setWinnerIndex(winIdx);
+    phaseRef.current = "stopping";
+    setPhase("stopping");
+  }
+
+  function onDrawClick() {
+    const current = phaseRef.current;
+    if (current === "spinning") requestStop();
+    else if (current === "idle" || current === "landed") startSpin();
+  }
+
+  function resetFilters() {
+    if (busy) return;
+    setFilters(EMPTY_FILTERS);
+    setExcluded(new Set());
+    setWinner(null);
+    setShownResult(null);
+    setResultOpen(false);
+    setWinnerIndex(null);
+    setPhase("idle");
+    phaseRef.current = "idle";
+  }
+
+  function exportConfig() {
+    const payload: DrawConfig = {
+      v: 1,
+      filters,
+      shuffleReel,
+      selected: pool.map((s) => ({
+        title: s.title,
+        image_file: s.image_file,
+      })),
+    };
+    const text = `${JSON.stringify(payload, null, 2)}\n`;
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "maimai-draw-config.json";
+    a.click();
+    URL.revokeObjectURL(url);
+    void navigator.clipboard?.writeText(text).catch(() => undefined);
+    setConfigMsg(`已导出 ${payload.selected.length.toLocaleString("zh-CN")} 首候选`);
+  }
+
+  function applyImportedText(raw: string) {
+    try {
+      const cfg = parseDrawConfig(raw);
+      const nextFiltered = filterSongs(songs, cfg.filters);
+      const selected = new Set(
+        cfg.selected.map((s) => `${s.title}::${s.image_file}`),
+      );
+      const excl =
+        selected.size === 0
+          ? new Set<string>()
+          : new Set(
+              nextFiltered
+                .filter((s) => !selected.has(songKey(s)))
+                .map(songKey),
+            );
+      importLockRef.current = true;
+      setFilters(cfg.filters);
+      setShuffleReel(cfg.shuffleReel);
+      setExcluded(excl);
+      setPoolShown(40);
+      setShowPool(true);
+      setWinner(null);
+      setShownResult(null);
+      setResultOpen(false);
+      setWinnerIndex(null);
+      setPhase("idle");
+      phaseRef.current = "idle";
+      setImportOpen(false);
+      setImportText("");
+      const kept =
+        selected.size === 0
+          ? nextFiltered.length
+          : nextFiltered.filter((s) => selected.has(songKey(s))).length;
+      setConfigMsg(`已导入，候选 ${kept.toLocaleString("zh-CN")} 首`);
+    } catch {
+      setConfigMsg("JSON 无效，请检查后再试");
+    }
+  }
+
+  function importConfig() {
+    applyImportedText(importText);
+  }
+
+  function leaveHistoryItem(id: string, delay = 0) {
+    if (leavingIdsRef.current.has(id)) return;
+    leavingIdsRef.current.add(id);
+    window.setTimeout(() => {
+      setLeaving((m) => ({ ...m, [id]: "fade" }));
+    }, delay);
+    window.setTimeout(() => {
+      setLeaving((m) => ({ ...m, [id]: "out" }));
+    }, delay + HIST_FADE_MS);
+    window.setTimeout(() => {
+      setHistory((prev) => prev.filter((h) => h.id !== id));
+      setLeaving((m) => {
+        const next = { ...m };
+        delete next[id];
+        return next;
+      });
+      leavingIdsRef.current.delete(id);
+    }, delay + HIST_FADE_MS + HIST_SLIDE_MS);
+  }
+
+  function clearHistory() {
+    history.forEach((item, i) => leaveHistoryItem(item.id, i * HIST_STAGGER_MS));
+  }
+
+  function onPickConfigFile(file: File | undefined) {
+    if (!file) return;
+    void file
+      .text()
+      .then((text) => {
+        setImportText(text);
+        applyImportedText(text);
+      })
+      .catch(() => setConfigMsg("无法读取这个文件"));
+  }
+
+  const buttonLabel =
+    phase === "spinning"
+      ? "抽选中, 点击停止"
+      : phase === "stopping"
+        ? "即将揭晓..."
+        : winner
+          ? "再抽一次"
+          : "开始抽选";
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
+        RANDOM
+      </p>
+      <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-4xl">
+        随机抽歌
+      </h1>
+      <p className="mt-3 max-w-2xl text-sm text-muted">
+        先筛出候选名单，再从里面抽出一首。默认是全曲库。
+      </p>
+
+      <section className="mt-8 rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-ink">
+            <SlidersHorizontal className="size-4 text-pink" />
+            筛选候选
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={exportConfig}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink disabled:opacity-50"
+            >
+              <Download className="size-3.5" />
+              导出配置
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setImportOpen((v) => !v);
+                setConfigMsg("");
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink disabled:opacity-50"
+            >
+              <Upload className="size-3.5" />
+              导入配置
+            </button>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink"
+            >
+              <RotateCcw className="size-3.5" />
+              重置
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ gridTemplateRows: importOpen ? "1fr" : "0fr" }}
+        >
+          <div className="overflow-hidden">
+            <div
+              className={cn(
+                "mt-4 rounded-2xl bg-white/80 p-3 shadow-card transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                importOpen
+                  ? "translate-y-0 opacity-100"
+                  : "-translate-y-3 opacity-0",
+              )}
+            >
+              <p className="text-xs text-muted">
+                粘贴导出的 JSON，或直接选择配置文件，会还原筛选条件和选中的歌曲。
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                className="sr-only"
+                onChange={(e) => {
+                  onPickConfigFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-ink shadow-card hover:shadow-card-hover disabled:opacity-50"
+              >
+                <FileJson className="size-3.5 text-pink" />
+                选择 JSON 文件
+              </button>
+              <textarea
+                value={importText}
+                disabled={busy}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder='{ "v": 1, "filters": { ... }, "selected": [ ... ] }'
+                className="mt-2 h-36 w-full resize-y rounded-xl bg-white/90 p-3 font-mono text-xs text-ink outline-none ring-1 ring-line focus:ring-pink"
+              />
+              <div className="mt-2 flex justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setImportOpen(false);
+                    setImportText("");
+                  }}
+                >
+                  取消
+                </Button>
+                <Button size="sm" disabled={!importText.trim()} onClick={importConfig}>
+                  应用配置
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {configMsg && (
+          <p className="mt-3 text-xs font-medium text-pink">{configMsg}</p>
+        )}
+
+        <label className="relative mt-4 block">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <input
+            value={filters.query}
+            disabled={busy}
+            onChange={(e) =>
+              setFilters((f) => ({ ...f, query: e.target.value }))
+            }
+            placeholder="搜索曲名、艺术家…"
+            className="h-11 w-full rounded-full bg-white/80 pl-11 pr-4 text-sm text-ink shadow-card outline-none placeholder:text-faint focus:shadow-card-hover"
+          />
+        </label>
+
+        <FilterLabel>谱面类型</FilterLabel>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", "全部"],
+              ["dx", "DX"],
+              ["std", "标准"],
+            ] as const
+          ).map(([id, label]) => (
+            <Chip
+              key={id}
+              active={filters.chart === id}
+              disabled={busy}
+              onClick={() => setFilters((f) => ({ ...f, chart: id }))}
+            >
+              {label}
+            </Chip>
+          ))}
+        </div>
+
+        <FilterLabel>难度</FilterLabel>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {DIFFS.map((d) => (
+            <Chip
+              key={d.key}
+              active={filters.diffs.includes(d.key)}
+              disabled={busy}
+              onClick={() =>
+                setFilters((f) => ({
+                  ...f,
+                  diffs: toggleValue<DiffKey>(f.diffs, d.key),
+                }))
+              }
+            >
+              {d.label}
+            </Chip>
+          ))}
+        </div>
+
+        <FilterLabel>等级</FilterLabel>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {ALL_LEVELS.map((lv) => (
+            <Chip
+              key={lv}
+              active={filters.levels.includes(lv)}
+              disabled={busy}
+              onClick={() =>
+                setFilters((f) => ({
+                  ...f,
+                  levels: toggleValue(f.levels, lv),
+                }))
+              }
+            >
+              {lv}
+            </Chip>
+          ))}
+        </div>
+
+        <FilterLabel>分类</FilterLabel>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {CATEGORIES.map((cat) => (
+            <Chip
+              key={cat}
+              active={filters.categories.includes(cat)}
+              disabled={busy}
+              onClick={() =>
+                setFilters((f) => ({
+                  ...f,
+                  categories: toggleValue(f.categories, cat),
+                }))
+              }
+            >
+              {cat}
+            </Chip>
+          ))}
+        </div>
+
+        <FilterLabel>版本</FilterLabel>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {ALL_VERSIONS.map((ver) => (
+            <Chip
+              key={ver}
+              active={filters.versions.includes(ver)}
+              disabled={busy}
+              onClick={() =>
+                setFilters((f) => ({
+                  ...f,
+                  versions: toggleValue(f.versions, ver),
+                }))
+              }
+            >
+              {ver}
+            </Chip>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
+            POOL
+          </p>
+          <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
+            候选 {pool.length.toLocaleString("zh-CN")} 首
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            点封面可排除，再点恢复。默认全部参加抽选。
+            {excluded.size > 0
+              ? ` 已排除 ${excluded.size.toLocaleString("zh-CN")} 首。`
+              : ""}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {excluded.size > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setExcluded(new Set())}
+              className="text-sm font-medium text-pink hover:text-pink-deep"
+            >
+              恢复全部
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowPool((v) => !v)}
+            className="text-sm font-medium text-muted hover:text-ink"
+          >
+            {showPool ? "收起名单" : "查看候选名单"}
+          </button>
+        </div>
+      </div>
+
+      {showPool && (
+        <div className="mt-4">
+          {filtered.length === 0 ? (
+            <p className="text-sm text-muted">没有符合条件的曲目。</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+                {filtered.slice(0, poolShown).map((song) => {
+                  const key = songKey(song);
+                  const selected = !excluded.has(key);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={busy}
+                      title={selected ? `点击排除「${song.title}」` : `点击恢复「${song.title}」`}
+                      onClick={() => {
+                        setExcluded((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(key)) next.delete(key);
+                          else next.add(key);
+                          return next;
+                        });
+                      }}
+                      className={cn(
+                        "group relative overflow-hidden rounded-lg bg-white/80 text-left shadow-card transition-[transform,box-shadow,opacity] duration-150",
+                        "cursor-pointer hover:-translate-y-0.5 hover:shadow-card-hover",
+                        selected
+                          ? "ring-2 ring-pink/80"
+                          : "opacity-55 ring-1 ring-line",
+                      )}
+                    >
+                      <CoverArt
+                        song={song}
+                        className={cn(
+                          "aspect-square w-full outline-none transition-[filter] duration-150",
+                          !selected && "grayscale",
+                        )}
+                      />
+                      <span
+                        className={cn(
+                          "absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full text-white shadow-sm",
+                          selected ? "bg-pink" : "bg-ink/55",
+                        )}
+                      >
+                        {selected ? (
+                          <Check className="size-3" strokeWidth={3} />
+                        ) : (
+                          <span className="block h-0.5 w-2.5 rounded-full bg-white" />
+                        )}
+                      </span>
+                      <span
+                        className={cn(
+                          "pointer-events-none absolute inset-x-0 bottom-6 flex justify-center opacity-0 transition-opacity duration-150",
+                          "group-hover:opacity-100",
+                        )}
+                      >
+                        <span className="rounded-full bg-ink/75 px-2 py-0.5 text-[10px] font-medium text-white">
+                          {selected ? "点击排除" : "点击恢复"}
+                        </span>
+                      </span>
+                      <p
+                        className={cn(
+                          "truncate px-1.5 py-1 text-[10px] font-medium",
+                          !selected && "text-muted line-through",
+                        )}
+                      >
+                        {song.title}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+              {poolShown < filtered.length && (
+                <div className="mt-3 flex justify-center">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setPoolShown((n) => n + 40)}
+                  >
+                    再显示 40 首
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="mt-8 flex items-center justify-end">
+        <label
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 text-sm text-ink shadow-card",
+            busy && "cursor-not-allowed opacity-60",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={shuffleReel}
+            disabled={busy}
+            onChange={(e) => setShuffleReel(e.target.checked)}
+            className="size-4 accent-pink"
+          />
+          滚动列表乱序
+        </label>
+      </div>
+
+      <section className="mt-3 rounded-[2rem] bg-deep/82 px-3 pb-5 pt-4 text-deep-fg shadow-card backdrop-blur-md sm:px-5 sm:pb-6 sm:pt-5">
+        <div
+          ref={viewportRef}
+          className="reel-viewport relative h-[112px] w-full overflow-hidden rounded-2xl sm:h-[116px]"
+        >
+          <div
+            ref={trackRef}
+            className="absolute top-0 left-0 flex h-full items-center will-change-transform"
+            style={{ gap: ITEM_GAP }}
+          >
+            {strip.map((song, i) => {
+              const active = phase === "landed" && i === winnerIndex;
+              return (
+                <div
+                  key={`${song.image_file}-${i}`}
+                  data-reel-item
+                  className={cn(
+                    "relative shrink-0 overflow-hidden rounded-2xl bg-white/10",
+                    active && "ring-4 ring-pink",
+                  )}
+                  style={{ width: ITEM_SIZE, height: ITEM_SIZE }}
+                >
+                  <CoverArt
+                    song={song}
+                    className="block size-full outline-none"
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center">
+          <span className="h-8 w-0.5 bg-pink sm:h-10" />
+          <span className="border-x-8 border-t-[10px] border-x-transparent border-t-pink" />
+          <Button
+            size="lg"
+            className="mt-3"
+            disabled={phase === "stopping" || pool.length === 0}
+            onClick={onDrawClick}
+          >
+            <Dices className="size-4" />
+            {buttonLabel}
+          </Button>
+          {pool.length === 0 && (
+            <p className="mt-3 text-center text-sm text-deep-muted">
+              候选名单是空的，先放宽筛选条件。
+            </p>
+          )}
+        </div>
+
+        <div
+          className="overflow-hidden transition-[max-height] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ maxHeight: resultOpen ? 680 : 0 }}
+        >
+          {shownResult && (
+            <article
+              className={cn(
+                "mx-auto mt-5 max-w-lg rounded-2xl bg-white/12 px-5 py-6 text-center transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                resultOpen
+                  ? "translate-y-0 opacity-100"
+                  : "-translate-y-8 opacity-0",
+              )}
+            >
+              <CoverArt
+                key={shownResult.image_file}
+                song={shownResult}
+                className="mx-auto block size-40 rounded-2xl outline-none sm:size-44"
+              />
+              <h2 className="mt-4 font-display text-2xl font-extrabold leading-snug">
+                {shownResult.title}
+              </h2>
+              <p className="mt-1 text-sm text-deep-muted">{shownResult.artist}</p>
+              <p className="mt-2 text-xs tracking-wide text-deep-muted">
+                {shownResult.category} · {shownResult.version}
+              </p>
+              <div className="mt-4 text-left">
+                <LevelPills song={shownResult} />
+              </div>
+            </article>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
+              HISTORY
+            </p>
+            <h2 className="mt-1 font-display text-xl font-extrabold">
+              抽选历史
+              <span className="ml-2 text-sm font-medium text-muted">
+                {history.length.toLocaleString("zh-CN")}
+              </span>
+            </h2>
+          </div>
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={clearHistory}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-muted hover:bg-white/80 hover:text-ink"
+            >
+              <Trash2 className="size-3.5" />
+              一键清空
+            </button>
+          )}
+        </div>
+
+        {history.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">还没有抽选记录。</p>
+        ) : (
+          <ul className="mt-4 flex overflow-x-auto pb-1">
+            {history.map((item, index) => {
+              const leave = leaving[item.id];
+              return (
+                <li
+                  key={item.id}
+                  className={cn(
+                    "relative shrink-0 overflow-hidden",
+                    "transition-[width,margin,opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    leave === "out"
+                      ? "mr-0 w-0 scale-95 opacity-0 duration-300"
+                      : "mr-3 w-[228px] sm:w-[240px] duration-300",
+                    leave === "fade" && "scale-[0.96] opacity-0 duration-[280ms]",
+                  )}
+                >
+                  <div className="w-[228px] rounded-2xl bg-white/85 p-3 shadow-card sm:w-[240px]">
+                    <span className="absolute left-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-ink/70 text-[11px] font-bold text-white">
+                      {index + 1}
+                    </span>
+                    <button
+                      type="button"
+                      title="删除这条记录"
+                      disabled={Boolean(leave)}
+                      onClick={() => leaveHistoryItem(item.id)}
+                      className="absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                    <CoverArt
+                      song={item.song}
+                      className="aspect-square w-full rounded-xl outline-none"
+                    />
+                    <h3 className="mt-3 truncate font-display text-sm font-extrabold">
+                      {item.song.title}
+                    </h3>
+                    <p className="truncate text-xs text-muted">{item.song.artist}</p>
+                    <p className="mt-1 truncate text-[11px] tracking-wide text-faint">
+                      {item.song.category} · {item.song.version}
+                    </p>
+                    <div className="mt-3">
+                      <LevelPills song={item.song} compact />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function FilterLabel({ children }: { children: string }) {
+  return (
+    <p className="mt-5 text-xs font-medium tracking-wide text-muted">{children}</p>
+  );
+}
+
+function Chip({
+  active,
+  disabled,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "h-8 shrink-0 rounded-full px-3 text-xs font-medium transition-colors disabled:opacity-50",
+        active
+          ? "bg-pink text-white"
+          : "bg-white/80 text-muted shadow-card hover:text-ink",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
