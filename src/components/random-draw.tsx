@@ -13,7 +13,14 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { CoverArt } from "@/components/cover-art";
 import { LevelPills } from "@/components/level-pills";
 import { Button } from "@/components/ui/button";
@@ -56,6 +63,12 @@ const HIST_STAGGER_MS = 90;
 // Must stay in step with the card's own opacity/scale transition below, which
 // is what actually plays before the element unmounts.
 const CARD_EXIT_MS = 320;
+const REFLOW_MIN_PX = 12;
+
+// FLIP has to read the new layout before the browser paints it, and the server
+// never animates anything.
+const useIsomorphicLayoutEffect =
+  typeof document === "undefined" ? useEffect : useLayoutEffect;
 
 function toggleValue<T>(list: T[], value: T) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -891,13 +904,14 @@ export function RandomDraw() {
           </p>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+            <ReflowGrid className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
               {poolView.slice(0, poolShown).map((song) => {
                 const key = songKey(song);
                 const exiting = exitingPool.has(key);
                 return (
                   <div
                     key={key}
+                    data-reflow-key={key}
                     className={cn(
                       "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card ring-2 ring-pink/80",
                       "transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.4,0,0.2,1)]",
@@ -923,7 +937,7 @@ export function RandomDraw() {
                   </div>
                 );
               })}
-            </div>
+            </ReflowGrid>
             {poolShown < poolView.length && (
               <div className="mt-3 flex justify-center">
                 <Button
@@ -1186,6 +1200,63 @@ function AutoHeight({ children }: { children: ReactNode }) {
       <div ref={inner} className="px-1 pb-3 pt-4">
         {children}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Slides the surviving cards from where they were to where the grid reflowed
+ * them. A CSS grid reflow is not transitionable, so removing a card would snap
+ * everything after it into place; this replays the move as a transform (FLIP).
+ *
+ * Offsets are measured against the grid itself, so the animation ignores page
+ * scrolling and any section above it resizing at the same time.
+ */
+function ReflowGrid({
+  className,
+  children,
+}: {
+  className: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const placed = useRef(new Map<string, { x: number; y: number }>());
+
+  useIsomorphicLayoutEffect(() => {
+    const grid = ref.current;
+    if (!grid) return;
+    const origin = grid.getBoundingClientRect();
+    const next = new Map<string, { x: number; y: number }>();
+    for (const child of grid.children) {
+      const node = child as HTMLElement;
+      const key = node.dataset.reflowKey;
+      if (!key) continue;
+      const box = node.getBoundingClientRect();
+      const spot = { x: box.left - origin.left, y: box.top - origin.top };
+      next.set(key, spot);
+      const before = placed.current.get(key);
+      if (!before) continue;
+      const dx = before.x - spot.x;
+      const dy = before.y - spot.y;
+      // A real slot change moves a card by at least a column; anything smaller
+      // is the grid reflowing a few pixels (a scrollbar appearing, say) and
+      // animating it just makes the row twitch.
+      if (Math.abs(dx) < REFLOW_MIN_PX && Math.abs(dy) < REFLOW_MIN_PX)
+        continue;
+      node.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px)` },
+          { transform: "translate(0px, 0px)" },
+        ],
+        { duration: CARD_EXIT_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+      );
+    }
+    placed.current = next;
+  });
+
+  return (
+    <div ref={ref} className={className}>
+      {children}
     </div>
   );
 }
