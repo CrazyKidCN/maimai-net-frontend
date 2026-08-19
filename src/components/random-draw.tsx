@@ -720,7 +720,6 @@ export function RandomDraw() {
 
       {showPool && (
         <AutoHeight>
-          <div className="pt-4">
           {filtered.length === 0 ? (
             <p className="stream-in text-sm text-muted">没有符合条件的曲目。</p>
           ) : (
@@ -775,7 +774,6 @@ export function RandomDraw() {
               )}
             </>
           )}
-          </div>
         </AutoHeight>
       )}
 
@@ -881,12 +879,11 @@ export function RandomDraw() {
       )}
 
       <AutoHeight>
-        <div className="pt-4">
-          {poolView.length === 0 ? (
-            <p className="stream-in text-sm text-muted">
-              抽选池还是空的，先在上面点封面把歌曲加进来。
-            </p>
-          ) : (
+        {poolView.length === 0 ? (
+          <p className="stream-in text-sm text-muted">
+            抽选池还是空的，先在上面点封面把歌曲加进来。
+          </p>
+        ) : (
             <>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
                 {poolView.slice(0, poolShown).map((song) => {
@@ -934,7 +931,6 @@ export function RandomDraw() {
               )}
             </>
           )}
-        </div>
       </AutoHeight>
 
       <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
@@ -1087,11 +1083,10 @@ export function RandomDraw() {
         </div>
 
         <AutoHeight>
-          <div className="pt-4">
-            {history.length === 0 ? (
-              <p className="stream-in text-sm text-muted">还没有抽选记录。</p>
-            ) : (
-              <ul className="stream-in flex overflow-x-auto pb-1">
+          {history.length === 0 ? (
+            <p className="stream-in text-sm text-muted">还没有抽选记录。</p>
+          ) : (
+            <ul className="stream-in flex overflow-x-auto pb-1">
                 {history.map((item, index) => {
                   const leave = leaving[item.id];
                   return (
@@ -1139,9 +1134,8 @@ export function RandomDraw() {
                     </li>
                   );
                 })}
-              </ul>
-            )}
-          </div>
+            </ul>
+          )}
         </AutoHeight>
       </section>
     </div>
@@ -1172,11 +1166,17 @@ function AutoHeight({ children }: { children: ReactNode }) {
   }, []);
 
   return (
+    // The cards' ring and drop shadow are box-shadows, so they paint outside
+    // the card box and the clip box would cut them off at the grid's left and
+    // bottom edges. The negative margin plus matching padding buys them room
+    // while keeping the content aligned with the section heading.
     <div
-      className="overflow-hidden transition-[height] duration-[520ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+      className="-mx-1 overflow-hidden transition-[height] duration-[520ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
       style={{ height }}
     >
-      <div ref={inner}>{children}</div>
+      <div ref={inner} className="px-1 pb-3 pt-4">
+        {children}
+      </div>
     </div>
   );
 }
