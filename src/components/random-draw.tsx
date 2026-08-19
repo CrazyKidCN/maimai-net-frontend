@@ -63,8 +63,11 @@ const HIST_STAGGER_MS = 90;
 // Must stay in step with the card's own opacity/scale transition below, which
 // is what actually plays before the element unmounts.
 const CARD_EXIT_MS = 320;
-const REFLOW_MS = 280;
+const REFLOW_MS = 340;
 const REFLOW_MIN_PX = 12;
+// How much a wrapping card swells at the midpoint of its flight, so it reads as
+// passing over the cards travelling the other way rather than through them.
+const WRAP_LIFT = 1.08;
 
 // FLIP has to read the new layout before the browser paints it, and the server
 // never animates anything.
@@ -1228,10 +1231,10 @@ function AutoHeight({ children }: { children: ReactNode }) {
  * them. A CSS grid reflow is not transitionable, so removing a card would snap
  * everything after it into place.
  *
- * Cards that stay on their row slide across (FLIP). Cards that wrap onto the
- * previous row do not: on a 3-column phone layout that is a ~280px diagonal
- * flight against the direction everything else is moving, which reads as chaos.
- * They fade in at their new slot instead, the way reflowing text behaves.
+ * Cards that stay on their row slide across. A card that wraps onto the end of
+ * the previous row travels a long diagonal against the direction everything
+ * else is moving, so it also scales up and takes a z-index for the duration —
+ * without that lift the two directions of travel just read as a collision.
  *
  * Positions come from `offsetLeft/offsetTop` rather than
  * `getBoundingClientRect`, so they describe layout only — re-measuring a card
@@ -1253,7 +1256,12 @@ function ReflowGrid({
     const originX = grid.offsetLeft;
     const originY = grid.offsetTop;
     const next = new Map<string, { x: number; y: number }>();
-    const moves: { node: HTMLElement; dx: number; wrapped: boolean }[] = [];
+    const moves: {
+      node: HTMLElement;
+      dx: number;
+      dy: number;
+      wrapped: boolean;
+    }[] = [];
 
     // Read pass. Starting an animation invalidates style, so measuring and
     // animating in one loop makes every card force its own reflow.
@@ -1270,9 +1278,10 @@ function ReflowGrid({
       // A slot change moves a card by at least a column; anything smaller is
       // the grid shifting a few pixels (a scrollbar appearing, say) and
       // animating it just makes the row twitch.
-      if (Math.abs(dy) >= REFLOW_MIN_PX) moves.push({ node, dx: 0, wrapped: true });
-      else if (Math.abs(dx) >= REFLOW_MIN_PX) {
-        moves.push({ node, dx, wrapped: false });
+      if (Math.abs(dy) >= REFLOW_MIN_PX) {
+        moves.push({ node, dx, dy, wrapped: true });
+      } else if (Math.abs(dx) >= REFLOW_MIN_PX) {
+        moves.push({ node, dx, dy: 0, wrapped: false });
       }
     }
     placed.current = next;
@@ -1282,18 +1291,36 @@ function ReflowGrid({
       duration: REFLOW_MS,
       easing: "cubic-bezier(0.4, 0, 0.2, 1)",
     };
-    for (const move of moves) {
-      if (move.wrapped) {
-        move.node.animate([{ opacity: 0.15 }, { opacity: 1 }], timing);
-      } else {
-        move.node.animate(
+    for (const { node, dx, dy, wrapped } of moves) {
+      if (!wrapped) {
+        node.animate(
           [
-            { transform: `translate(${move.dx}px, 0px)` },
+            { transform: `translate(${dx}px, 0px)` },
             { transform: "translate(0px, 0px)" },
           ],
           timing,
         );
+        continue;
       }
+      node.style.zIndex = "1";
+      const flight = node.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(1)` },
+          {
+            transform: `translate(${dx / 2}px, ${dy / 2}px) scale(${WRAP_LIFT})`,
+            offset: 0.5,
+          },
+          { transform: "translate(0px, 0px) scale(1)" },
+        ],
+        timing,
+      );
+      flight.finished
+        .then(() => {
+          node.style.zIndex = "";
+        })
+        .catch(() => {
+          node.style.zIndex = "";
+        });
     }
   });
 
