@@ -139,7 +139,9 @@ export function RandomDraw() {
   const [configMsg, setConfigMsg] = useState("");
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [leaving, setLeaving] = useState<Record<string, "fade" | "out">>({});
+  const [historyHeight, setHistoryHeight] = useState<number>();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const historyBodyRef = useRef<HTMLDivElement>(null);
   const leavingIdsRef = useRef(new Set<string>());
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -181,6 +183,14 @@ export function RandomDraw() {
       "(prefers-reduced-motion: reduce)",
     ).matches;
   }, []);
+
+  // Re-measure after every history mutation so the wrapper has a concrete
+  // height to animate between. Stays `undefined` until mount so the first
+  // paint is not clipped.
+  useEffect(() => {
+    const el = historyBodyRef.current;
+    if (el) setHistoryHeight(el.offsetHeight);
+  }, [history, leaving]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -1021,57 +1031,74 @@ export function RandomDraw() {
           )}
         </div>
 
-        {history.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">还没有抽选记录。</p>
-        ) : (
-          <ul className="mt-4 flex overflow-x-auto pb-1">
-            {history.map((item, index) => {
-              const leave = leaving[item.id];
-              return (
-                <li
-                  key={item.id}
-                  className={cn(
-                    "relative shrink-0 overflow-hidden",
-                    "transition-[width,margin,opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]",
-                    leave === "out"
-                      ? "mr-0 w-0 scale-95 opacity-0 duration-300"
-                      : "mr-3 w-[228px] sm:w-[240px] duration-300",
-                    leave === "fade" && "scale-[0.96] opacity-0 duration-[280ms]",
-                  )}
-                >
-                  <div className="w-[228px] rounded-2xl bg-white/85 p-3 shadow-card sm:w-[240px]">
-                    <span className="absolute left-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-ink/70 text-[11px] font-bold text-white">
-                      {index + 1}
-                    </span>
-                    <button
-                      type="button"
-                      title="删除这条记录"
-                      disabled={Boolean(leave)}
-                      onClick={() => leaveHistoryItem(item.id)}
-                      className="absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+        {/*
+          Animating an explicit pixel height, not `grid-template-rows`: the
+          empty state and the list swap in the same commit, so a content-driven
+          collapse would have nothing left to shrink and would snap instead.
+          The easing is deliberately flatter than the file's usual ease-out,
+          which spends ~70% of a 500ms run in its first 100ms and reads as a
+          jump over this much travel.
+        */}
+        <div
+          className="overflow-hidden transition-[height] duration-[520ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+          style={{ height: historyHeight }}
+        >
+          <div ref={historyBodyRef} className="pt-4">
+            {history.length === 0 ? (
+              <p className="stream-in text-sm text-muted">还没有抽选记录。</p>
+            ) : (
+              <ul className="stream-in flex overflow-x-auto pb-1">
+                {history.map((item, index) => {
+                  const leave = leaving[item.id];
+                  return (
+                    <li
+                      key={item.id}
+                      className={cn(
+                        "relative shrink-0 overflow-hidden",
+                        "transition-[width,margin,opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        leave === "out"
+                          ? "mr-0 w-0 scale-95 opacity-0 duration-300"
+                          : "mr-3 w-[228px] sm:w-[240px] duration-300",
+                        leave === "fade" && "scale-[0.96] opacity-0 duration-[280ms]",
+                      )}
                     >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                    <CoverArt
-                      song={item.song}
-                      className="aspect-square w-full rounded-xl outline-none"
-                    />
-                    <h3 className="mt-3 truncate font-display text-sm font-extrabold">
-                      {item.song.title}
-                    </h3>
-                    <p className="truncate text-xs text-muted">{item.song.artist}</p>
-                    <p className="mt-1 truncate text-[11px] tracking-wide text-faint">
-                      {item.song.category} · {item.song.version}
-                    </p>
-                    <div className="mt-3">
-                      <LevelPills song={item.song} compact />
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                      <div className="w-[228px] rounded-2xl bg-white/85 p-3 shadow-card sm:w-[240px]">
+                        <span className="absolute left-3 top-3 z-10 grid size-6 place-items-center rounded-full bg-ink/70 text-[11px] font-bold text-white">
+                          {index + 1}
+                        </span>
+                        <button
+                          type="button"
+                          title="删除这条记录"
+                          disabled={Boolean(leave)}
+                          onClick={() => leaveHistoryItem(item.id)}
+                          className="absolute right-3 top-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-muted shadow-card hover:bg-pink hover:text-white disabled:opacity-40"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                        <CoverArt
+                          song={item.song}
+                          className="aspect-square w-full rounded-xl outline-none"
+                        />
+                        <h3 className="mt-3 truncate font-display text-sm font-extrabold">
+                          {item.song.title}
+                        </h3>
+                        <p className="truncate text-xs text-muted">
+                          {item.song.artist}
+                        </p>
+                        <p className="mt-1 truncate text-[11px] tracking-wide text-faint">
+                          {item.song.category} · {item.song.version}
+                        </p>
+                        <div className="mt-3">
+                          <LevelPills song={item.song} compact />
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
       </section>
     </div>
   );
