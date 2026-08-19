@@ -63,6 +63,7 @@ const HIST_STAGGER_MS = 90;
 // Must stay in step with the card's own opacity/scale transition below, which
 // is what actually plays before the element unmounts.
 const CARD_EXIT_MS = 320;
+const REFLOW_MS = 280;
 const REFLOW_MIN_PX = 12;
 
 // FLIP has to read the new layout before the browser paints it, and the server
@@ -1205,12 +1206,18 @@ function AutoHeight({ children }: { children: ReactNode }) {
 }
 
 /**
- * Slides the surviving cards from where they were to where the grid reflowed
+ * Animates the surviving cards from where they were to where the grid reflowed
  * them. A CSS grid reflow is not transitionable, so removing a card would snap
- * everything after it into place; this replays the move as a transform (FLIP).
+ * everything after it into place.
  *
- * Offsets are measured against the grid itself, so the animation ignores page
- * scrolling and any section above it resizing at the same time.
+ * Cards that stay on their row slide across (FLIP). Cards that wrap onto the
+ * previous row do not: on a 3-column phone layout that is a ~280px diagonal
+ * flight against the direction everything else is moving, which reads as chaos.
+ * They fade in at their new slot instead, the way reflowing text behaves.
+ *
+ * Positions come from `offsetLeft/offsetTop` rather than
+ * `getBoundingClientRect`, so they describe layout only — re-measuring a card
+ * mid-flight would otherwise pick up its own transform and restart the move.
  */
 function ReflowGrid({
   className,
@@ -1225,33 +1232,52 @@ function ReflowGrid({
   useIsomorphicLayoutEffect(() => {
     const grid = ref.current;
     if (!grid) return;
-    const origin = grid.getBoundingClientRect();
+    const originX = grid.offsetLeft;
+    const originY = grid.offsetTop;
     const next = new Map<string, { x: number; y: number }>();
+    const moves: { node: HTMLElement; dx: number; wrapped: boolean }[] = [];
+
+    // Read pass. Starting an animation invalidates style, so measuring and
+    // animating in one loop makes every card force its own reflow.
     for (const child of grid.children) {
       const node = child as HTMLElement;
       const key = node.dataset.reflowKey;
       if (!key) continue;
-      const box = node.getBoundingClientRect();
-      const spot = { x: box.left - origin.left, y: box.top - origin.top };
+      const spot = { x: node.offsetLeft - originX, y: node.offsetTop - originY };
       next.set(key, spot);
       const before = placed.current.get(key);
       if (!before) continue;
       const dx = before.x - spot.x;
       const dy = before.y - spot.y;
-      // A real slot change moves a card by at least a column; anything smaller
-      // is the grid reflowing a few pixels (a scrollbar appearing, say) and
+      // A slot change moves a card by at least a column; anything smaller is
+      // the grid shifting a few pixels (a scrollbar appearing, say) and
       // animating it just makes the row twitch.
-      if (Math.abs(dx) < REFLOW_MIN_PX && Math.abs(dy) < REFLOW_MIN_PX)
-        continue;
-      node.animate(
-        [
-          { transform: `translate(${dx}px, ${dy}px)` },
-          { transform: "translate(0px, 0px)" },
-        ],
-        { duration: CARD_EXIT_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
-      );
+      if (Math.abs(dy) >= REFLOW_MIN_PX) {
+        moves.push({ node, dx: 0, wrapped: true });
+      } else if (Math.abs(dx) >= REFLOW_MIN_PX) {
+        moves.push({ node, dx, wrapped: false });
+      }
     }
     placed.current = next;
+
+    // Write pass.
+    const timing = {
+      duration: REFLOW_MS,
+      easing: "cubic-bezier(0.4, 0, 0.2, 1)",
+    };
+    for (const move of moves) {
+      if (move.wrapped) {
+        move.node.animate([{ opacity: 0.15 }, { opacity: 1 }], timing);
+      } else {
+        move.node.animate(
+          [
+            { transform: `translate(${move.dx}px, 0px)` },
+            { transform: "translate(0px, 0px)" },
+          ],
+          timing,
+        );
+      }
+    }
   });
 
   return (
