@@ -181,4 +181,44 @@ npm run build:server
 sudo systemctl restart maimai-net
 ```
 
-曲库 JSON 更新时，替换 `src/data/maidata.json` 和 `public/covers/`，再执行上面三步即可。
+## 7. 曲库数据更新清单
+
+`maidata.json` 是编译期 import 的，所以换了数据一定要重新构建才会生效。
+
+### 每次都要改的三处
+
+1. **`src/data/maidata.json`** —— 整份替换。
+2. **`public/covers/`** —— 补上新增封面，文件名必须和 `image_file` 完全一致。这个目录没有进 `.gitignore`，一千多个 png 会一直出现在 `git status` 里，别误提交。
+3. **`src/data/songs.ts` 的 `DB_META`** —— 改 `version`、`updated`、`updatedZh`。这三个值同时供曲库页的版本行、数据库页 hero 的徽章、sitemap 的 `lastmod`、`Dataset` 结构化数据的 `version` / `dateModified` 使用。
+
+### 新版本上线时还要改的
+
+- **`VERSION_GROUPS` 和 `ALL_VERSIONS` 都要加上新版本名。** 两个列表用途不同：曲库页的版本筛选用前者（只列主要版本），随机抽歌页用后者（全部 20 个）。漏掉就筛不到新曲。
+- **「20xx 新曲」这个统计写死在两处**：`songs.ts` 里 `computeStats()` 的 `latestCount: vers["舞萌DX 2026"]`，以及 `src/routes/database.tsx` 里的标签文字。换代时要一起改。
+- `CATEGORIES`、`ALL_LEVELS` 只在出现新分类或新等级时才需要动。
+- `Song` 类型只在上游新增字段（例如宴谱、新难度）时才需要动。
+
+### 不用管的
+
+首页 / 数据库页 / 曲库页上的所有数字、各页 SEO 标题与描述里的曲目数，都来自 `computeStats()`；sitemap 的 `lastmod` 来自 `DB_META.updated`；「最近更新」栏目取的是数据末尾 8 条。改完上面三处就自动对。
+
+### 需要重新生成的产物
+
+`public/og.jpg` 上印着曲目数，曲目数变了要重跑：
+
+```bash
+node scripts/make-og-card.mjs
+```
+
+### 改完先自检
+
+```bash
+node scripts/qa-songdata.mjs
+```
+
+它会检查封面是否齐全、有没有常量未覆盖的新分类 / 版本 / 等级、`title::image_file` 有无重复、`DB_META` 的日期格式是否自相矛盾、写死的「新曲」版本是否已经过期，以及数据末尾是否仍是最新版本。退出码非 0 表示必须处理。
+
+### 两个静默失败点
+
+- **「最近更新」依赖数据顺序**（`songs.slice(-8).reverse()`，假定末尾即最新）。如果上游改成按曲名排序，这个栏目会展示错误内容且不报错 —— `qa-songdata.mjs` 会提示。
+- **`title::image_file` 是歌曲的唯一标识**，抽选池的勾选状态和导出的 JSON 都用它。某首歌换了 `image_file` 后，用户此前导出的抽选池配置里那首歌会被静默丢掉。
