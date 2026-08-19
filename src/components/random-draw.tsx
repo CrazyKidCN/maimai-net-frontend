@@ -154,6 +154,7 @@ export function RandomDraw() {
   const shuffleRef = useRef(true);
   const coverRef = useRef(COVER_NORMAL);
   const stepRef = useRef(COVER_NORMAL + ITEM_GAP);
+  const clearResultRef = useRef<number>(undefined);
   const spinRef = useRef<{
     from: number;
     to: number;
@@ -298,7 +299,11 @@ export function RandomDraw() {
     }
     setResultOpen(false);
     setWinnerIndex(null);
-    window.setTimeout(() => {
+    // Keeps the previous winner on screen while the reel picks up speed. Held
+    // in a ref because `requestStop` publishes the next winner as soon as the
+    // player hits stop, which can happen before this fires.
+    window.clearTimeout(clearResultRef.current);
+    clearResultRef.current = window.setTimeout(() => {
       if (phaseRef.current !== "landed") setShownResult(null);
     }, 720);
     const nextStrip = sampleLoop(poolRef.current, shuffleRef.current);
@@ -347,6 +352,7 @@ export function RandomDraw() {
 
     spinRef.current = { from, to, start: performance.now(), duration, song: next };
     setWinner(next);
+    window.clearTimeout(clearResultRef.current);
     setShownResult(next);
     setWinnerIndex(winIdx);
     phaseRef.current = "stopping";
