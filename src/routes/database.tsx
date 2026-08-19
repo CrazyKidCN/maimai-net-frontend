@@ -22,8 +22,40 @@ import {
   latestSongs,
   type Song,
 } from "@/data/songs";
+import { SITE_ORIGIN, breadcrumbs, seo } from "@/lib/seo";
 
-export const Route = createFileRoute("/database")({ component: DatabasePage });
+export const Route = createFileRoute("/database")({
+  head: () =>
+    seo({
+      title: `舞萌DX国服歌曲数据库 - ${STATS.total}首曲目与谱面等级 | maimai-net.cn`,
+      description: `舞萌DX 国服曲库数据：${STATS.total} 首曲目、${STATS.dx} 张 DX 谱面与 ${STATS.std} 张标准谱面的 BAS/ADV/EXP/MAS/Re:MAS 等级，含分类、登场版本与封面索引。数据版本 ${DB_META.version}。`,
+      path: "/database",
+      jsonLd: [
+        breadcrumbs([
+          { name: "首页", path: "/" },
+          { name: "歌曲数据库", path: "/database" },
+        ]),
+        {
+          "@type": "Dataset",
+          name: "舞萌DX 国服歌曲数据库",
+          description: `国服舞萌DX ${STATS.total} 首曲目的标题、艺术家、分类、登场版本与标准 / DX 谱面等级。`,
+          url: `${SITE_ORIGIN}/database`,
+          inLanguage: "zh-CN",
+          isAccessibleForFree: true,
+          keywords: ["舞萌DX", "maimai", "国服曲库", "谱面等级"],
+          creator: { "@type": "Organization", name: "maimai-net.cn" },
+          distribution: {
+            "@type": "DataDownload",
+            encodingFormat: "application/json",
+            contentUrl: DB_META.repo,
+          },
+          version: DB_META.version,
+          dateModified: DB_META.updated.replace(/\./g, "-"),
+        },
+      ],
+    }),
+  component: DatabasePage,
+});
 
 function DatabasePage() {
   const featured = latestSongs(8);
