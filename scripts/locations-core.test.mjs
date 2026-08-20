@@ -19,6 +19,8 @@ import {
   provincesFromStores,
   resolveCitySelection,
   resolveDetectedRegion,
+  resolveRegionFromLists,
+  detectedRegionFromAmapResult,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
 
@@ -162,6 +164,90 @@ test("province change keeps a city selected instead of going through an empty ci
     zhejiangCities[0]?.[0],
   );
   assert.notEqual(resolveCitySelection(zhejiangCities, ""), "");
+});
+
+test("AMap locate payloads map onto split province/city/district lists", () => {
+  const provinces = ["广东", "浙江", "北京"];
+  const guangzhouCities = [
+    ["广州", "广州市"],
+    ["深圳", "深圳市"],
+  ];
+
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      cities: guangzhouCities,
+      districts: ["番禺区", "天河区"],
+      detected: {
+        province: "广东省",
+        city: "广州市",
+        district: "天河区",
+      },
+    }),
+    { province: "广东", city: "广州", district: "天河区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      cities: guangzhouCities,
+      districts: ["番禺区", "天河区"],
+      detected: { province: "广东省", city: "广州市", district: "天河" },
+    }),
+    { province: "广东", city: "广州", district: "天河区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      detected: { province: "浙江省", city: "杭州市", district: "西湖区" },
+    }),
+    { province: "浙江", city: "杭州", district: "西湖区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      detected: { province: "北京市", city: null, district: "朝阳区" },
+    }),
+    { province: "北京", city: "北京", district: "朝阳区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      cities: guangzhouCities,
+      detected: { province: "广东省", city: null, district: "南山区" },
+    }),
+    { province: "广东", city: "", district: "南山区" },
+  );
+  assert.equal(
+    resolveRegionFromLists({
+      provinces,
+      detected: { province: null, city: null, district: null },
+    }),
+    null,
+  );
+  assert.equal(resolveCitySelection(guangzhouCities, "广州市"), "广州");
+
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      addressComponent: {
+        province: "广东省",
+        city: [],
+        district: "番禺区",
+      },
+    }),
+    { province: "广东省", city: null, district: "番禺区" },
+  );
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      regeocode: {
+        addressComponent: {
+          province: "浙江省",
+          city: "杭州市",
+          district: "西湖区",
+        },
+      },
+    }),
+    { province: "浙江省", city: "杭州市", district: "西湖区" },
+  );
 });
 
 test("finder defaults to Panyu and precise location resolves all cascade levels", () => {
