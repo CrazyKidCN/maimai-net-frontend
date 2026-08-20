@@ -32,7 +32,9 @@ export function storeMapPoints(stores: EnrichedLocation[]): StoreMapPoint[] {
 }
 
 export type RegionViewportDecision =
-  { action: "none" } | { action: "fit"; immediately: boolean };
+  | { action: "none" }
+  | { action: "ack" }
+  | { action: "fit"; immediately: boolean };
 
 export function decideRegionViewport(input: {
   mapReady: boolean;
@@ -40,12 +42,11 @@ export function decideRegionViewport(input: {
   regionKey: string;
   fittedRegionKey: string | null;
 }): RegionViewportDecision {
-  if (!input.mapReady || input.pointCount === 0) return { action: "none" };
+  if (!input.mapReady) return { action: "none" };
+  if (input.fittedRegionKey === null) return { action: "ack" };
   if (input.fittedRegionKey === input.regionKey) return { action: "none" };
-  return {
-    action: "fit",
-    immediately: input.fittedRegionKey === null,
-  };
+  if (input.pointCount === 0) return { action: "none" };
+  return { action: "fit", immediately: false };
 }
 
 export function shouldPanToSelectedStore(
