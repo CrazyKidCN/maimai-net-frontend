@@ -221,6 +221,39 @@ test("database coordinate wins over snapshot when both match", () => {
   assert.equal(merged.longitude, 114.1);
 });
 
+test("unknown cache yields to a more precise snapshot pin", () => {
+  const unknownCache = [
+    {
+      placeId: raw.placeId,
+      sourceAddress: raw.address,
+      addressHash: enriched.addressHash,
+      province: raw.province,
+      city: "广州市",
+      adcode: "440113",
+      citycode: "020",
+      district: "番禺区",
+      matchLevel: "未知",
+      longitude: 113.34913,
+      latitude: 23.006183,
+      status: "succeeded",
+      attemptCount: 1,
+      retryAfter: null,
+    },
+  ];
+  const snapshot = [
+    {
+      ...enriched,
+      matchLevel: "兴趣点",
+      longitude: 113.331817,
+      latitude: 22.992772,
+    },
+  ];
+  const [merged] = mergeLiveLocations([raw], unknownCache, snapshot);
+  assert.equal(merged.longitude, 113.331817);
+  assert.equal(merged.latitude, 22.992772);
+  assert.equal(merged.matchLevel, "兴趣点");
+});
+
 test("cross-province geocodes are discarded and the address city remains visible", () => {
   const wrongProvinceCache = [
     {
@@ -272,6 +305,13 @@ test("geocode retry policy reuses success, invalidates changes, and honors coold
   assert.equal(
     canAttemptGeocode({ ...base, status: "succeeded" }, enriched.addressHash),
     false,
+  );
+  assert.equal(
+    canAttemptGeocode(
+      { ...base, status: "succeeded", matchLevel: "未知" },
+      enriched.addressHash,
+    ),
+    true,
   );
   assert.equal(
     canAttemptGeocode(
