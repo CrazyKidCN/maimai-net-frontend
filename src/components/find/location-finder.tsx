@@ -1,0 +1,450 @@
+import {
+  AlertCircle,
+  Building2,
+  CheckCircle2,
+  Crosshair,
+  DatabaseBackup,
+  LoaderCircle,
+  MapPinned,
+  Navigation,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AmapMap } from "@/components/find/amap-map";
+import { NavigationMenu } from "@/components/find/navigation-menu";
+import { Button } from "@/components/ui/button";
+import {
+  filterStoresByRegion,
+  formatDistance,
+  locationApiResponseSchema,
+  normalizeCityName,
+  orderStores,
+  type EnrichedLocation,
+  type LocationApiResponse,
+} from "@/lib/locations/model";
+
+type UserPosition = readonly [number, number];
+type LocateState = "idle" | "locating" | "success" | "error";
+
+function cityKey(store: EnrichedLocation): string | null {
+  return store.city ? normalizeCityName(store.city) : null;
+}
+
+function provinceKey(store: EnrichedLocation): string {
+  return store.province.trim();
+}
+
+export function LocationFinder() {
+  const [data, setData] = useState<LocationApiResponse | null>(null);
+  const [loadingError, setLoadingError] = useState<string | null>(null);
+  const [reload, setReload] = useState(0);
+  const [selectedProvince, setSelectedProvince] = useState("");
+  const [selectedCity, setSelectedCity] = useState("");
+  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  const [userPosition, setUserPosition] = useState<UserPosition | null>(null);
+  const [locateRequest, setLocateRequest] = useState(0);
+  const [locateState, setLocateState] = useState<LocateState>("idle");
+  const [locateMessage, setLocateMessage] = useState<string | null>(null);
+  const cardRefs = useRef(new Map<string, HTMLButtonElement>());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoadingError(null);
+    fetch("/api/locations", {
+      method: "GET",
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return locationApiResponseSchema.parse(await response.json());
+      })
+      .then(setData)
+      .catch((error) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setLoadingError("门店数据加载失败，请稍后重试");
+      });
+    return () => controller.abort();
+  }, [reload]);
+
+  const provinces = useMemo(() => {
+    const values = new Map<string, string>();
+    for (const store of data?.locations ?? []) {
+      const key = provinceKey(store);
+      if (key && !values.has(key)) values.set(key, store.province.trim());
+    }
+    return [...values.entries()].sort((a, b) =>
+      a[1].localeCompare(b[1], "zh-CN"),
+    );
+  }, [data]);
+
+  useEffect(() => {
+    if (!provinces.some(([key]) => key === selectedProvince)) {
+      setSelectedProvince(provinces[0]?.[0] ?? "");
+    }
+  }, [provinces, selectedProvince]);
+
+  const cities = useMemo(() => {
+    const values = new Map<string, string>();
+    for (const store of data?.locations ?? []) {
+      if (provinceKey(store) !== selectedProvince) continue;
+      const key = cityKey(store);
+      if (key && !values.has(key)) values.set(key, store.city as string);
+    }
+    return [...values.entries()].sort((a, b) =>
+      a[1].localeCompare(b[1], "zh-CN"),
+    );
+  }, [data, selectedProvince]);
+
+  useEffect(() => {
+    if (!cities.some(([key]) => key === selectedCity)) {
+      setSelectedCity(cities[0]?.[0] ?? "");
+      setSelectedDistrict("");
+    }
+  }, [cities, selectedCity]);
+
+  const districts = useMemo(() => {
+    const values = new Set<string>();
+    for (const store of data?.locations ?? []) {
+      if (
+        provinceKey(store) === selectedProvince &&
+        cityKey(store) === selectedCity &&
+        store.district
+      ) {
+        values.add(store.district.trim());
+      }
+    }
+    return [...values].sort((a, b) => a.localeCompare(b, "zh-CN"));
+  }, [data, selectedCity, selectedProvince]);
+
+  useEffect(() => {
+    if (selectedDistrict && !districts.includes(selectedDistrict)) {
+      setSelectedDistrict("");
+    }
+  }, [districts, selectedDistrict]);
+
+  const visibleStores = useMemo(
+    () =>
+      filterStoresByRegion(data?.locations ?? [], {
+        province: selectedProvince,
+        city: selectedCity,
+        district: selectedDistrict,
+      }),
+    [data, selectedCity, selectedDistrict, selectedProvince],
+  );
+  const orderedStores = useMemo(
+    () => orderStores(visibleStores, userPosition),
+    [visibleStores, userPosition],
+  );
+
+  useEffect(() => {
+    if (
+      selectedPlaceId &&
+      !visibleStores.some((store) => store.placeId === selectedPlaceId)
+    ) {
+      setSelectedPlaceId(null);
+    }
+  }, [selectedPlaceId, visibleStores]);
+
+  const chooseDetectedCity = (city: string) => {
+    const key = normalizeCityName(city);
+    const match = data?.locations.find((store) => cityKey(store) === key);
+    if (!match) return;
+    setSelectedProvince(provinceKey(match));
+    setSelectedCity(key);
+    setSelectedDistrict("");
+  };
+
+  const handleSelect = (placeId: string, reveal = false) => {
+    setSelectedPlaceId(placeId);
+    if (reveal) {
+      requestAnimationFrame(() =>
+        cardRefs.current
+          .get(placeId)
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
+      );
+    }
+  };
+
+  const selectedCityLabel =
+    cities.find(([key]) => key === selectedCity)?.[1] ?? "当前城市";
+  const selectedRegionLabel = selectedDistrict
+    ? `${selectedCityLabel} · ${selectedDistrict}`
+    : selectedCityLabel;
+
+  if (!data && !loadingError) {
+    return (
+      <div className="glass grid min-h-[420px] place-items-center rounded-3xl shadow-card">
+        <div className="text-center text-sm text-muted">
+          <LoaderCircle className="mx-auto size-7 animate-spin text-pink" />
+          <p className="mt-3">正在整理官方门店数据…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data && loadingError) {
+    return (
+      <div className="glass grid min-h-[420px] place-items-center rounded-3xl p-6 text-center shadow-card">
+        <div>
+          <AlertCircle className="mx-auto size-8 text-pink-deep" />
+          <p className="mt-3 font-medium">{loadingError}</p>
+          <Button
+            className="mt-5"
+            variant="secondary"
+            onClick={() => setReload((v) => v + 1)}
+          >
+            重新加载
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) return null;
+
+  return (
+    <div className="space-y-5">
+      <section className="glass rounded-3xl p-4 shadow-card sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-xs font-medium text-muted">
+                {data.source === "live" ? (
+                  <CheckCircle2 className="size-3.5 text-cyan-deep" />
+                ) : (
+                  <DatabaseBackup className="size-3.5 text-pink-deep" />
+                )}
+                {data.source === "live"
+                  ? "华立官方实时数据"
+                  : "官方数据离线备份"}
+              </span>
+              {data.source === "snapshot" ? (
+                <span className="text-xs text-muted">
+                  更新于 {new Date(data.snapshotAt).toLocaleDateString("zh-CN")}
+                </span>
+              ) : null}
+            </div>
+            <h2 className="mt-3 font-display text-2xl font-extrabold">
+              {selectedRegionLabel} · {visibleStores.length} 家门店
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              门店数据来自华立科技官方接口，仅供参考
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 min-[520px]:grid-cols-3 lg:shrink-0 lg:grid-cols-[repeat(3,minmax(112px,1fr))_auto]">
+            <RegionSelect
+              label="选择省份"
+              value={selectedProvince}
+              options={provinces}
+              onChange={(value) => {
+                setSelectedProvince(value);
+                setSelectedCity("");
+                setSelectedDistrict("");
+                setSelectedPlaceId(null);
+              }}
+            />
+            <RegionSelect
+              label="选择城市"
+              value={selectedCity}
+              options={cities}
+              disabled={!selectedProvince}
+              onChange={(value) => {
+                setSelectedCity(value);
+                setSelectedDistrict("");
+                setSelectedPlaceId(null);
+              }}
+            />
+            <RegionSelect
+              className="col-span-2 min-[520px]:col-span-1"
+              label="选择区县"
+              value={selectedDistrict}
+              options={districts.map(
+                (district) => [district, district] as const,
+              )}
+              emptyOption="全市"
+              disabled={!selectedCity}
+              onChange={(value) => {
+                setSelectedDistrict(value);
+                setSelectedPlaceId(null);
+              }}
+            />
+            <Button
+              className="col-span-2 min-[520px]:col-span-3 lg:col-span-1"
+              variant="primary"
+              disabled={locateState === "locating"}
+              onClick={() => {
+                setLocateState("locating");
+                setLocateMessage(null);
+                setLocateRequest((value) => value + 1);
+              }}
+            >
+              {locateState === "locating" ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <Crosshair className="size-4" />
+              )}
+              {locateState === "locating" ? "定位中…" : "定位到我"}
+            </Button>
+          </div>
+        </div>
+
+        {locateMessage ? (
+          <p
+            className={`mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-xs ${
+              locateState === "success"
+                ? "bg-cyan/20 text-deep"
+                : "bg-pink/12 text-pink-deep"
+            }`}
+            role="status"
+          >
+            <Navigation className="size-3.5 shrink-0" />
+            {locateMessage}
+          </p>
+        ) : null}
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(340px,.75fr)]">
+        <div className="glass rounded-3xl p-2 shadow-card sm:p-3">
+          <AmapMap
+            stores={visibleStores}
+            selectedPlaceId={selectedPlaceId}
+            userPosition={userPosition}
+            locateRequest={locateRequest}
+            onSelect={(placeId) => handleSelect(placeId, true)}
+            onIpCity={chooseDetectedCity}
+            onLocateSuccess={(position, city) => {
+              setUserPosition(position);
+              if (city) chooseDetectedCity(city);
+              setLocateState("success");
+              setLocateMessage("定位成功，已按直线距离由近到远排序");
+            }}
+            onLocateError={(message) => {
+              setUserPosition(null);
+              setLocateState("error");
+              setLocateMessage(`${message}；仍可手动选择省市区查看门店`);
+            }}
+          />
+        </div>
+
+        <section className="glass min-w-0 rounded-3xl p-3 shadow-card sm:p-4 lg:h-[646px]">
+          <div className="flex items-center justify-between px-1 pb-3">
+            <h3 className="font-display text-base font-bold">门店地址</h3>
+            <span className="text-xs text-muted">
+              {userPosition ? "由近到远" : "按名称排序"}
+            </span>
+          </div>
+          {orderedStores.length === 0 ? (
+            <div className="grid min-h-56 place-items-center rounded-2xl border border-dashed border-line bg-white/45 p-5 text-center">
+              <div>
+                <Building2 className="mx-auto size-7 text-faint" />
+                <p className="mt-3 text-sm font-medium">
+                  这个地区暂时没有门店记录
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  可以切换其他省市区继续查找
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="no-scrollbar space-y-2 lg:max-h-[576px] lg:overflow-y-auto lg:pr-1">
+              {orderedStores.map((store, index) => {
+                const selected = store.placeId === selectedPlaceId;
+                return (
+                  <article
+                    key={store.placeId}
+                    className={`rounded-2xl border p-3 transition sm:p-4 ${
+                      selected
+                        ? "border-pink bg-white shadow-card-hover"
+                        : "border-white/70 bg-white/65 hover:border-pink/45 hover:bg-white/90"
+                    }`}
+                  >
+                    <button
+                      ref={(node) => {
+                        if (node) cardRefs.current.set(store.placeId, node);
+                        else cardRefs.current.delete(store.placeId);
+                      }}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => handleSelect(store.placeId)}
+                      className="flex w-full items-start gap-3 text-left"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-bg-warm font-display text-xs font-bold text-pink-deep">
+                        {index + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-display text-sm font-bold leading-snug text-ink">
+                          {store.arcadeName}
+                        </span>
+                        <span className="mt-1.5 block text-xs leading-relaxed text-muted">
+                          {store.address}
+                        </span>
+                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-pink-deep">
+                          <Navigation className="size-3" />
+                          {store.distanceMeters !== null
+                            ? `直线约 ${formatDistance(store.distanceMeters)}`
+                            : store.longitude === null
+                              ? "距离待更新"
+                              : "定位后显示距离"}
+                        </span>
+                      </span>
+                    </button>
+                    {store.longitude !== null && store.latitude !== null ? (
+                      <NavigationMenu
+                        store={{
+                          ...store,
+                          longitude: store.longitude,
+                          latitude: store.latitude,
+                        }}
+                      />
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function RegionSelect({
+  className = "",
+  label,
+  value,
+  options,
+  emptyOption,
+  disabled = false,
+  onChange,
+}: {
+  className?: string;
+  label: string;
+  value: string;
+  options: ReadonlyArray<readonly [string, string]>;
+  emptyOption?: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className={`relative min-w-0 ${className}`}>
+      <span className="sr-only">{label}</span>
+      <select
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-11 w-full appearance-none rounded-full border border-line bg-white/85 px-4 pr-9 text-sm font-medium text-ink outline-none transition focus:border-pink disabled:cursor-not-allowed disabled:opacity-55"
+      >
+        {emptyOption ? <option value="">{emptyOption}</option> : null}
+        {options.map(([key, optionLabel]) => (
+          <option key={key} value={key}>
+            {optionLabel}
+          </option>
+        ))}
+      </select>
+      <MapPinned className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
+    </label>
+  );
+}

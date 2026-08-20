@@ -8,7 +8,9 @@ export function SiteFooter() {
         <div>
           <div className="flex items-center gap-2.5">
             <BrandMark />
-            <span className="font-display text-lg font-bold">maimai-net.cn</span>
+            <span className="font-display text-lg font-bold">
+              maimai-net.cn
+            </span>
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted">
             舞萌DX国服非官方粉丝站，内容建设中...
@@ -20,6 +22,11 @@ export function SiteFooter() {
             <li>
               <Link to="/" className="hover:text-ink">
                 主页
+              </Link>
+            </li>
+            <li>
+              <Link to="/find" className="hover:text-ink">
+                附近mai
               </Link>
             </li>
             <li>
@@ -52,7 +59,9 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line/80">
         <p className="mx-auto max-w-6xl px-4 py-5 text-xs leading-relaxed text-muted sm:px-6">
-          本站点为非官方粉丝项目，与 SEGA / 华立科技 无任何从属关系。maimai、舞萌DX 及相关标识归原权利方所有。本站仅索引公开曲目数据，封面来自官方公开资源。
+          本站点为非官方粉丝项目，与 SEGA / 华立科技
+          无任何从属关系。maimai、舞萌DX
+          及相关标识归原权利方所有。本站仅索引公开曲目与门店数据，封面来自官方公开资源。
         </p>
       </div>
     </footer>

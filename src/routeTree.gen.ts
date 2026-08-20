@@ -11,11 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DatabaseRouteImport } from './routes/database'
+import { Route as FindRouteImport } from './routes/find'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RandomRouteImport } from './routes/random'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SongsRouteImport } from './routes/songs'
+import { Route as AMapServiceSplatRouteImport } from './routes/[_]AMapService/$'
+import { Route as ApiLocationsRouteImport } from './routes/api/locations'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -26,6 +29,11 @@ const IndexRoute = IndexRouteImport.update({
 const DatabaseRoute = DatabaseRouteImport.update({
   id: '/database',
   path: '/database',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FindRoute = FindRouteImport.update({
+  id: '/find',
+  path: '/find',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -53,6 +61,16 @@ const SongsRoute = SongsRouteImport.update({
   path: '/songs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AMapServiceSplatRoute = AMapServiceSplatRouteImport.update({
+  id: '/_AMapService/$',
+  path: '/_AMapService/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLocationsRoute = ApiLocationsRouteImport.update({
+  id: '/api/locations',
+  path: '/api/locations',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -62,32 +80,41 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/database': typeof DatabaseRoute
+  '/find': typeof FindRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
+  '/_AMapService/$': typeof AMapServiceSplatRoute
+  '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/database': typeof DatabaseRoute
+  '/find': typeof FindRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
+  '/_AMapService/$': typeof AMapServiceSplatRoute
+  '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/database': typeof DatabaseRoute
+  '/find': typeof FindRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
+  '/_AMapService/$': typeof AMapServiceSplatRoute
+  '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
@@ -95,42 +122,54 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/database'
+    | '/find'
     | '/login'
     | '/random'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/songs'
+    | '/_AMapService/$'
+    | '/api/locations'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/database'
+    | '/find'
     | '/login'
     | '/random'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/songs'
+    | '/_AMapService/$'
+    | '/api/locations'
     | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/database'
+    | '/find'
     | '/login'
     | '/random'
     | '/robots.txt'
     | '/sitemap.xml'
     | '/songs'
+    | '/_AMapService/$'
+    | '/api/locations'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DatabaseRoute: typeof DatabaseRoute
+  FindRoute: typeof FindRoute
   LoginRoute: typeof LoginRoute
   RandomRoute: typeof RandomRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SongsRoute: typeof SongsRoute
+  AMapServiceSplatRoute: typeof AMapServiceSplatRoute
+  ApiLocationsRoute: typeof ApiLocationsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -148,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/database'
       fullPath: '/database'
       preLoaderRoute: typeof DatabaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/find': {
+      id: '/find'
+      path: '/find'
+      fullPath: '/find'
+      preLoaderRoute: typeof FindRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -185,6 +231,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SongsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_AMapService/$': {
+      id: '/_AMapService/$'
+      path: '/_AMapService/$'
+      fullPath: '/_AMapService/$'
+      preLoaderRoute: typeof AMapServiceSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/locations': {
+      id: '/api/locations'
+      path: '/api/locations'
+      fullPath: '/api/locations'
+      preLoaderRoute: typeof ApiLocationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -198,11 +258,14 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DatabaseRoute: DatabaseRoute,
+  FindRoute: FindRoute,
   LoginRoute: LoginRoute,
   RandomRoute: RandomRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SongsRoute: SongsRoute,
+  AMapServiceSplatRoute: AMapServiceSplatRoute,
+  ApiLocationsRoute: ApiLocationsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

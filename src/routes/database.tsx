@@ -27,7 +27,7 @@ import { SITE_ORIGIN, breadcrumbs, seo } from "@/lib/seo";
 export const Route = createFileRoute("/database")({
   head: () =>
     seo({
-      title: `舞萌DX国服歌曲数据库 - ${STATS.total}首曲目与谱面等级 | maimai-net.cn`,
+      title: "舞萌DX国服歌曲数据库 - maimai-net.cn",
       description: `舞萌DX 国服曲库数据：${STATS.total} 首曲目、${STATS.dx} 张 DX 谱面与 ${STATS.std} 张标准谱面的 BAS/ADV/EXP/MAS/Re:MAS 等级，含分类、登场版本与封面索引。数据版本 ${DB_META.version}。`,
       path: "/database",
       jsonLd: [
@@ -127,8 +127,8 @@ function Hero() {
             舞萌DX国服歌曲数据库
           </h1>
           <p className="mt-4 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
-            开源项目 maimaiDX-CN-songs-database
-            的曲目档案。给 QQ 群 BOT、查等级、做工具的人，一份干净的国服歌曲数据。
+            开源项目 maimaiDX-CN-songs-database 的曲目档案。给 QQ 群
+            BOT、查等级、做工具的人，一份干净的国服歌曲数据。
           </p>
           <div className="mt-7 flex flex-wrap gap-2.5">
             <Button asChild size="lg">
@@ -140,7 +140,12 @@ function Hero() {
             <Button asChild size="lg" variant="secondary">
               <Link to="/songs">浏览曲库</Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="bg-white/40 backdrop-blur-md">
+            <Button
+              asChild
+              size="lg"
+              variant="outline"
+              className="bg-white/40 backdrop-blur-md"
+            >
               <a href={DB_META.repo} target="_blank" rel="noreferrer">
                 <Github className="size-4" />
                 GitHub
@@ -180,7 +185,9 @@ function StatsStrip() {
           <StreamIn
             key={item.label}
             index={i}
-            className={i > 0 ? "border-t border-line sm:border-l sm:border-t-0" : ""}
+            className={
+              i > 0 ? "border-t border-line sm:border-l sm:border-t-0" : ""
+            }
           >
             <div className="px-5 py-6">
               <p className="font-display text-3xl font-extrabold tabular-nums text-ink">
@@ -212,7 +219,9 @@ function CategoryStrip() {
               search={{ cat }}
               className="block h-full rounded-xl bg-white/70 px-3 py-4 text-center shadow-card backdrop-blur-md transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover"
             >
-              <p className="font-display text-sm font-bold leading-snug">{cat}</p>
+              <p className="font-display text-sm font-bold leading-snug">
+                {cat}
+              </p>
               <p className="mt-1 text-xs tabular-nums text-muted">
                 {STATS.categories[cat] ?? 0} 首
               </p>
@@ -255,8 +264,12 @@ function AboutSection() {
           <StreamIn key={card.title} index={i} className="h-full">
             <article className="h-full rounded-xl bg-white/70 p-5 shadow-card backdrop-blur-md">
               <card.icon className="size-5 text-pink" />
-              <h3 className="mt-4 font-display text-lg font-bold">{card.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{card.body}</p>
+              <h3 className="mt-4 font-display text-lg font-bold">
+                {card.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                {card.body}
+              </p>
             </article>
           </StreamIn>
         ))}
@@ -273,7 +286,9 @@ function DataSection() {
           <p className="font-display text-xs font-bold tracking-[0.18em] text-cyan">
             SCHEMA
           </p>
-          <h2 className="mt-2 font-display text-2xl font-extrabold">字段说明</h2>
+          <h2 className="mt-2 font-display text-2xl font-extrabold">
+            字段说明
+          </h2>
           <p className="mt-3 text-sm leading-relaxed text-deep-muted">
             封面文件名对应仓库 cover 目录。其它字段按名称即可理解。
           </p>

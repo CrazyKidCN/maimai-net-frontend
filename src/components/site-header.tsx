@@ -8,13 +8,14 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Link to="/" className="flex min-w-0 items-center gap-2">
           <BrandMark />
-          <span className="truncate font-display text-sm font-bold leading-tight tracking-tight text-ink">
+          <span className="hidden truncate font-display text-sm font-bold leading-tight tracking-tight text-ink min-[480px]:inline">
             maimai-net.cn
           </span>
         </Link>
 
         <nav className="ml-1 flex items-center gap-0.5 sm:ml-2 sm:gap-1">
           <NavLink to="/">主页</NavLink>
+          <NavLink to="/find">附近mai</NavLink>
           <NavLink to="/database">歌曲数据库</NavLink>
         </nav>
 
@@ -34,7 +35,10 @@ export function SiteHeader() {
 function NavLink({
   to,
   children,
-}: { to: "/"; children: string } | { to: "/database"; children: string }) {
+}: {
+  to: "/" | "/find" | "/database";
+  children: string;
+}) {
   return (
     <Link
       to={to}

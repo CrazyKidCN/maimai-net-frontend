@@ -1072,7 +1072,10 @@ export function RandomDraw() {
                   >
                     <CoverArt
                       song={song}
-                      className="aspect-square w-full outline-none"
+                      className={cn(
+                        "aspect-square w-full outline-none",
+                        !enabled && !exiting && "grayscale",
+                      )}
                     />
                     <button
                       type="button"
@@ -1100,7 +1103,12 @@ export function RandomDraw() {
                     >
                       <Trash2 className="size-3.5" />
                     </button>
-                    <p className="truncate px-1.5 py-1 text-[10px] font-medium">
+                    <p
+                      className={cn(
+                        "truncate px-1.5 py-1 text-[10px] font-medium",
+                        !enabled && !exiting && "line-through",
+                      )}
+                    >
                       {song.title}
                     </p>
                   </div>

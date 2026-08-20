@@ -1,8 +1,43 @@
 # 在自己的服务器上部署 maimai-net.cn
 
-本站是 Node 服务（不是纯静态页）。服务器需要 **Node.js 22+**。
+本站从 `/find` 功能开始需要运行 Node 服务，不再是可以只上传静态文件的站点。服务器需要 **Node.js 22+**。
+
+## 从旧的纯静态部署迁移
+
+旧部署如果是由 Nginx 通过 `root` / `try_files` 直接提供构建目录，需要改为：
+
+1. 构建完整的 Nitro Node 产物 `.output/`；
+2. 用 systemd 常驻运行 `.output/server/index.mjs`；
+3. 让 Nginx 将站点请求反向代理到 Node 服务。
+
+不要只上传 `.output/public/`，也不要继续把它配置为 Nginx 站点根目录。该目录只有浏览器资源，不包含页面 HTML、`/api/locations` 和 `/_AMapService`。部署时必须保留整个 `.output/`，其中：
+
+- `.output/public/` 是静态资源；
+- `.output/server/` 负责页面渲染、华立门店接口与高德安全代理。
+
+推荐直接在服务器上构建，以避免本地 macOS 与生产 Linux 的 Node 产物平台差异。如果仍采用“构建后上传产物”，构建机必须使用与服务器一致的 Linux 架构和 Node.js 主版本，并上传完整 `.output/`。
 
 登录功能可以关掉，曲库和封面都在仓库里，不需要数据库。
+
+`/find` 机厅地图还需要高德地图配置。真实密钥只放在部署环境中，不要写进源码或提交到 Git：
+
+```bash
+# 构建时公开给浏览器，需在高德控制台限制正式域名
+export VITE_AMAP_KEY=你的高德_JS_API_Key
+
+# 可选；配置后门店“去导航”菜单会启用腾讯地图（只需浏览器/JS Key，无需开通 WebService）
+export VITE_TENCENT_MAP_KEY=你的腾讯位置服务_浏览器_Key
+
+# 仅服务端使用，负责 JS API 的同源安全代理
+export AMAP_SECURITY_JSCODE=你的_JS_API_安全密钥
+
+# 仅刷新门店坐标时使用，不会进入浏览器或常规接口响应
+export AMAP_WEB_SERVICE_KEY=你的高德_Web服务_Key
+```
+
+门店坐标的持久化缓存需要设置 `DATABASE_URL`（Postgres/Neon）。未设置时，服务会使用进程内 PGLite，重启后依靠仓库内的坐标快照恢复，不会影响 `/find` 的基础浏览。
+
+浏览器只配置同源 `serviceHost`：`/_AMapService`（高德要求它必须是一级路径）。应用服务按照高德官方规则将 `v3`/`v4` 请求转发到高德，并在服务端追加 `AMAP_SECURITY_JSCODE`；不要在 Nginx 或页面脚本里再写一份明文安全密钥。
 
 ## 1. 拿到源码
 
@@ -20,26 +55,65 @@ cp /tmp/maimai-db/cover/* public/covers/
 
 ## 2. 安装并构建
 
+自有服务器必须使用 `build:server`。不要使用默认的 `npm run build`，后者默认生成 Vercel 产物。
+
 ```bash
 cd /var/www/maimai-net
+node --version # 必须为 v22 或更高
 export VITE_AUTH_ENABLED=false
 export VITE_PUBLIC_HOSTNAME=maimai-net.cn
+export VITE_AMAP_KEY=你的高德_JS_API_Key
+export VITE_TENCENT_MAP_KEY=你的腾讯位置服务_浏览器_Key # 可选
 npm ci
 npm run build:server
+test -f .output/server/index.mjs
 ```
 
-产物在 `.output/`。之后启动：
+`VITE_*` 变量会在构建时写入浏览器资源，修改后必须重新构建。
+
+如配置了持久化 Postgres/Neon，构建后、重启服务前执行数据库迁移；未配置 `DATABASE_URL` 时跳过，应用会使用进程内 PGLite 和仓库快照：
+
+```bash
+export DATABASE_URL=你的_Postgres_连接串
+npm run db:migrate
+```
+
+产物在 `.output/`。先在终端前台试运行：
 
 ```bash
 export PORT=3000
-export HOST=0.0.0.0
+export HOST=127.0.0.1
 export VITE_AUTH_ENABLED=false
+export AMAP_SECURITY_JSCODE=你的_JS_API_安全密钥
+# export DATABASE_URL=你的_Postgres_连接串 # 可选；未使用时保持注释
 npm start
 ```
 
-浏览器访问 `http://服务器IP:3000` 能打开就说明构建成功。
+另开一个终端执行以下命令，页面和门店接口均成功后再配置 systemd：
+
+```bash
+curl -fsS http://127.0.0.1:3000/find > /dev/null
+curl -fsS http://127.0.0.1:3000/api/locations > /dev/null
+```
 
 ## 3. 用 systemd 常驻
+
+将运行期配置写入 `/etc/maimai-net.env`，并把文件权限设为 `600`。不要把真实密钥写入仓库或 systemd unit：
+
+```dotenv
+PORT=3000
+HOST=127.0.0.1
+VITE_AUTH_ENABLED=false
+AMAP_SECURITY_JSCODE=你的_JS_API_安全密钥
+# DATABASE_URL=你的_Postgres_连接串
+```
+
+```bash
+sudoedit /etc/maimai-net.env
+sudo chmod 600 /etc/maimai-net.env
+```
+
+先执行 `command -v node` 确认服务器上的 Node 路径；如果不是 `/usr/bin/node`，相应修改下方 `ExecStart`。
 
 `/etc/systemd/system/maimai-net.service`：
 
@@ -51,10 +125,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=/var/www/maimai-net
-Environment=PORT=3000
-Environment=HOST=0.0.0.0
-Environment=VITE_AUTH_ENABLED=false
-Environment=VITE_PUBLIC_HOSTNAME=maimai-net.cn
+EnvironmentFile=/etc/maimai-net.env
 ExecStart=/usr/bin/node .output/server/index.mjs
 Restart=on-failure
 RestartSec=3
@@ -66,11 +137,12 @@ WantedBy=multi-user.target
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now maimai-net
+sudo systemctl status maimai-net --no-pager
 ```
 
 ## 4. Nginx 反代 + HTTPS
 
-把 `maimai-net.cn` 的 A 记录指到服务器 IP。证书可用 certbot。
+把 `maimai-net.cn` 的 A 记录指到服务器 IP。证书可用 certbot。迁移自纯静态部署时，删除原先的 `root` 和 SPA `try_files` 配置，使用下面的反向代理配置；`/api/locations` 和 `/_AMapService` 必须同样进入 Node 服务。
 
 ```nginx
 server {
@@ -99,14 +171,20 @@ server {
 }
 ```
 
-封面很多，Nginx 可以顺手开缓存：
+封面很多，Nginx 可以在同一个 HTTPS `server` 块中顺手添加响应缓存头：
 
 ```nginx
 location /covers/ {
     proxy_pass http://127.0.0.1:3000;
-    proxy_cache_valid 200 7d;
     add_header Cache-Control "public, max-age=604800";
 }
+```
+
+检查并重新加载配置：
+
+```bash
+sudo nginx -t
+sudo systemctl reload nginx
 ```
 
 ## 5. SEO：搜索收录与分享卡片
@@ -168,7 +246,27 @@ node scripts/qa-seo.mjs https://maimai-net.cn
 
 canonical 用的是 `VITE_PUBLIC_HOSTNAME` 这一个域名，所以务必保留上面 Nginx 里 `www` → 主域名的 301，否则两个域名会互相抢权重。
 
-## 6. 以后更新
+## 6. 上线验证
+
+```bash
+curl -fsS https://maimai-net.cn/find > /dev/null
+curl -fsS https://maimai-net.cn/api/locations > /dev/null
+```
+
+然后用浏览器打开 `https://maimai-net.cn/find`，确认：
+
+- 页面能列出门店；
+- 地图正常显示，没有 `AMapService` 相关弹窗；
+- 点击“定位到我”只触发浏览器定位授权；
+- “去导航”能显示已配置的地图选项。
+
+排错时查看 Node 服务日志：
+
+```bash
+sudo journalctl -u maimai-net -n 100 --no-pager
+```
+
+## 7. 以后更新
 
 覆盖源码后重新构建并重启：
 
@@ -176,12 +274,18 @@ canonical 用的是 `VITE_PUBLIC_HOSTNAME` 这一个域名，所以务必保留�
 cd /var/www/maimai-net
 export VITE_AUTH_ENABLED=false
 export VITE_PUBLIC_HOSTNAME=maimai-net.cn
+export VITE_AMAP_KEY=你的高德_JS_API_Key
+export VITE_TENCENT_MAP_KEY=你的腾讯位置服务_浏览器_Key # 可选
 npm ci
 npm run build:server
+# 仅使用持久化 Postgres/Neon 时执行下面两行，否则跳过：
+export DATABASE_URL=你的_Postgres_连接串
+npm run db:migrate
 sudo systemctl restart maimai-net
+sudo systemctl status maimai-net --no-pager
 ```
 
-## 7. 曲库数据更新清单
+## 8. 曲库数据更新清单
 
 `maidata.json` 是编译期 import 的，所以换了数据一定要重新构建才会生效。
 
@@ -222,3 +326,15 @@ node scripts/qa-songdata.mjs
 
 - **「最近更新」依赖数据顺序**（`songs.slice(-8).reverse()`，假定末尾即最新）。如果上游改成按曲名排序，这个栏目会展示错误内容且不报错 —— `qa-songdata.mjs` 会提示。
 - **`title::image_file` 是歌曲的唯一标识**，抽选池的勾选状态和导出的 JSON 都用它。某首歌换了 `image_file` 后，用户此前导出的抽选池配置里那首歌会被静默丢掉。
+
+## 9. 门店地址更新
+
+门店地址有更新时，在源码目录显式执行一次刷新（普通访客访问页面不会触发批量解析）：
+
+```bash
+export AMAP_WEB_SERVICE_KEY=你的高德_Web服务_Key
+export DATABASE_URL=你的_Postgres_连接串 # 可选但推荐，便于记录失败冷却和增量复用
+npm run refresh:locations
+```
+
+命令会复用数据库或 `src/data/maidx-locations.snapshot.json` 中地址哈希未变化的坐标，并以限速方式只解析新增、变更或已到重试时间的记录。检查输出中的 `missing` 和匹配级别后，再提交更新后的快照，并重新执行构建和重启步骤，使新快照进入 `.output/`。

@@ -8,7 +8,7 @@ import { SITE_KEYWORDS, breadcrumbs, seo } from "@/lib/seo";
 export const Route = createFileRoute("/random")({
   head: () =>
     seo({
-      title: "舞萌DX随机抽歌 - 按等级分类筛选抽选池 | maimai-net.cn",
+      title: "舞萌DX国服歌曲随机器 - maimai-net.cn",
       description: `从 ${STATS.total} 首舞萌DX 国服曲目里随机抽歌：可按等级、难度、分类与登场版本筛选，自建抽选池，配置支持导入导出。`,
       path: "/random",
       keywords: ["随机抽歌", "舞萌DX抽歌", "maimai 抽歌", ...SITE_KEYWORDS],
