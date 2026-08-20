@@ -682,6 +682,18 @@ export function mergeDetectedRegions(
   };
 }
 
+/**
+ * Geolocation `needAddress` can name a different city than the GPS point
+ * (same province included). Never fill city/district from that payload.
+ */
+export function preferGpsDetectedRegion(
+  gps: DetectedRegion,
+  geolocation: DetectedRegion,
+): DetectedRegion {
+  if (gps.province?.trim() || gps.city?.trim()) return gps;
+  return geolocation;
+}
+
 export function shouldReverseGeocode(detected: DetectedRegion): boolean {
   const province = detected.province?.trim() ?? "";
   const city = detected.city?.trim() ?? "";
@@ -721,13 +733,12 @@ export function detectedRegionFromAmapResult(result: {
     adminText(result.formattedAddress) ??
     adminText(result.address) ??
     adminText(result.regeocode?.formattedAddress);
-  if (!shouldReverseGeocode(fromComponent) || !formatted) {
-    return fromComponent;
-  }
+  if (!formatted) return fromComponent;
 
+  // Prefer the formatted GPS address when it disagrees with addressComponent.
   return mergeDetectedRegions(
-    fromComponent,
     detectedRegionFromFormattedAddress(formatted),
+    fromComponent,
   );
 }
 
@@ -801,6 +812,34 @@ export function resolveRegionFromLists(input: {
     : "";
 
   return { province, city, district };
+}
+
+/** Map a GPS-detected region onto finder lists without using the previous city. */
+export function regionAfterLocate(input: {
+  provinces: readonly string[];
+  cities?: ReadonlyArray<readonly [string, string]>;
+  citiesProvince?: string | null;
+  detected: DetectedRegion;
+}): RegionFilter | null {
+  const resolved = resolveRegionFromLists({
+    provinces: input.provinces,
+    detected: input.detected,
+  });
+  if (!resolved) return null;
+
+  const cities =
+    input.cities &&
+    input.citiesProvince &&
+    normalizeProvinceName(input.citiesProvince) ===
+      normalizeProvinceName(resolved.province)
+      ? input.cities
+      : undefined;
+  if (!cities?.length) return resolved;
+
+  return {
+    ...resolved,
+    city: syncFinderCityAfterLocate(cities, resolved.city),
+  };
 }
 
 export function resolveDetectedRegion(
@@ -967,6 +1006,18 @@ export function resolveCitySelection(
   if (matched) return matched[0];
   return (
     cities.find(([key]) => key === preferredCity)?.[0] ?? cities[0]?.[0] ?? ""
+  );
+}
+
+/** After locate, keep the detected city even if another city is already loaded. */
+export function syncFinderCityAfterLocate(
+  cities: ReadonlyArray<readonly [string, string]>,
+  selectedCity: string,
+): string {
+  return resolveCitySelection(
+    cities,
+    selectedCity,
+    selectedCity.trim() ? selectedCity : FINDER_DEFAULT_REGION.city,
   );
 }
 

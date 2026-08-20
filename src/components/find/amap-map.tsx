@@ -6,8 +6,7 @@ import {
   FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
   detectedRegionFromAmapResult,
-  mergeDetectedRegions,
-  shouldReverseGeocode,
+  preferGpsDetectedRegion,
   type DetectedRegion,
   type EnrichedLocation,
 } from "@/lib/locations/model";
@@ -450,13 +449,11 @@ export function AmapMap({
             settled = true;
             onLocateSuccessRef.current(
               position,
-              mergeDetectedRegions(region, fromResult),
+              preferGpsDetectedRegion(region, fromResult),
             );
           };
-          if (!shouldReverseGeocode(fromResult)) {
-            finish(fromResult);
-            return;
-          }
+          // Always reverse-geocode the GPS point. Geolocation `needAddress`
+          // can report another city in the same province (珠海 vs 番禺).
           const timeout = window.setTimeout(() => finish(fromResult), 8_000);
           reverseGeocodeRegion(runtime, position, (region) => {
             window.clearTimeout(timeout);

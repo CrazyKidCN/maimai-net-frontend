@@ -23,8 +23,8 @@ import {
   normalizeCityName,
   normalizeDistrictName,
   orderStores,
-  resolveCitySelection,
-  resolveRegionFromLists,
+  regionAfterLocate,
+  syncFinderCityAfterLocate,
   type DetectedRegion,
   type LocationApiResponse,
   type LocationCitiesApiResponse,
@@ -139,7 +139,7 @@ export function LocationFinder() {
 
   useEffect(() => {
     if (!cities || citiesScope !== selectedProvince) return;
-    const city = resolveCitySelection(
+    const city = syncFinderCityAfterLocate(
       cities.cities.map((item) => [item.city, item.label] as const),
       selectedCity,
     );
@@ -282,8 +282,10 @@ export function LocationFinder() {
   }, [selectedPlaceId, visibleStores]);
 
   const chooseDetectedRegion = (detected: DetectedRegion): boolean => {
-    const resolved = resolveRegionFromLists({
+    const resolved = regionAfterLocate({
       provinces: provinces?.provinces ?? [],
+      cities: cities?.cities.map((item) => [item.city, item.label] as const),
+      citiesProvince: citiesScope,
       detected,
     });
     if (!resolved) return false;
