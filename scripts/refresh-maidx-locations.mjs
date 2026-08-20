@@ -6,10 +6,10 @@ import { Pool } from "pg";
 
 import {
   addressHash,
-  canAttemptGeocode,
   isAdcodeInProvince,
   locationSnapshotSchema,
   mergeLiveLocations,
+  shouldRefreshGeocode,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
 import { geocodeWahlapLocation, mapWithConcurrency } from "./amap-geocoder.mjs";
@@ -233,11 +233,7 @@ async function main() {
     const pending = options.force
       ? live
       : live.filter((raw) =>
-          canAttemptGeocode(
-            cacheByPlace.get(raw.placeId),
-            addressHash(raw.address),
-            now,
-          ),
+          shouldRefreshGeocode(raw, cacheByPlace.get(raw.placeId), now),
         );
     const selected = pending.slice(0, options.limit);
     console.log(

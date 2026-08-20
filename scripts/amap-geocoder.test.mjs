@@ -47,7 +47,7 @@ test("geocoder normalizes AMap response and keeps the key out of errors", async 
 
 test("geocoder falls back to province for municipality-style empty city arrays", async () => {
   const result = await geocodeWahlapLocation(
-    { ...location, province: "上海" },
+    { province: "上海", address: "上海市黄浦区测试路1号" },
     {
       key: "test",
       fetchImpl: async () =>
@@ -96,15 +96,16 @@ test("geocoder rejects a coordinate resolved into another province", async () =>
 
 test("geocoder prefers a same-province POI match for the shop name", async () => {
   const result = await geocodeWahlapLocation(
-    { ...location, arcadeName: "城市英雄广州番禺K11店" },
+    {
+      ...location,
+      arcadeName: "城市英雄广州番禺K11店",
+      address: "广州市番禺区测试路1号",
+    },
     {
       key: "test",
       fetchImpl: async (url) => {
         assert.equal(url.pathname.endsWith("/v3/place/text"), true);
-        assert.equal(
-          url.searchParams.get("keywords"),
-          "城市英雄广州番禺K11店",
-        );
+        assert.equal(url.searchParams.get("keywords"), "城市英雄广州番禺K11店");
         assert.equal(url.searchParams.get("city"), "广州");
         return Response.json({
           status: "1",
@@ -247,4 +248,125 @@ test("concurrency mapper preserves input order", async () => {
     return value * 2;
   });
   assert.deepEqual(result, [6, 2, 4]);
+});
+
+test("address geocode keeps coordinates and the address district when AMap renamed it", async () => {
+  const result = await geocodeWahlapLocation(
+    { province: "浙江", address: "浙江省杭州市下城区新天地购物中心五楼" },
+    {
+      key: "test",
+      fetchImpl: async (url) => {
+        assert.equal(url.pathname.endsWith("/v3/geocode/geo"), true);
+        return Response.json({
+          status: "1",
+          geocodes: [
+            {
+              province: "浙江省",
+              city: "杭州市",
+              district: "拱墅区",
+              adcode: "330105",
+              location: "120.179274,30.322602",
+              level: "兴趣点",
+            },
+          ],
+        });
+      },
+    },
+  );
+  assert.equal(result.source, "address");
+  assert.equal(result.district, "下城区");
+  assert.equal(result.longitude, 120.179274);
+});
+
+const jinwanStore = {
+  placeId: "5110",
+  province: "广东",
+  arcadeName: "星律StellaMellowdy珠海金湾店",
+  address: "广东省珠海市金湾区三灶镇敏德巷9号商铺",
+};
+
+const xiangzhouPoi = {
+  name: "星律StellaMellowdy珠海店",
+  pname: "广东省",
+  cityname: "珠海市",
+  adname: "香洲区",
+  adcode: "440402",
+  location: "113.55295,22.26243",
+};
+
+const jinwanPoi = {
+  name: "星律StellaMellowdy珠海金湾店",
+  pname: "广东省",
+  cityname: "珠海市",
+  adname: "金湾区",
+  adcode: "440404",
+  location: "113.36012,22.11501",
+};
+
+const jinwanGeocode = {
+  province: "广东省",
+  city: "珠海市",
+  citycode: "0756",
+  district: "金湾区",
+  adcode: "440404",
+  location: "113.34988,22.0515",
+  level: "门牌号",
+};
+
+test("geocoder skips a same-city POI in the wrong district for placeId 5110", async () => {
+  const cities = [];
+  const result = await geocodeWahlapLocation(jinwanStore, {
+    key: "test",
+    fetchImpl: async (url) => {
+      if (url.pathname.endsWith("/v3/place/text")) {
+        cities.push(url.searchParams.get("city"));
+        if (url.searchParams.get("city") === "金湾区") {
+          return Response.json({ status: "1", pois: [] });
+        }
+        return Response.json({ status: "1", pois: [xiangzhouPoi] });
+      }
+      return Response.json({ status: "1", geocodes: [jinwanGeocode] });
+    },
+  });
+  assert.deepEqual(cities, ["珠海", "金湾区"]);
+  assert.equal(result.source, "address");
+  assert.equal(result.district, "金湾区");
+  assert.equal(result.longitude, 113.34988);
+  assert.equal(result.latitude, 22.0515);
+});
+
+test("geocoder keeps a Jinwan POI when a Xiangzhou namesake is ranked first", async () => {
+  const result = await geocodeWahlapLocation(jinwanStore, {
+    key: "test",
+    fetchImpl: async (url) => {
+      assert.equal(url.searchParams.get("city"), "珠海");
+      return Response.json({
+        status: "1",
+        pois: [xiangzhouPoi, jinwanPoi],
+      });
+    },
+  });
+  assert.equal(result.source, "poi");
+  assert.equal(result.district, "金湾区");
+  assert.equal(result.longitude, 113.36012);
+  assert.equal(result.latitude, 22.11501);
+});
+
+test("geocoder retries POI search constrained to the address district", async () => {
+  const cities = [];
+  const result = await geocodeWahlapLocation(jinwanStore, {
+    key: "test",
+    fetchImpl: async (url) => {
+      assert.equal(url.pathname.endsWith("/v3/place/text"), true);
+      cities.push(url.searchParams.get("city"));
+      if (url.searchParams.get("city") === "金湾区") {
+        return Response.json({ status: "1", pois: [jinwanPoi] });
+      }
+      return Response.json({ status: "1", pois: [xiangzhouPoi] });
+    },
+  });
+  assert.deepEqual(cities, ["珠海", "金湾区"]);
+  assert.equal(result.source, "poi");
+  assert.equal(result.district, "金湾区");
+  assert.equal(result.longitude, 113.36012);
 });

@@ -1,7 +1,11 @@
 import {
+  alignGeocodeWithAddress,
+  geocodeContradictsAddress,
   inferCityFromAddress,
+  inferDistrictFromAddress,
   isAdcodeInProvince,
   normalizeCityName,
+  normalizeDistrictName,
 } from "../src/lib/locations/model.ts";
 
 const AMAP_GEOCODE_URL = "https://restapi.amap.com/v3/geocode/geo";
@@ -45,10 +49,21 @@ function poiMatchesProvince(province, poi) {
   return !stem || pname.includes(stem);
 }
 
+function poiMatchesStore(location, poi) {
+  if (!poiMatchesProvince(location.province, poi)) return false;
+  return !geocodeContradictsAddress(location, {
+    city: asText(poi.cityname),
+    district: asText(poi.adname),
+    adcode: asText(poi.adcode),
+  });
+}
+
 const RATE_LIMIT_INFOCODES = new Set(["10004", "10021", "10044"]);
 
 function isRateLimited(body) {
-  return body?.status === "0" && RATE_LIMIT_INFOCODES.has(String(body?.infocode));
+  return (
+    body?.status === "0" && RATE_LIMIT_INFOCODES.has(String(body?.infocode))
+  );
 }
 
 async function requestAmapJson(url, params, options) {
@@ -90,51 +105,45 @@ async function requestAmapJson(url, params, options) {
     }
 
     if (!isRateLimited(body) || attempt >= maxRateLimitRetries) return body;
-    await new Promise((resolve) =>
-      setTimeout(resolve, 2_000 * 2 ** attempt),
-    );
+    await new Promise((resolve) => setTimeout(resolve, 2_000 * 2 ** attempt));
   }
 }
 
 function parsePlaceBody(body, location) {
   const pois = Array.isArray(body?.pois) ? body.pois : [];
-  if (body?.status !== "1" || pois.length === 0) return null;
+  if (body?.status !== "1") return { match: null, hadPois: false };
 
   for (const poi of pois) {
     const coords = parseLngLat(poi?.location);
-    if (!coords || !poiMatchesProvince(location.province, poi)) continue;
+    if (!coords || !poiMatchesStore(location, poi)) continue;
     const city =
       asText(poi.cityname) ??
       inferCityFromAddress(location.address, location.province) ??
       location.province;
     return {
-      city,
-      adcode: asText(poi.adcode),
-      citycode: asText(poi.citycode),
-      district: asText(poi.adname),
-      matchLevel: "兴趣点",
-      longitude: coords.longitude,
-      latitude: coords.latitude,
+      match: {
+        city,
+        adcode: asText(poi.adcode),
+        citycode: asText(poi.citycode),
+        district: asText(poi.adname),
+        matchLevel: "兴趣点",
+        longitude: coords.longitude,
+        latitude: coords.latitude,
+      },
+      hadPois: true,
     };
   }
-  return null;
+  return { match: null, hadPois: pois.length > 0 };
 }
 
-async function searchPlace(location, options) {
-  const keywords = asText(location.arcadeName);
-  if (!keywords) return null;
-
-  const city = normalizeCityName(
-    inferCityFromAddress(location.address, location.province) ??
-      location.province,
-  );
+async function searchPlaceOnce(location, options, cityQuery) {
   try {
     const body = await requestAmapJson(
       AMAP_PLACE_URL,
       {
         key: options.key,
-        keywords,
-        city,
+        keywords: asText(location.arcadeName),
+        city: cityQuery,
         citylimit: "true",
         offset: "5",
         output: "JSON",
@@ -143,8 +152,37 @@ async function searchPlace(location, options) {
     );
     return parsePlaceBody(body, location);
   } catch {
-    return null;
+    return { match: null, hadPois: false };
   }
+}
+
+async function searchPlace(location, options) {
+  const keywords = asText(location.arcadeName);
+  if (!keywords) return null;
+
+  const expectedCity = inferCityFromAddress(
+    location.address,
+    location.province,
+  );
+  const expectedDistrict = inferDistrictFromAddress(
+    location.address,
+    location.province,
+  );
+  const city = normalizeCityName(expectedCity ?? location.province);
+  const first = await searchPlaceOnce(location, options, city);
+  if (first.match) return first.match;
+
+  const districtQuery = expectedDistrict?.trim();
+  if (
+    first.hadPois &&
+    districtQuery &&
+    normalizeCityName(districtQuery) !== city &&
+    normalizeDistrictName(districtQuery) !== city
+  ) {
+    const constrained = await searchPlaceOnce(location, options, districtQuery);
+    if (constrained.match) return constrained.match;
+  }
+  return null;
 }
 
 export async function geocodeWahlapLocation(location, options) {
@@ -167,7 +205,10 @@ export async function geocodeWahlapLocation(location, options) {
     },
     options,
   );
-  return { ...parseGeocodeBody(body, location), source: "address" };
+  return {
+    ...alignGeocodeWithAddress(location, parseGeocodeBody(body, location)),
+    source: "address",
+  };
 }
 
 function parseGeocodeBody(body, location) {

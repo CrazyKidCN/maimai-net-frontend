@@ -13,7 +13,11 @@ import {
   filterStoresByRegion,
   formatDistance,
   inferCityFromAddress,
+  inferDistrictFromAddress,
   mergeLiveLocations,
+  geocodeContradictsAddress,
+  alignGeocodeWithAddress,
+  shouldRefreshGeocode,
   normalizeCityName,
   orderStores,
   provincesFromStores,
@@ -74,6 +78,51 @@ test("uncached addresses retain an inferred city without inventing coordinates",
     "昌吉回族自治州",
   );
   assert.equal(inferCityFromAddress("北京市朝阳区测试路1号", "北京"), "北京市");
+  assert.equal(
+    inferDistrictFromAddress("广东省珠海市金湾区三灶镇敏德巷9号商铺", "广东"),
+    "金湾区",
+  );
+  assert.equal(
+    inferDistrictFromAddress("广东省广州市天河区天河路208号", "广东"),
+    "天河区",
+  );
+  assert.equal(
+    inferDistrictFromAddress("北京市朝阳区测试路1号", "北京"),
+    "朝阳区",
+  );
+  assert.equal(
+    inferDistrictFromAddress("河南省邓州市湍北天基茂业商业4号楼", "河南"),
+    null,
+  );
+  assert.equal(
+    inferDistrictFromAddress(
+      "黑龙江省哈尔滨香坊区衡山路17号万达广场",
+      "黑龙江",
+    ),
+    "香坊区",
+  );
+  assert.equal(
+    inferDistrictFromAddress(
+      "江西省赣州市章贡区红旗大道33号步步高新天地",
+      "江西",
+    ),
+    "章贡区",
+  );
+  assert.equal(
+    inferDistrictFromAddress(
+      "江苏省南京江宁区东山街道竹山路68号万达广场",
+      "江苏",
+    ),
+    "江宁区",
+  );
+  assert.equal(
+    inferDistrictFromAddress("广东省东莞市东城街道东泰社区鸿福东路1号", "广东"),
+    null,
+  );
+  assert.equal(
+    inferDistrictFromAddress("湖北省武汉市东湖高新区光谷世界城3楼", "湖北"),
+    null,
+  );
 
   const [uncached] = mergeLiveLocations(
     [
@@ -289,9 +338,9 @@ test("database coordinate wins over snapshot when both match", () => {
       sourceAddress: raw.address,
       addressHash: enriched.addressHash,
       province: raw.province,
-      city: "深圳市",
-      adcode: "440300",
-      citycode: "0755",
+      city: "广州市",
+      adcode: "440100",
+      citycode: "020",
       district: null,
       matchLevel: "兴趣点",
       longitude: 114.1,
@@ -303,7 +352,7 @@ test("database coordinate wins over snapshot when both match", () => {
   ];
 
   const [merged] = mergeLiveLocations([raw], cache, [enriched]);
-  assert.equal(merged.city, "深圳市");
+  assert.equal(merged.city, "广州市");
   assert.equal(merged.longitude, 114.1);
 });
 
@@ -434,4 +483,94 @@ test("distance ordering puts known nearest stores first and unknown last", () =>
   );
   assert.equal(formatDistance(950), "950 m");
   assert.equal(formatDistance(1_250), "1.3 km");
+});
+
+const jinwanWahlap = {
+  id: "2061718833378533377",
+  placeId: "5110",
+  province: "广东",
+  arcadeName: "星律StellaMellowdy珠海金湾店",
+  address: "广东省珠海市金湾区三灶镇敏德巷9号商铺",
+};
+
+test("Jinwan vs Xiangzhou mismatch is treated as a geocode contradiction", () => {
+  assert.equal(
+    geocodeContradictsAddress(jinwanWahlap, {
+      city: "珠海市",
+      district: "香洲区",
+      adcode: "440402",
+    }),
+    true,
+  );
+  assert.equal(
+    geocodeContradictsAddress(jinwanWahlap, {
+      city: "珠海市",
+      district: "金湾区",
+      adcode: "440404",
+    }),
+    false,
+  );
+  assert.equal(
+    geocodeContradictsAddress(
+      { province: "海南", address: "海南省陵水县椰林镇测试路1号" },
+      { city: "陵水黎族自治县", district: "陵水黎族自治县", adcode: "469028" },
+    ),
+    false,
+  );
+  assert.deepEqual(
+    alignGeocodeWithAddress(
+      { province: "浙江", address: "浙江省杭州市下城区新天地购物中心" },
+      { district: "拱墅区", city: "杭州市" },
+    ),
+    { district: "下城区", city: "杭州市" },
+  );
+
+  const xiangzhouCache = {
+    placeId: jinwanWahlap.placeId,
+    sourceAddress: jinwanWahlap.address,
+    addressHash: addressHash(jinwanWahlap.address),
+    province: jinwanWahlap.province,
+    city: "珠海市",
+    adcode: "440402",
+    citycode: "0756",
+    district: "香洲区",
+    matchLevel: "兴趣点",
+    longitude: 113.55295,
+    latitude: 22.26243,
+    status: "succeeded",
+    attemptCount: 1,
+    retryAfter: null,
+  };
+  assert.equal(shouldRefreshGeocode(jinwanWahlap, xiangzhouCache), true);
+  assert.equal(
+    shouldRefreshGeocode(jinwanWahlap, {
+      ...xiangzhouCache,
+      district: "金湾区",
+      adcode: "440404",
+      longitude: 113.360448,
+      latitude: 22.115249,
+    }),
+    false,
+  );
+
+  const [merged] = mergeLiveLocations(
+    [jinwanWahlap],
+    [xiangzhouCache],
+    [
+      {
+        ...jinwanWahlap,
+        addressHash: xiangzhouCache.addressHash,
+        city: "珠海市",
+        adcode: "440402",
+        citycode: "0756",
+        district: "香洲区",
+        matchLevel: "兴趣点",
+        longitude: 113.55295,
+        latitude: 22.26243,
+      },
+    ],
+  );
+  assert.equal(merged.city, "珠海市");
+  assert.equal(merged.district, null);
+  assert.equal(merged.longitude, null);
 });
