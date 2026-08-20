@@ -1,6 +1,7 @@
 import {
   inferCityFromAddress,
   isAdcodeInProvince,
+  normalizeCityName,
 } from "../src/lib/locations/model.ts";
 
 const AMAP_GEOCODE_URL = "https://restapi.amap.com/v3/geocode/geo";
@@ -101,9 +102,10 @@ async function searchPlace(location, options) {
   const keywords = asText(location.arcadeName);
   if (!keywords) return null;
 
-  const city =
+  const city = normalizeCityName(
     inferCityFromAddress(location.address, location.province) ??
-    location.province;
+      location.province,
+  );
   try {
     const body = await requestAmapJson(
       AMAP_PLACE_URL,

@@ -104,6 +104,7 @@ test("geocoder prefers a same-province POI match for the shop name", async () =>
           url.searchParams.get("keywords"),
           "城市英雄广州番禺K11店",
         );
+        assert.equal(url.searchParams.get("city"), "广州");
         return Response.json({
           status: "1",
           pois: [
