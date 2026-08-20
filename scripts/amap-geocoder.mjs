@@ -45,32 +45,54 @@ function poiMatchesProvince(province, poi) {
   return !stem || pname.includes(stem);
 }
 
+const RATE_LIMIT_INFOCODES = new Set(["10004", "10021", "10044"]);
+
+function isRateLimited(body) {
+  return body?.status === "0" && RATE_LIMIT_INFOCODES.has(String(body?.infocode));
+}
+
 async function requestAmapJson(url, params, options) {
-  const { fetchImpl = fetch, requestJson, timeoutMs = 8_000 } = options;
-  if (requestJson) return requestJson(url, params);
+  const {
+    fetchImpl = fetch,
+    requestJson,
+    timeoutMs = 8_000,
+    maxRateLimitRetries = 5,
+  } = options;
 
-  const target = new URL(url);
-  for (const [name, value] of Object.entries(params)) {
-    if (value != null) target.searchParams.set(name, String(value));
-  }
+  for (let attempt = 0; ; attempt += 1) {
+    let body;
+    if (requestJson) {
+      body = await requestJson(url, params);
+    } else {
+      const target = new URL(url);
+      for (const [name, value] of Object.entries(params)) {
+        if (value != null) target.searchParams.set(name, String(value));
+      }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetchImpl(target, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(
-        `AMap geocoding request failed with HTTP ${response.status}`,
-      );
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetchImpl(target, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(
+            `AMap geocoding request failed with HTTP ${response.status}`,
+          );
+        }
+        body = await response.json();
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          throw new Error("AMap geocoding timed out");
+        }
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
     }
-    return await response.json();
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("AMap geocoding timed out");
-    }
-    throw error;
-  } finally {
-    clearTimeout(timer);
+
+    if (!isRateLimited(body) || attempt >= maxRateLimitRetries) return body;
+    await new Promise((resolve) =>
+      setTimeout(resolve, 2_000 * 2 ** attempt),
+    );
   }
 }
 
@@ -133,7 +155,7 @@ export async function geocodeWahlapLocation(location, options) {
     );
 
   const place = await searchPlace(location, options);
-  if (place) return place;
+  if (place) return { ...place, source: "poi" };
 
   const address = `${location.province}${location.address}`;
   const body = await requestAmapJson(
@@ -145,7 +167,7 @@ export async function geocodeWahlapLocation(location, options) {
     },
     options,
   );
-  return parseGeocodeBody(body, location);
+  return { ...parseGeocodeBody(body, location), source: "address" };
 }
 
 function parseGeocodeBody(body, location) {

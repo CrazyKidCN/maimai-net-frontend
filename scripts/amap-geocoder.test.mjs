@@ -34,6 +34,7 @@ test("geocoder normalizes AMap response and keeps the key out of errors", async 
   });
   assert.equal(result.city, "广州市");
   assert.equal(result.longitude, 113.300001);
+  assert.equal(result.source, "address");
 
   await assert.rejects(
     geocodeWahlapLocation(location, {
@@ -124,6 +125,7 @@ test("geocoder prefers a same-province POI match for the shop name", async () =>
   assert.equal(result.latitude, 22.992772);
   assert.equal(result.matchLevel, "兴趣点");
   assert.equal(result.district, "番禺区");
+  assert.equal(result.source, "poi");
 });
 
 test("geocoder falls back to address geocoding when POI search misses", async () => {
@@ -160,6 +162,7 @@ test("geocoder falls back to address geocoding when POI search misses", async ()
   );
   assert.equal(result.longitude, 113.300001);
   assert.equal(result.matchLevel, "门牌号");
+  assert.equal(result.source, "address");
 });
 
 test("geocoder skips a POI resolved into another province", async () => {
@@ -202,6 +205,40 @@ test("geocoder skips a POI resolved into another province", async () => {
   );
   assert.equal(result.longitude, 113.300001);
   assert.equal(result.city, "广州市");
+});
+
+test("geocoder retries AMap QPS errors before succeeding", async () => {
+  let calls = 0;
+  const result = await geocodeWahlapLocation(location, {
+    key: "test",
+    fetchImpl: async () => {
+      calls += 1;
+      if (calls === 1) {
+        return Response.json({
+          status: "0",
+          infocode: "10021",
+          info: "CUQPS_HAS_EXCEEDED_THE_LIMIT",
+        });
+      }
+      return Response.json({
+        status: "1",
+        geocodes: [
+          {
+            province: "广东省",
+            city: "广州市",
+            citycode: "020",
+            district: "天河区",
+            adcode: "440106",
+            location: "113.300001,23.100001",
+            level: "门牌号",
+          },
+        ],
+      });
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.source, "address");
+  assert.equal(result.longitude, 113.300001);
 });
 
 test("concurrency mapper preserves input order", async () => {
