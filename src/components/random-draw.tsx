@@ -156,9 +156,11 @@ export function RandomDraw() {
   const [filteredShown, setFilteredShown] = useState(40);
   const [poolShown, setPoolShown] = useState(40);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [enabledPicked, setEnabledPicked] = useState<Set<string>>(() => new Set());
   const [exitingPool, setExitingPool] = useState<Set<string>>(() => new Set());
   const [shuffleReel, setShuffleReel] = useState(true);
   const [bigCover, setBigCover] = useState(false);
+  const [allowRepeatedDraws, setAllowRepeatedDraws] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [configMsg, setConfigMsg] = useState("");
@@ -175,6 +177,8 @@ export function RandomDraw() {
   const stripLenRef = useRef(0);
   const poolRef = useRef<Song[]>([]);
   const shuffleRef = useRef(true);
+  const allowRepeatedDrawsRef = useRef(true);
+  const disableDrawnFromPoolRef = useRef<(song: Song) => void>(() => undefined);
   const coverRef = useRef(COVER_NORMAL);
   const stepRef = useRef(COVER_NORMAL + ITEM_GAP);
   const clearResultRef = useRef<number>(undefined);
@@ -191,6 +195,10 @@ export function RandomDraw() {
     () => songs.filter((s) => picked.has(songKey(s))),
     [picked],
   );
+  const drawPool = useMemo(
+    () => pool.filter((s) => enabledPicked.has(songKey(s))),
+    [pool, enabledPicked],
+  );
   // Songs mid-fade-out are already out of `pool` (so they cannot be drawn) but
   // stay in the rendered list, in their own slot, until the transition ends.
   const poolView = useMemo(
@@ -204,8 +212,10 @@ export function RandomDraw() {
     [pool, picked, exitingPool],
   );
   const coverSize = bigCover ? COVER_BIG : COVER_NORMAL;
-  poolRef.current = pool;
+  poolRef.current = drawPool;
   shuffleRef.current = shuffleReel;
+  allowRepeatedDrawsRef.current = allowRepeatedDraws;
+  disableDrawnFromPoolRef.current = disableDrawnFromPool;
   coverRef.current = coverSize;
   stepRef.current = coverSize + ITEM_GAP;
   const busy = phase === "spinning" || phase === "stopping";
@@ -271,7 +281,7 @@ export function RandomDraw() {
     }
     const id = window.setTimeout(rebuild, CARD_EXIT_MS + REFLOW_MS + 80);
     return () => window.clearTimeout(id);
-  }, [pool, phase, shuffleReel]);
+  }, [drawPool, phase, shuffleReel]);
 
   useEffect(() => {
     stripLenRef.current = strip.length;
@@ -322,6 +332,7 @@ export function RandomDraw() {
             ...prev,
             { id: `${Date.now()}-${songKey(song)}`, song, at: Date.now() },
           ]);
+          disableDrawnFromPoolRef.current(song);
           spinRef.current = null;
         }
       }
@@ -364,6 +375,7 @@ export function RandomDraw() {
         ...prev,
         { id: `${Date.now()}-${songKey(next)}`, song: next, at: Date.now() },
       ]);
+      disableDrawnFromPoolRef.current(next);
       return;
     }
     setResultOpen(false);
@@ -469,14 +481,25 @@ export function RandomDraw() {
         next.delete(key);
         return next;
       });
+      setEnabledPicked((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
       fadeOutOfPool([key]);
     } else {
       setPicked((prev) => new Set(prev).add(key));
+      setEnabledPicked((prev) => new Set(prev).add(key));
     }
   }
 
   function pickAllFiltered() {
     setPicked((prev) => {
+      const next = new Set(prev);
+      for (const s of filtered) next.add(songKey(s));
+      return next;
+    });
+    setEnabledPicked((prev) => {
       const next = new Set(prev);
       for (const s of filtered) next.add(songKey(s));
       return next;
@@ -493,7 +516,60 @@ export function RandomDraw() {
       }
       return next;
     });
+    setEnabledPicked((prev) => {
+      const next = new Set(prev);
+      for (const key of keys) {
+        if (picked.has(key)) next.delete(key);
+        else next.add(key);
+      }
+      return next;
+    });
     fadeOutOfPool(keys.filter((key) => picked.has(key)));
+  }
+
+  function clearPool() {
+    const keys = [...picked];
+    if (keys.length === 0) return;
+    setPicked(new Set());
+    setEnabledPicked(new Set());
+    fadeOutOfPool(keys);
+    setPoolShown(40);
+    setConfigMsg("已清空抽选池");
+  }
+
+  function togglePoolSongEnabled(key: string) {
+    setEnabledPicked((prev) => {
+      if (!picked.has(key)) return prev;
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function selectAllPoolSongs() {
+    setEnabledPicked(new Set(picked));
+  }
+
+  function invertPoolSongSelection() {
+    setEnabledPicked((prev) => {
+      const next = new Set<string>();
+      for (const key of picked) {
+        if (!prev.has(key)) next.add(key);
+      }
+      return next;
+    });
+  }
+
+  function disableDrawnFromPool(song: Song) {
+    if (allowRepeatedDrawsRef.current) return;
+    const key = songKey(song);
+    setEnabledPicked((prev) => {
+      if (!prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
   }
 
   function exportConfig() {
@@ -528,6 +604,7 @@ export function RandomDraw() {
           .filter((key) => known.has(key)),
       );
       setPicked(next);
+      setEnabledPicked(next);
       setExitingPool(new Set());
       setPoolShown(40);
       setShowPool(true);
@@ -845,10 +922,37 @@ export function RandomDraw() {
             抽选池歌曲 {pool.length.toLocaleString("zh-CN")} 首
           </p>
           <p className="mt-1 text-xs text-muted">
-            点击封面右上角的垃圾桶可将歌曲移出抽选池
+            点击垃圾桶按钮移出抽选池, 点击勾选框按钮临时禁用抽选歌曲
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={busy || pool.length === 0}
+            onClick={clearPool}
+            className={SECTION_ACTION_CLASS}
+          >
+            <Trash2 className="size-3.5 text-pink" />
+            一键清空
+          </button>
+          <button
+            type="button"
+            disabled={busy || pool.length === 0}
+            onClick={selectAllPoolSongs}
+            className={SECTION_ACTION_CLASS}
+          >
+            <ListChecks className="size-3.5 text-pink" />
+            一键全选
+          </button>
+          <button
+            type="button"
+            disabled={busy || pool.length === 0}
+            onClick={invertPoolSongSelection}
+            className={SECTION_ACTION_CLASS}
+          >
+            <ListX className="size-3.5 text-pink" />
+            一键反选
+          </button>
           <button
             type="button"
             disabled={busy || pool.length === 0}
@@ -954,6 +1058,7 @@ export function RandomDraw() {
               {poolView.slice(0, poolShown).map((song) => {
                 const key = songKey(song);
                 const exiting = exitingPool.has(key);
+                const enabled = enabledPicked.has(key);
                 return (
                   <div
                     key={key}
@@ -962,12 +1067,30 @@ export function RandomDraw() {
                       "card-in relative w-full overflow-hidden rounded-lg bg-white/80 text-left shadow-card ring-2 ring-pink/80",
                       "transition-[opacity,transform] duration-[320ms] ease-[cubic-bezier(0.4,0,0.2,1)]",
                       exiting && "scale-95 opacity-0",
+                      !enabled && !exiting && "opacity-60",
                     )}
                   >
                     <CoverArt
                       song={song}
                       className="aspect-square w-full outline-none"
                     />
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={enabled}
+                      disabled={busy || exiting}
+                      onClick={() => togglePoolSongEnabled(key)}
+                      aria-label={`${enabled ? "禁用" : "启用"}「${song.title}」抽选`}
+                      title={`${enabled ? "临时禁用" : "重新启用"}「${song.title}」抽选`}
+                      className={cn(
+                        "absolute left-1.5 top-1.5 grid size-5 place-items-center rounded-full shadow-sm transition-colors disabled:opacity-40",
+                        enabled
+                          ? "bg-pink text-white"
+                          : "bg-white/90 text-muted hover:bg-pink hover:text-white",
+                      )}
+                    >
+                      {enabled && <Check className="size-3" strokeWidth={3} />}
+                    </button>
                     <button
                       type="button"
                       disabled={busy || exiting}
@@ -1030,6 +1153,21 @@ export function RandomDraw() {
           />
           滚动列表乱序
         </label>
+        <label
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-2 rounded-full bg-white/70 px-3 py-1.5 text-sm text-ink shadow-card",
+            busy && "cursor-not-allowed opacity-60",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={allowRepeatedDraws}
+            disabled={busy}
+            onChange={(e) => setAllowRepeatedDraws(e.target.checked)}
+            className="size-4 accent-pink"
+          />
+          是否可重复抽选
+        </label>
       </div>
 
       <section className="mt-3 rounded-[2rem] bg-deep/82 px-3 pb-5 pt-4 text-deep-fg shadow-card backdrop-blur-md sm:px-5 sm:pb-6 sm:pt-5">
@@ -1053,7 +1191,7 @@ export function RandomDraw() {
           <Button
             size="lg"
             className="mt-3"
-            disabled={phase === "stopping" || pool.length === 0}
+            disabled={phase === "stopping" || drawPool.length === 0}
             onClick={onDrawClick}
           >
             <Dices className="size-4" />
@@ -1062,6 +1200,11 @@ export function RandomDraw() {
           {pool.length === 0 && (
             <p className="mt-3 text-center text-sm text-deep-muted">
               抽选池是空的，先在上面把歌曲加进抽选池。
+            </p>
+          )}
+          {pool.length > 0 && drawPool.length === 0 && (
+            <p className="mt-3 text-center text-sm text-deep-muted">
+              没有可抽选歌曲，请勾选至少一首歌曲。
             </p>
           )}
         </div>

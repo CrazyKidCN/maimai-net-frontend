@@ -77,7 +77,7 @@ export function JacketFallback({
   return (
     <div
       className={cn(
-        "relative grid place-items-center overflow-hidden text-white",
+        "relative !grid place-items-center overflow-hidden text-white",
         className,
       )}
       style={{ background: `linear-gradient(145deg, ${a}, ${b})` }}
