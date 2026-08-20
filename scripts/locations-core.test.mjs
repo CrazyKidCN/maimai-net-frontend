@@ -7,12 +7,16 @@ import {
   FINDER_LOCATION_RADIUS_METERS,
   addressHash,
   canAttemptGeocode,
+  citiesInProvince,
+  districtsInCity,
   filterStoresByRegion,
   formatDistance,
   inferCityFromAddress,
   mergeLiveLocations,
   normalizeCityName,
   orderStores,
+  provincesFromStores,
+  resolveCitySelection,
   resolveDetectedRegion,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
@@ -120,6 +124,43 @@ test("region filtering cascades province, city, and optional district", () => {
     filterStoresByRegion(stores, { province: "上海", city: "上海市" }).length,
     1,
   );
+});
+
+test("province change keeps a city selected instead of going through an empty city", () => {
+  const stores = [
+    { ...enriched, placeId: "dg", city: "东莞市", district: "东城区" },
+    { ...enriched, placeId: "gz-tianhe", city: "广州市", district: "天河区" },
+    {
+      ...enriched,
+      placeId: "hz",
+      province: "浙江",
+      city: "杭州市",
+      district: "西湖区",
+    },
+    {
+      ...enriched,
+      placeId: "nb",
+      province: "浙江",
+      city: "宁波市",
+      district: "海曙区",
+    },
+  ];
+
+  assert.deepEqual(
+    provincesFromStores(stores).map(([key]) => key),
+    ["广东", "浙江"],
+  );
+  const guangdongCities = citiesInProvince(stores, "广东");
+  assert.equal(resolveCitySelection(guangdongCities, ""), "广州");
+  assert.equal(resolveCitySelection(guangdongCities, "东莞"), "东莞");
+  assert.deepEqual(districtsInCity(stores, "广东", "广州"), ["天河区"]);
+
+  const zhejiangCities = citiesInProvince(stores, "浙江");
+  assert.equal(
+    resolveCitySelection(zhejiangCities, ""),
+    zhejiangCities[0]?.[0],
+  );
+  assert.notEqual(resolveCitySelection(zhejiangCities, ""), "");
 });
 
 test("finder defaults to Panyu and precise location resolves all cascade levels", () => {

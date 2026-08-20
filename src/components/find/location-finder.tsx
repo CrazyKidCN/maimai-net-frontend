@@ -12,29 +12,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AmapMap } from "@/components/find/amap-map";
 import { NavigationMenu } from "@/components/find/navigation-menu";
 import { Button } from "@/components/ui/button";
+import { regionViewportKey } from "@/lib/locations/map-viewport";
 import {
   FINDER_DEFAULT_REGION,
+  citiesInProvince,
+  districtsInCity,
   filterStoresByRegion,
   formatDistance,
   locationApiResponseSchema,
-  normalizeCityName,
   orderStores,
+  provincesFromStores,
+  resolveCitySelection,
   resolveDetectedRegion,
   type DetectedRegion,
-  type EnrichedLocation,
   type LocationApiResponse,
 } from "@/lib/locations/model";
 
 type UserPosition = readonly [number, number];
 type LocateState = "idle" | "locating" | "success" | "error";
-
-function cityKey(store: EnrichedLocation): string | null {
-  return store.city ? normalizeCityName(store.city) : null;
-}
-
-function provinceKey(store: EnrichedLocation): string {
-  return store.province.trim();
-}
 
 export function LocationFinder() {
   const [data, setData] = useState<LocationApiResponse | null>(null);
@@ -76,16 +71,10 @@ export function LocationFinder() {
     return () => controller.abort();
   }, [reload]);
 
-  const provinces = useMemo(() => {
-    const values = new Map<string, string>();
-    for (const store of data?.locations ?? []) {
-      const key = provinceKey(store);
-      if (key && !values.has(key)) values.set(key, store.province.trim());
-    }
-    return [...values.entries()].sort((a, b) =>
-      a[1].localeCompare(b[1], "zh-CN"),
-    );
-  }, [data]);
+  const provinces = useMemo(
+    () => provincesFromStores(data?.locations ?? []),
+    [data],
+  );
 
   useEffect(() => {
     if (provinces.length === 0) return;
@@ -100,43 +89,25 @@ export function LocationFinder() {
     }
   }, [provinces, selectedProvince]);
 
-  const cities = useMemo(() => {
-    const values = new Map<string, string>();
-    for (const store of data?.locations ?? []) {
-      if (provinceKey(store) !== selectedProvince) continue;
-      const key = cityKey(store);
-      if (key && !values.has(key)) values.set(key, store.city as string);
-    }
-    return [...values.entries()].sort((a, b) =>
-      a[1].localeCompare(b[1], "zh-CN"),
-    );
-  }, [data, selectedProvince]);
+  const cities = useMemo(
+    () => citiesInProvince(data?.locations ?? [], selectedProvince),
+    [data, selectedProvince],
+  );
 
   useEffect(() => {
     if (cities.length === 0) return;
-    if (!cities.some(([key]) => key === selectedCity)) {
-      setSelectedCity(
-        cities.find(([key]) => key === FINDER_DEFAULT_REGION.city)?.[0] ??
-          cities[0]?.[0] ??
-          "",
-      );
+    const nextCity = resolveCitySelection(cities, selectedCity);
+    if (nextCity !== selectedCity) {
+      setSelectedCity(nextCity);
       setSelectedDistrict("");
     }
   }, [cities, selectedCity]);
 
-  const districts = useMemo(() => {
-    const values = new Set<string>();
-    for (const store of data?.locations ?? []) {
-      if (
-        provinceKey(store) === selectedProvince &&
-        cityKey(store) === selectedCity &&
-        store.district
-      ) {
-        values.add(store.district.trim());
-      }
-    }
-    return [...values].sort((a, b) => a.localeCompare(b, "zh-CN"));
-  }, [data, selectedCity, selectedProvince]);
+  const districts = useMemo(
+    () =>
+      districtsInCity(data?.locations ?? [], selectedProvince, selectedCity),
+    [data, selectedCity, selectedProvince],
+  );
 
   useEffect(() => {
     if (!data) return;
@@ -262,7 +233,12 @@ export function LocationFinder() {
               options={provinces}
               onChange={(value) => {
                 setSelectedProvince(value);
-                setSelectedCity("");
+                setSelectedCity(
+                  resolveCitySelection(
+                    citiesInProvince(data.locations, value),
+                    "",
+                  ),
+                );
                 setSelectedDistrict("");
                 setSelectedPlaceId(null);
               }}
@@ -331,6 +307,11 @@ export function LocationFinder() {
         <div className="glass rounded-3xl p-2 shadow-card sm:p-3">
           <AmapMap
             stores={visibleStores}
+            regionKey={regionViewportKey({
+              province: selectedProvince,
+              city: selectedCity,
+              district: selectedDistrict,
+            })}
             selectedPlaceId={selectedPlaceId}
             userPosition={userPosition}
             locateRequest={locateRequest}

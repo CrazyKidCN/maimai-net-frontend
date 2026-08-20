@@ -337,6 +337,73 @@ export function filterStoresByRegion(
   );
 }
 
+function sortedLabelEntries(
+  values: Map<string, string>,
+): Array<[string, string]> {
+  return [...values.entries()].sort((a, b) =>
+    a[1].localeCompare(b[1], "zh-CN"),
+  );
+}
+
+export function provincesFromStores(
+  stores: EnrichedLocation[],
+): Array<[string, string]> {
+  const values = new Map<string, string>();
+  for (const store of stores) {
+    const key = store.province.trim();
+    if (key && !values.has(key)) values.set(key, key);
+  }
+  return sortedLabelEntries(values);
+}
+
+export function citiesInProvince(
+  stores: EnrichedLocation[],
+  province: string,
+): Array<[string, string]> {
+  const values = new Map<string, string>();
+  const provinceKey = province.trim();
+  for (const store of stores) {
+    if (store.province.trim() !== provinceKey) continue;
+    if (!store.city) continue;
+    const key = normalizeCityName(store.city);
+    if (key && !values.has(key)) values.set(key, store.city);
+  }
+  return sortedLabelEntries(values);
+}
+
+export function districtsInCity(
+  stores: EnrichedLocation[],
+  province: string,
+  city: string,
+): string[] {
+  const values = new Set<string>();
+  const provinceKey = province.trim();
+  const cityKey = normalizeCityName(city);
+  for (const store of stores) {
+    if (
+      store.province.trim() === provinceKey &&
+      store.city !== null &&
+      normalizeCityName(store.city) === cityKey &&
+      store.district
+    ) {
+      values.add(store.district.trim());
+    }
+  }
+  return [...values].sort((a, b) => a.localeCompare(b, "zh-CN"));
+}
+
+/** Keep a valid city; otherwise prefer the finder default, then the first child. */
+export function resolveCitySelection(
+  cities: ReadonlyArray<readonly [string, string]>,
+  selectedCity: string,
+  preferredCity: string = FINDER_DEFAULT_REGION.city,
+): string {
+  if (cities.some(([key]) => key === selectedCity)) return selectedCity;
+  return (
+    cities.find(([key]) => key === preferredCity)?.[0] ?? cities[0]?.[0] ?? ""
+  );
+}
+
 export function compareStoreNames(
   a: EnrichedLocation,
   b: EnrichedLocation,

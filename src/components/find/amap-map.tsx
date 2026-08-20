@@ -7,11 +7,21 @@ import {
   type DetectedRegion,
   type EnrichedLocation,
 } from "@/lib/locations/model";
+import {
+  REGION_VIEWPORT_MAX_ZOOM,
+  REGION_VIEWPORT_PADDING,
+  SINGLE_STORE_VIEWPORT_ZOOM,
+  decideRegionViewport,
+  shouldPanToSelectedStore,
+  storeMapPoints,
+  type StoreMapPoint,
+} from "@/lib/locations/map-viewport";
 
 type Position = readonly [number, number];
 
 type AmapMapProps = {
   stores: EnrichedLocation[];
+  regionKey: string;
   selectedPlaceId: string | null;
   userPosition: Position | null;
   locateRequest: number;
@@ -57,6 +67,54 @@ function fitUserViewport(
   );
 }
 
+function initialMapCenter(stores: EnrichedLocation[]): [number, number] {
+  const points = storeMapPoints(stores);
+  if (points.length === 0) return [...FINDER_DEFAULT_CENTER];
+  const lngs = points.map((point) => point.lnglat[0]);
+  const lats = points.map((point) => point.lnglat[1]);
+  return [
+    (Math.min(...lngs) + Math.max(...lngs)) / 2,
+    (Math.min(...lats) + Math.max(...lats)) / 2,
+  ];
+}
+
+function fitToStorePoints(
+  map: any,
+  runtime: AmapRuntime,
+  markers: any[],
+  points: StoreMapPoint[],
+  immediately: boolean,
+): void {
+  if (points.length === 0) return;
+  if (points.length === 1) {
+    map.setZoomAndCenter(
+      SINGLE_STORE_VIEWPORT_ZOOM,
+      points[0].lnglat,
+      immediately,
+    );
+    return;
+  }
+  if (typeof map.setFitView === "function" && markers.length > 0) {
+    map.setFitView(
+      markers,
+      immediately,
+      [...REGION_VIEWPORT_PADDING],
+      REGION_VIEWPORT_MAX_ZOOM,
+    );
+    return;
+  }
+  const lngs = points.map((point) => point.lnglat[0]);
+  const lats = points.map((point) => point.lnglat[1]);
+  map.setBounds(
+    new runtime.Bounds(
+      new runtime.LngLat(Math.min(...lngs), Math.min(...lats)),
+      new runtime.LngLat(Math.max(...lngs), Math.max(...lats)),
+    ),
+    immediately,
+    [...REGION_VIEWPORT_PADDING],
+  );
+}
+
 function detachOverlay(ref: { current: any }) {
   try {
     ref.current?.setMap?.(null);
@@ -66,19 +124,51 @@ function detachOverlay(ref: { current: any }) {
   ref.current = null;
 }
 
-function detachStoreMarkers(ref: { current: any[] }) {
-  for (const marker of ref.current) {
+function detachStoreMarkers(ref: { current: Map<string, any> }) {
+  for (const marker of ref.current.values()) {
     try {
       marker?.setMap?.(null);
     } catch {
       // AMap markers can already be detached when the map reloads.
     }
   }
-  ref.current = [];
+  ref.current.clear();
+}
+
+function syncStoreMarkers(
+  map: any,
+  runtime: AmapRuntime,
+  current: Map<string, any>,
+  points: StoreMapPoint[],
+  onSelect: (placeId: string) => void,
+): { markers: any[]; staleIds: string[] } {
+  const nextIds = new Set(points.map((point) => point.placeId));
+  const staleIds: string[] = [];
+  for (const placeId of current.keys()) {
+    if (!nextIds.has(placeId)) staleIds.push(placeId);
+  }
+
+  const markers = points.map((point) => {
+    const existing = current.get(point.placeId);
+    if (existing) return existing;
+    const marker = new runtime.Marker({
+      map,
+      position: point.lnglat,
+      content: markerContent,
+      offset: new runtime.Pixel(-17, -17),
+      zIndex: 100,
+    });
+    marker.on("click", () => onSelect(point.placeId));
+    current.set(point.placeId, marker);
+    return marker;
+  });
+
+  return { markers, staleIds };
 }
 
 export function AmapMap({
   stores,
+  regionKey,
   selectedPlaceId,
   userPosition,
   locateRequest,
@@ -88,21 +178,25 @@ export function AmapMap({
 }: AmapMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
-  const storeMarkersRef = useRef<any[]>([]);
+  const storeMarkersRef = useRef(new Map<string, any>());
   const selectedMarkerRef = useRef<any>(null);
   const userMarkerRef = useRef<any>(null);
   const onSelectRef = useRef(onSelect);
   const onLocateSuccessRef = useRef(onLocateSuccess);
   const onLocateErrorRef = useRef(onLocateError);
+  const storesRef = useRef(stores);
   const handledLocateRequest = useRef(0);
-  const renderedInitialStoreSet = useRef(false);
+  const fittedRegionKeyRef = useRef<string | null>(null);
+  const previousSelectedPlaceIdRef = useRef<string | null>(null);
   const [runtime, setRuntime] = useState<AmapRuntime | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
   onSelectRef.current = onSelect;
   onLocateSuccessRef.current = onLocateSuccess;
   onLocateErrorRef.current = onLocateError;
+  storesRef.current = stores;
 
   useEffect(() => {
     let cancelled = false;
@@ -114,6 +208,10 @@ export function AmapMap({
 
     setError(null);
     setRuntime(null);
+    setMapReady(false);
+    fittedRegionKeyRef.current = null;
+    previousSelectedPlaceIdRef.current = null;
+    let readyFallback: number | NodeJS.Timeout | undefined;
     window._AMapSecurityConfig = {
       serviceHost: `${window.location.origin}/_AMapService`,
     };
@@ -131,13 +229,19 @@ export function AmapMap({
       })
       .then((AMap) => {
         if (cancelled || !containerRef.current || !AMap) return;
-        renderedInitialStoreSet.current = false;
         const map = new AMap.Map(containerRef.current, {
-          center: FINDER_DEFAULT_CENTER,
-          zoom: 15,
+          center: initialMapCenter(storesRef.current),
+          zoom: 12,
           viewMode: "2D",
           mapStyle: "amap://styles/whitesmoke",
         });
+        const markReady = () => {
+          if (cancelled) return;
+          window.clearTimeout(readyFallback);
+          setMapReady(true);
+        };
+        map.on("complete", markReady);
+        readyFallback = window.setTimeout(markReady, 400);
         map.addControl(new AMap.Scale());
         map.addControl(new AMap.ToolBar({ position: "RB", liteStyle: true }));
         mapRef.current = map;
@@ -149,82 +253,61 @@ export function AmapMap({
 
     return () => {
       cancelled = true;
+      window.clearTimeout(readyFallback);
       detachStoreMarkers(storeMarkersRef);
       detachOverlay(selectedMarkerRef);
       detachOverlay(userMarkerRef);
       mapRef.current?.destroy?.();
       mapRef.current = null;
+      setMapReady(false);
     };
   }, [retry]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!runtime || !map) return;
+    if (!runtime || !map || !mapReady) return;
     try {
-      detachStoreMarkers(storeMarkersRef);
-
-      const points = stores
-        .filter(
-          (
-            store,
-          ): store is EnrichedLocation & {
-            longitude: number;
-            latitude: number;
-          } => store.longitude !== null && store.latitude !== null,
-        )
-        .map((store) => ({
-          lnglat: [store.longitude, store.latitude] as [number, number],
-          placeId: store.placeId,
-        }));
-
-      if (points.length > 0) {
-        const shouldAdjustViewport = renderedInitialStoreSet.current;
-        renderedInitialStoreSet.current = true;
-        const bounds =
-          points.length > 1
-            ? new runtime.Bounds(
-                new runtime.LngLat(
-                  Math.min(...points.map((point) => point.lnglat[0])),
-                  Math.min(...points.map((point) => point.lnglat[1])),
-                ),
-                new runtime.LngLat(
-                  Math.max(...points.map((point) => point.lnglat[0])),
-                  Math.max(...points.map((point) => point.lnglat[1])),
-                ),
-              )
-            : null;
-        storeMarkersRef.current = points.map((point) => {
-          const marker = new runtime.Marker({
-            map,
-            position: point.lnglat,
-            content: markerContent,
-            offset: new runtime.Pixel(-17, -17),
-            zIndex: 100,
-          });
-          marker.on("click", () => onSelectRef.current(point.placeId));
-          return marker;
-        });
-
-        if (shouldAdjustViewport) {
-          if (points.length === 1) {
-            map.setZoomAndCenter(14, points[0].lnglat);
-          } else if (bounds) {
-            map.setBounds(bounds, false, [56, 44, 56, 44]);
-          }
+      const points = storeMapPoints(stores);
+      const { markers, staleIds } = syncStoreMarkers(
+        map,
+        runtime,
+        storeMarkersRef.current,
+        points,
+        (placeId) => onSelectRef.current(placeId),
+      );
+      const decision = decideRegionViewport({
+        mapReady: true,
+        pointCount: points.length,
+        regionKey,
+        fittedRegionKey: fittedRegionKeyRef.current,
+      });
+      if (decision.action === "fit") {
+        fitToStorePoints(map, runtime, markers, points, decision.immediately);
+        fittedRegionKeyRef.current = regionKey;
+      }
+      for (const placeId of staleIds) {
+        const marker = storeMarkersRef.current.get(placeId);
+        try {
+          marker?.setMap?.(null);
+        } catch {
+          // AMap markers can already be detached when the region changes.
         }
+        storeMarkersRef.current.delete(placeId);
       }
       setError(null);
     } catch {
       setError("地图机厅标记渲染失败，地址列表仍可正常使用");
     }
-  }, [runtime, stores]);
+  }, [mapReady, regionKey, runtime, stores]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!runtime || !map) return;
+    if (!runtime || !map || !mapReady) return;
     try {
       detachOverlay(selectedMarkerRef);
       const store = stores.find((item) => item.placeId === selectedPlaceId);
+      const previousSelectedPlaceId = previousSelectedPlaceIdRef.current;
+      previousSelectedPlaceIdRef.current = selectedPlaceId;
       if (!store || store.longitude === null || store.latitude === null) return;
       selectedMarkerRef.current = new runtime.Marker({
         map,
@@ -233,18 +316,21 @@ export function AmapMap({
         offset: new runtime.Pixel(-22, -22),
         zIndex: 200,
       });
-      map.setZoomAndCenter(Math.max(map.getZoom(), 14), [
-        store.longitude,
-        store.latitude,
-      ]);
+      if (shouldPanToSelectedStore(selectedPlaceId, previousSelectedPlaceId)) {
+        map.setZoomAndCenter(
+          Math.max(map.getZoom(), SINGLE_STORE_VIEWPORT_ZOOM),
+          [store.longitude, store.latitude],
+          false,
+        );
+      }
     } catch {
       setError("地图机厅定位失败，地址列表仍可正常使用");
     }
-  }, [runtime, selectedPlaceId, stores]);
+  }, [mapReady, runtime, selectedPlaceId, stores]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!runtime || !map) return;
+    if (!runtime || !map || !mapReady) return;
     try {
       detachOverlay(userMarkerRef);
       if (!userPosition) return;
@@ -259,7 +345,7 @@ export function AmapMap({
     } catch {
       setError("地图定位标记显示失败，地址列表仍可正常使用");
     }
-  }, [runtime, userPosition]);
+  }, [mapReady, runtime, userPosition]);
 
   useEffect(() => {
     if (!error || locateRequest <= handledLocateRequest.current) return;
@@ -271,6 +357,7 @@ export function AmapMap({
     if (
       !runtime ||
       !mapRef.current ||
+      !mapReady ||
       locateRequest <= handledLocateRequest.current
     )
       return;
@@ -316,7 +403,7 @@ export function AmapMap({
     } catch {
       onLocateErrorRef.current("地图定位服务初始化失败，请稍后重试");
     }
-  }, [locateRequest, runtime]);
+  }, [locateRequest, mapReady, runtime]);
 
   return (
     <div className="relative h-[340px] overflow-hidden rounded-2xl bg-white/70 sm:h-[420px] lg:h-[620px]">

@@ -32,7 +32,19 @@ test("finder uses the requested locate copy, bear markers, and five-kilometer vi
   assert.match(routeSource, /点击“授权定位”，一键查找距离您最近的机台/u);
   assert.match(mapSource, /src="\/dila-bear\.png"/u);
   assert.doesNotMatch(mapSource, /MarkerCluster/u);
-  assert.match(mapSource, /storeMarkersRef\.current = points\.map/u);
+  assert.match(mapSource, /syncStoreMarkers\(/u);
   assert.match(mapSource, /FINDER_LOCATION_RADIUS_METERS/u);
   assert.match(mapSource, /fitUserViewport\(currentMap, runtime, position\)/u);
+});
+
+test("finder keeps a city selected and fits the map to the chosen region", () => {
+  assert.doesNotMatch(finderSource, /setSelectedCity\(""\)/u);
+  assert.match(finderSource, /resolveCitySelection\(/u);
+  assert.match(finderSource, /regionViewportKey\(/u);
+  assert.match(mapSource, /decideRegionViewport\(/u);
+  assert.match(mapSource, /setFitView/u);
+  assert.doesNotMatch(
+    mapSource,
+    /renderedInitialStoreSet|shouldAdjustViewport/u,
+  );
 });
