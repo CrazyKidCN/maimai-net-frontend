@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AmapMap } from "@/components/find/amap-map";
 import { NavigationMenu } from "@/components/find/navigation-menu";
 import { Button } from "@/components/ui/button";
+import { regionViewportKey } from "@/lib/locations/map-viewport";
 import {
   FINDER_DEFAULT_REGION,
   formatDistance,
@@ -22,6 +23,7 @@ import {
   normalizeCityName,
   normalizeProvinceName,
   orderStores,
+  resolveCitySelection,
   type DetectedRegion,
   type LocationApiResponse,
   type LocationCitiesApiResponse,
@@ -48,13 +50,11 @@ function locationDistrictsUrl(province: string, city: string): string {
 
 export function LocationFinder() {
   const [data, setData] = useState<LocationApiResponse | null>(null);
-  const [provinces, setProvinces] = useState<
-    LocationProvincesApiResponse | null
-  >(null);
+  const [provinces, setProvinces] =
+    useState<LocationProvincesApiResponse | null>(null);
   const [cities, setCities] = useState<LocationCitiesApiResponse | null>(null);
-  const [districts, setDistricts] = useState<
-    LocationDistrictsApiResponse | null
-  >(null);
+  const [districts, setDistricts] =
+    useState<LocationDistrictsApiResponse | null>(null);
   const [locationsError, setLocationsError] = useState<string | null>(null);
   const [regionError, setRegionError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -70,7 +70,6 @@ export function LocationFinder() {
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [userPosition, setUserPosition] = useState<UserPosition | null>(null);
   const [locateRequest, setLocateRequest] = useState(0);
-  const [regionFocusRequest, setRegionFocusRequest] = useState(0);
   const [locateState, setLocateState] = useState<LocateState>("idle");
   const [locateMessage, setLocateMessage] = useState<string | null>(null);
   const cardRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -135,12 +134,12 @@ export function LocationFinder() {
 
   useEffect(() => {
     if (!cities) return;
-    const city =
-      cities.cities.find((item) => item.city === selectedCity) ??
-      cities.cities.find((item) => item.city === FINDER_DEFAULT_REGION.city) ??
-      cities.cities[0];
-    if (!city || city.city === selectedCity) return;
-    setSelectedCity(city.city);
+    const city = resolveCitySelection(
+      cities.cities.map((item) => [item.city, item.label] as const),
+      selectedCity,
+    );
+    if (!city || city === selectedCity) return;
+    setSelectedCity(city);
     setSelectedDistrict("");
   }, [cities, selectedCity]);
 
@@ -324,7 +323,6 @@ export function LocationFinder() {
                 setSelectedCity("");
                 setSelectedDistrict("");
                 setSelectedPlaceId(null);
-                setRegionFocusRequest((request) => request + 1);
               }}
             />
             <RegionSelect
@@ -336,7 +334,6 @@ export function LocationFinder() {
                 setSelectedCity(value);
                 setSelectedDistrict("");
                 setSelectedPlaceId(null);
-                setRegionFocusRequest((request) => request + 1);
               }}
             />
             <RegionSelect
@@ -351,7 +348,6 @@ export function LocationFinder() {
               onChange={(value) => {
                 setSelectedDistrict(value);
                 setSelectedPlaceId(null);
-                setRegionFocusRequest((request) => request + 1);
               }}
             />
             <Button
@@ -393,15 +389,14 @@ export function LocationFinder() {
         <div className="glass rounded-3xl p-2 shadow-card sm:p-3">
           <AmapMap
             stores={visibleStores}
+            regionKey={regionViewportKey({
+              province: selectedProvince,
+              city: selectedCity,
+              district: selectedDistrict,
+            })}
             selectedPlaceId={selectedPlaceId}
             userPosition={userPosition}
             locateRequest={locateRequest}
-            region={{
-              province: selectedProvince,
-              city: city?.label ?? selectedCity,
-              district: selectedDistrict,
-            }}
-            regionFocusRequest={regionFocusRequest}
             onSelect={(placeId) => handleSelect(placeId, true)}
             onLocateSuccess={(position, region) => {
               setUserPosition(position);

@@ -42,14 +42,18 @@ test("finder uses the requested locate copy, bear markers, and five-kilometer vi
   assert.match(routeSource, /点击“定位当前位置”，一键查找距离您最近的机台/u);
   assert.match(mapSource, /src="\/dila-bear\.png"/u);
   assert.doesNotMatch(mapSource, /MarkerCluster/u);
-  assert.match(mapSource, /storeMarkersRef\.current = points\.map/u);
+  assert.match(mapSource, /syncStoreMarkers\(/u);
   assert.match(mapSource, /FINDER_LOCATION_RADIUS_METERS/u);
   assert.match(mapSource, /fitUserViewport\(currentMap, runtime, position\)/u);
 });
 
-test("manual administrative selections fit AMap to the chosen boundary", () => {
-  assert.match(finderSource, /regionFocusRequest=\{regionFocusRequest\}/u);
-  assert.match(mapSource, /"AMap\.DistrictSearch"/u);
-  assert.match(mapSource, /fitAdministrativeBoundaries\(/u);
-  assert.match(mapSource, /region\.district \? "district" : "city"/u);
+test("finder keeps a city selected and fits the map to the chosen region", () => {
+  assert.match(finderSource, /regionViewportKey\(/u);
+  assert.match(finderSource, /resolveCitySelection\(/u);
+  assert.match(mapSource, /decideRegionViewport\(/u);
+  assert.match(mapSource, /setFitView/u);
+  assert.doesNotMatch(
+    mapSource,
+    /renderedInitialStoreSet|shouldAdjustViewport|DistrictSearch|fitAdministrativeBoundaries/u,
+  );
 });
