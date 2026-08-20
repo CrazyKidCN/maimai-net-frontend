@@ -5,6 +5,7 @@ import {
   FINDER_DEFAULT_CENTER,
   FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
+  detectedRegionFromAmapResult,
   type DetectedRegion,
   type EnrichedLocation,
 } from "@/lib/locations/model";
@@ -212,7 +213,12 @@ export function AmapMap({
         return loader.load({
           key,
           version: "2.0",
-          plugins: ["AMap.Scale", "AMap.ToolBar", "AMap.Geolocation"],
+          plugins: [
+            "AMap.Scale",
+            "AMap.ToolBar",
+            "AMap.Geolocation",
+            "AMap.Geocoder",
+          ],
         });
       })
       .then((AMap) => {
@@ -378,16 +384,29 @@ export function AmapMap({
           if (!currentMap) return;
           const position: Position = [lng, lat];
           fitUserViewport(currentMap, runtime, position);
-          const component = result.addressComponent as
-            | { city?: unknown; province?: unknown; district?: unknown }
-            | undefined;
-          const text = (value: unknown) =>
-            typeof value === "string" && value.trim() ? value.trim() : null;
-          onLocateSuccessRef.current(position, {
-            province: text(component?.province),
-            city: text(component?.city) ?? text(component?.province),
-            district: text(component?.district),
-          });
+          const fromResult = detectedRegionFromAmapResult(result);
+          if (fromResult.province || fromResult.city) {
+            onLocateSuccessRef.current(position, fromResult);
+            return;
+          }
+          if (typeof runtime.Geocoder !== "function") {
+            onLocateSuccessRef.current(position, fromResult);
+            return;
+          }
+          const geocoder = new runtime.Geocoder();
+          geocoder.getAddress(
+            [lng, lat],
+            (geoStatus: string, geoResult: Record<string, any>) => {
+              if (geoStatus !== "complete") {
+                onLocateSuccessRef.current(position, fromResult);
+                return;
+              }
+              onLocateSuccessRef.current(
+                position,
+                detectedRegionFromAmapResult(geoResult ?? {}),
+              );
+            },
+          );
         },
       );
     } catch {

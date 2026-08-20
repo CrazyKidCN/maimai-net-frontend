@@ -21,9 +21,10 @@ import {
   locationDistrictsApiResponseSchema,
   locationProvincesApiResponseSchema,
   normalizeCityName,
-  normalizeProvinceName,
+  normalizeDistrictName,
   orderStores,
   resolveCitySelection,
+  resolveRegionFromLists,
   type DetectedRegion,
   type LocationApiResponse,
   type LocationCitiesApiResponse,
@@ -144,7 +145,9 @@ export function LocationFinder() {
     );
     if (!city || city === selectedCity) return;
     setSelectedCity(city);
-    setSelectedDistrict("");
+    if (normalizeCityName(city) !== normalizeCityName(selectedCity)) {
+      setSelectedDistrict("");
+    }
   }, [cities, citiesScope, selectedCity, selectedProvince]);
 
   useEffect(() => {
@@ -176,14 +179,30 @@ export function LocationFinder() {
   useEffect(() => {
     if (!districts || !selectedDistrict) return;
     if (districtsScope !== `${selectedProvince}|${selectedCity}`) return;
-    if (districts.districts.includes(selectedDistrict)) return;
+    const matched = districts.districts.find(
+      (item) =>
+        item === selectedDistrict ||
+        normalizeDistrictName(item) === normalizeDistrictName(selectedDistrict),
+    );
+    if (matched) {
+      if (matched !== selectedDistrict) setSelectedDistrict(matched);
+      return;
+    }
     setSelectedDistrict("");
   }, [districts, districtsScope, selectedCity, selectedDistrict, selectedProvince]);
 
   useEffect(() => {
     if (!districts || !selectedProvince || !selectedCity) return;
     if (districtsScope !== `${selectedProvince}|${selectedCity}`) return;
-    if (selectedDistrict && !districts.districts.includes(selectedDistrict)) {
+    if (
+      selectedDistrict &&
+      !districts.districts.some(
+        (item) =>
+          item === selectedDistrict ||
+          normalizeDistrictName(item) ===
+            normalizeDistrictName(selectedDistrict),
+      )
+    ) {
       return;
     }
     const requestKey = regionViewportKey({
@@ -260,20 +279,19 @@ export function LocationFinder() {
   }, [selectedPlaceId, visibleStores]);
 
   const chooseDetectedRegion = (detected: DetectedRegion) => {
-    const detectedCity = detected.city?.trim() || detected.province?.trim();
-    if (!detectedCity) return;
-    const normalizedProvince = detected.province
-      ? normalizeProvinceName(detected.province)
-      : null;
-    const province = provinces?.provinces.find(
-      (item) =>
-        !normalizedProvince ||
-        normalizeProvinceName(item) === normalizedProvince,
-    );
-    if (!province) return;
-    setSelectedProvince(province);
-    setSelectedCity(normalizeCityName(detectedCity));
-    setSelectedDistrict(detected.district?.trim() ?? "");
+    const resolved = resolveRegionFromLists({
+      provinces: provinces?.provinces ?? [],
+      cities: activeCities?.cities.map((item) => [item.city, item.label] as const),
+      districts:
+        districtsScope === `${selectedProvince}|${selectedCity}`
+          ? districts?.districts
+          : undefined,
+      detected,
+    });
+    if (!resolved) return;
+    setSelectedProvince(resolved.province);
+    setSelectedCity(resolved.city);
+    setSelectedDistrict(resolved.district ?? "");
     setSelectedPlaceId(null);
   };
 
