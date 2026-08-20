@@ -2,8 +2,19 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { StreamIn } from "@/components/stream-in";
+import { STATS } from "@/data/songs";
+import { WEBSITE_NODE, seo } from "@/lib/seo";
 
-export const Route = createFileRoute("/")({ component: Home });
+export const Route = createFileRoute("/")({
+  head: () =>
+    seo({
+      title: "maimai-net.cn - 舞萌DX国服曲库与随机抽歌",
+      description: `非官方舞萌DX（maimai）国服粉丝站。收录 ${STATS.total} 首国服曲目的标准 / DX 谱面等级、封面索引，并提供随机抽歌工具。`,
+      path: "/",
+      jsonLd: [WEBSITE_NODE],
+    }),
+  component: Home,
+});
 
 function Home() {
   return (

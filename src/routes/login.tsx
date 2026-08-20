@@ -2,8 +2,18 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { BrandMark } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { GROK_PROVIDERS, authEnabled, signIn } from "@/lib/auth/client";
+import { seo } from "@/lib/seo";
 
-export const Route = createFileRoute("/login")({ component: Login });
+export const Route = createFileRoute("/login")({
+  head: () =>
+    seo({
+      title: "登录 | maimai-net.cn",
+      description: "登录 maimai-net.cn。曲库浏览与随机抽歌无需登录。",
+      path: "/login",
+      noindex: true,
+    }),
+  component: Login,
+});
 
 function Login() {
   return (

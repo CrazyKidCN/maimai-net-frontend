@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DatabaseRouteImport } from './routes/database'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RandomRouteImport } from './routes/random'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SongsRouteImport } from './routes/songs'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -36,6 +38,16 @@ const RandomRoute = RandomRouteImport.update({
   path: '/random',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SongsRoute = SongsRouteImport.update({
   id: '/songs',
   path: '/songs',
@@ -52,6 +64,8 @@ export interface FileRoutesByFullPath {
   '/database': typeof DatabaseRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -60,6 +74,8 @@ export interface FileRoutesByTo {
   '/database': typeof DatabaseRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -69,20 +85,40 @@ export interface FileRoutesById {
   '/database': typeof DatabaseRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
+  '/robots.txt': typeof RobotsDottxtRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/database' | '/login' | '/random' | '/songs' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/database'
+    | '/login'
+    | '/random'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/songs'
+    | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/database' | '/login' | '/random' | '/songs' | '/api/auth/$'
+  to:
+    | '/'
+    | '/database'
+    | '/login'
+    | '/random'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/songs'
+    | '/api/auth/$'
   id:
     | '__root__'
     | '/'
     | '/database'
     | '/login'
     | '/random'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/songs'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -92,6 +128,8 @@ export interface RootRouteChildren {
   DatabaseRoute: typeof DatabaseRoute
   LoginRoute: typeof LoginRoute
   RandomRoute: typeof RandomRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SongsRoute: typeof SongsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -126,6 +164,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RandomRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/songs': {
       id: '/songs'
       path: '/songs'
@@ -148,6 +200,8 @@ const rootRouteChildren: RootRouteChildren = {
   DatabaseRoute: DatabaseRoute,
   LoginRoute: LoginRoute,
   RandomRoute: RandomRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SongsRoute: SongsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
