@@ -93,6 +93,116 @@ test("geocoder rejects a coordinate resolved into another province", async () =>
   );
 });
 
+test("geocoder prefers a same-province POI match for the shop name", async () => {
+  const result = await geocodeWahlapLocation(
+    { ...location, arcadeName: "城市英雄广州番禺K11店" },
+    {
+      key: "test",
+      fetchImpl: async (url) => {
+        assert.equal(url.pathname.endsWith("/v3/place/text"), true);
+        assert.equal(
+          url.searchParams.get("keywords"),
+          "城市英雄广州番禺K11店",
+        );
+        return Response.json({
+          status: "1",
+          pois: [
+            {
+              name: "城市英雄(K11 Select店)",
+              pname: "广东省",
+              cityname: "广州市",
+              adname: "番禺区",
+              location: "113.331817,22.992772",
+            },
+          ],
+        });
+      },
+    },
+  );
+  assert.equal(result.longitude, 113.331817);
+  assert.equal(result.latitude, 22.992772);
+  assert.equal(result.matchLevel, "兴趣点");
+  assert.equal(result.district, "番禺区");
+});
+
+test("geocoder falls back to address geocoding when POI search misses", async () => {
+  const urls = [];
+  const result = await geocodeWahlapLocation(
+    { ...location, arcadeName: "没有这家店" },
+    {
+      key: "test",
+      fetchImpl: async (url) => {
+        urls.push(url.pathname);
+        if (url.pathname.endsWith("/v3/place/text")) {
+          return Response.json({ status: "1", pois: [] });
+        }
+        return Response.json({
+          status: "1",
+          geocodes: [
+            {
+              province: "广东省",
+              city: "广州市",
+              citycode: "020",
+              district: "天河区",
+              adcode: "440106",
+              location: "113.300001,23.100001",
+              level: "门牌号",
+            },
+          ],
+        });
+      },
+    },
+  );
+  assert.deepEqual(
+    urls.map((path) => path.slice(path.lastIndexOf("/v3"))),
+    ["/v3/place/text", "/v3/geocode/geo"],
+  );
+  assert.equal(result.longitude, 113.300001);
+  assert.equal(result.matchLevel, "门牌号");
+});
+
+test("geocoder skips a POI resolved into another province", async () => {
+  const result = await geocodeWahlapLocation(
+    { ...location, arcadeName: "测试店" },
+    {
+      key: "test",
+      fetchImpl: async (url) => {
+        if (url.pathname.endsWith("/v3/place/text")) {
+          return Response.json({
+            status: "1",
+            pois: [
+              {
+                name: "测试店",
+                pname: "湖南省",
+                cityname: "娄底市",
+                adname: "娄星区",
+                adcode: "431302",
+                location: "112.006618,27.727813",
+              },
+            ],
+          });
+        }
+        return Response.json({
+          status: "1",
+          geocodes: [
+            {
+              province: "广东省",
+              city: "广州市",
+              citycode: "020",
+              district: "天河区",
+              adcode: "440106",
+              location: "113.300001,23.100001",
+              level: "门牌号",
+            },
+          ],
+        });
+      },
+    },
+  );
+  assert.equal(result.longitude, 113.300001);
+  assert.equal(result.city, "广州市");
+});
+
 test("concurrency mapper preserves input order", async () => {
   const result = await mapWithConcurrency([3, 1, 2], 2, async (value) => {
     await new Promise((resolve) => setTimeout(resolve, value));

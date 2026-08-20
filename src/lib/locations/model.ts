@@ -285,16 +285,31 @@ export function mergeLiveLocations(
   return live.map((raw) => {
     const hash = addressHash(raw.address);
     const cached = cacheByPlace.get(raw.placeId);
-    if (cached?.addressHash === hash && hasUsableCoordinates(cached)) {
+    const fallback = snapshotByPlace.get(raw.placeId);
+    const snapshotUsable =
+      fallback != null &&
+      fallback.addressHash === hash &&
+      fallback.longitude !== null &&
+      fallback.latitude !== null;
+    const cacheUsable =
+      cached != null &&
+      cached.addressHash === hash &&
+      hasUsableCoordinates(cached);
+
+    if (cached && cacheUsable) {
+      if (
+        snapshotUsable &&
+        fallback &&
+        cached.matchLevel === "未知" &&
+        fallback.matchLevel &&
+        fallback.matchLevel !== "未知"
+      ) {
+        return fromCoordinateSource(raw, hash, fallback);
+      }
       return fromCoordinateSource(raw, hash, cached);
     }
 
-    const fallback = snapshotByPlace.get(raw.placeId);
-    if (
-      fallback?.addressHash === hash &&
-      fallback.longitude !== null &&
-      fallback.latitude !== null
-    ) {
+    if (snapshotUsable) {
       return fromCoordinateSource(raw, hash, fallback);
     }
 
@@ -308,7 +323,7 @@ export function canAttemptGeocode(
   now = new Date(),
 ): boolean {
   if (!cached || cached.addressHash !== currentAddressHash) return true;
-  if (cached.status === "succeeded") return false;
+  if (cached.status === "succeeded") return cached.matchLevel === "未知";
   if (!cached.retryAfter) return true;
   return new Date(cached.retryAfter).getTime() <= now.getTime();
 }
