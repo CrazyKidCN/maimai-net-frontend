@@ -18,8 +18,18 @@ const routeSource = await readFile(
 test("finder fetches store data with GET and does not persist or upload user coordinates", () => {
   assert.match(
     finderSource,
-    /fetch\("\/api\/locations",\s*\{\s*method: "GET"/u,
+    /fetch\(locationUrl\(selectedProvince, selectedCity, selectedDistrict\),\s*\{/u,
   );
+  assert.match(finderSource, /fetch\("\/api\/location-provinces",/u);
+  assert.match(
+    finderSource,
+    /fetch\(locationCitiesUrl\(selectedProvince\),\s*\{/u,
+  );
+  assert.match(
+    finderSource,
+    /fetch\(locationDistrictsUrl\(selectedProvince, selectedCity\),\s*\{/u,
+  );
+  assert.doesNotMatch(finderSource, /\/api\/location-regions/u);
   assert.doesNotMatch(
     `${finderSource}\n${mapSource}`,
     /localStorage|sessionStorage|sendBeacon/u,
@@ -28,8 +38,8 @@ test("finder fetches store data with GET and does not persist or upload user coo
 });
 
 test("finder uses the requested locate copy, bear markers, and five-kilometer viewport", () => {
-  assert.match(finderSource, /"授权定位"/u);
-  assert.match(routeSource, /点击“授权定位”，一键查找距离您最近的机台/u);
+  assert.match(finderSource, /"定位当前位置"/u);
+  assert.match(routeSource, /点击“定位当前位置”，一键查找距离您最近的机台/u);
   assert.match(mapSource, /src="\/dila-bear\.png"/u);
   assert.doesNotMatch(mapSource, /MarkerCluster/u);
   assert.match(mapSource, /syncStoreMarkers\(/u);
@@ -38,13 +48,12 @@ test("finder uses the requested locate copy, bear markers, and five-kilometer vi
 });
 
 test("finder keeps a city selected and fits the map to the chosen region", () => {
-  assert.doesNotMatch(finderSource, /setSelectedCity\(""\)/u);
-  assert.match(finderSource, /resolveCitySelection\(/u);
   assert.match(finderSource, /regionViewportKey\(/u);
+  assert.match(finderSource, /resolveCitySelection\(/u);
   assert.match(mapSource, /decideRegionViewport\(/u);
   assert.match(mapSource, /setFitView/u);
   assert.doesNotMatch(
     mapSource,
-    /renderedInitialStoreSet|shouldAdjustViewport/u,
+    /renderedInitialStoreSet|shouldAdjustViewport|DistrictSearch|fitAdministrativeBoundaries/u,
   );
 });

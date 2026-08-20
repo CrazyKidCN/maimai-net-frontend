@@ -15,25 +15,48 @@ import { Button } from "@/components/ui/button";
 import { regionViewportKey } from "@/lib/locations/map-viewport";
 import {
   FINDER_DEFAULT_REGION,
-  citiesInProvince,
-  districtsInCity,
-  filterStoresByRegion,
   formatDistance,
   locationApiResponseSchema,
+  locationCitiesApiResponseSchema,
+  locationDistrictsApiResponseSchema,
+  locationProvincesApiResponseSchema,
+  normalizeCityName,
+  normalizeProvinceName,
   orderStores,
-  provincesFromStores,
   resolveCitySelection,
-  resolveDetectedRegion,
   type DetectedRegion,
   type LocationApiResponse,
+  type LocationCitiesApiResponse,
+  type LocationDistrictsApiResponse,
+  type LocationProvincesApiResponse,
 } from "@/lib/locations/model";
 
 type UserPosition = readonly [number, number];
 type LocateState = "idle" | "locating" | "success" | "error";
 
+function locationUrl(province: string, city: string, district: string): string {
+  const query = new URLSearchParams({ province, city });
+  if (district) query.set("district", district);
+  return `/api/locations?${query}`;
+}
+
+function locationCitiesUrl(province: string): string {
+  return `/api/location-cities?${new URLSearchParams({ province })}`;
+}
+
+function locationDistrictsUrl(province: string, city: string): string {
+  return `/api/location-districts?${new URLSearchParams({ province, city })}`;
+}
+
 export function LocationFinder() {
   const [data, setData] = useState<LocationApiResponse | null>(null);
-  const [loadingError, setLoadingError] = useState<string | null>(null);
+  const [provinces, setProvinces] =
+    useState<LocationProvincesApiResponse | null>(null);
+  const [cities, setCities] = useState<LocationCitiesApiResponse | null>(null);
+  const [districts, setDistricts] =
+    useState<LocationDistrictsApiResponse | null>(null);
+  const [locationsError, setLocationsError] = useState<string | null>(null);
+  const [regionError, setRegionError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [selectedProvince, setSelectedProvince] = useState<string>(
     FINDER_DEFAULT_REGION.province,
@@ -53,8 +76,108 @@ export function LocationFinder() {
 
   useEffect(() => {
     const controller = new AbortController();
-    setLoadingError(null);
-    fetch("/api/locations", {
+    setRegionError(null);
+    fetch("/api/location-provinces", {
+      method: "GET",
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return locationProvincesApiResponseSchema.parse(await response.json());
+      })
+      .then(setProvinces)
+      .catch((error) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setRegionError("机厅省份列表加载失败，请稍后重试");
+      });
+    return () => controller.abort();
+  }, [reload]);
+
+  useEffect(() => {
+    if (!provinces) return;
+    const province =
+      provinces.provinces.find((item) => item === selectedProvince) ??
+      provinces.provinces.find(
+        (item) => item === FINDER_DEFAULT_REGION.province,
+      ) ??
+      provinces.provinces[0];
+    if (!province || province === selectedProvince) return;
+    setSelectedProvince(province);
+    setSelectedCity("");
+    setSelectedDistrict("");
+  }, [provinces, selectedProvince]);
+
+  useEffect(() => {
+    if (!provinces?.provinces.includes(selectedProvince)) return;
+    const controller = new AbortController();
+    setCities(null);
+    setDistricts(null);
+    setData(null);
+    setRegionError(null);
+    fetch(locationCitiesUrl(selectedProvince), {
+      method: "GET",
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return locationCitiesApiResponseSchema.parse(await response.json());
+      })
+      .then(setCities)
+      .catch((error) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setRegionError("机厅城市列表加载失败，请稍后重试");
+      });
+    return () => controller.abort();
+  }, [provinces, reload, selectedProvince]);
+
+  useEffect(() => {
+    if (!cities) return;
+    const city = resolveCitySelection(
+      cities.cities.map((item) => [item.city, item.label] as const),
+      selectedCity,
+    );
+    if (!city || city === selectedCity) return;
+    setSelectedCity(city);
+    setSelectedDistrict("");
+  }, [cities, selectedCity]);
+
+  useEffect(() => {
+    if (!cities?.cities.some((item) => item.city === selectedCity)) return;
+    const controller = new AbortController();
+    setDistricts(null);
+    setData(null);
+    setRegionError(null);
+    fetch(locationDistrictsUrl(selectedProvince, selectedCity), {
+      method: "GET",
+      headers: { accept: "application/json" },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return locationDistrictsApiResponseSchema.parse(await response.json());
+      })
+      .then(setDistricts)
+      .catch((error) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setRegionError("机厅区县列表加载失败，请稍后重试");
+      });
+    return () => controller.abort();
+  }, [cities, selectedCity, selectedProvince]);
+
+  useEffect(() => {
+    if (!districts || !selectedDistrict) return;
+    if (districts.districts.includes(selectedDistrict)) return;
+    setSelectedDistrict("");
+  }, [districts, selectedDistrict]);
+
+  useEffect(() => {
+    if (!districts || !selectedProvince || !selectedCity) return;
+    const controller = new AbortController();
+    setData(null);
+    setLocationsError(null);
+    fetch(locationUrl(selectedProvince, selectedCity, selectedDistrict), {
       method: "GET",
       headers: { accept: "application/json" },
       signal: controller.signal,
@@ -66,65 +189,20 @@ export function LocationFinder() {
       .then(setData)
       .catch((error) => {
         if (error instanceof Error && error.name === "AbortError") return;
-        setLoadingError("机厅数据加载失败，请稍后重试");
+        setLocationsError("机厅数据加载失败，请稍后重试");
       });
     return () => controller.abort();
-  }, [reload]);
+  }, [districts, reload, selectedCity, selectedDistrict, selectedProvince]);
 
-  const provinces = useMemo(
-    () => provincesFromStores(data?.locations ?? []),
-    [data],
+  const city = cities?.cities.find((item) => item.city === selectedCity);
+  const provinceOptions = (provinces?.provinces ?? []).map(
+    (province) => [province, province] as const,
   );
-
-  useEffect(() => {
-    if (provinces.length === 0) return;
-    if (!provinces.some(([key]) => key === selectedProvince)) {
-      setSelectedProvince(
-        provinces.find(
-          ([key]) => key === FINDER_DEFAULT_REGION.province,
-        )?.[0] ??
-          provinces[0]?.[0] ??
-          "",
-      );
-    }
-  }, [provinces, selectedProvince]);
-
-  const cities = useMemo(
-    () => citiesInProvince(data?.locations ?? [], selectedProvince),
-    [data, selectedProvince],
+  const cityOptions = (cities?.cities ?? []).map(
+    (item) => [item.city, item.label] as const,
   );
-
-  useEffect(() => {
-    if (cities.length === 0) return;
-    const nextCity = resolveCitySelection(cities, selectedCity);
-    if (nextCity !== selectedCity) {
-      setSelectedCity(nextCity);
-      setSelectedDistrict("");
-    }
-  }, [cities, selectedCity]);
-
-  const districts = useMemo(
-    () =>
-      districtsInCity(data?.locations ?? [], selectedProvince, selectedCity),
-    [data, selectedCity, selectedProvince],
-  );
-
-  useEffect(() => {
-    if (!data) return;
-    if (selectedDistrict && !districts.includes(selectedDistrict)) {
-      setSelectedDistrict("");
-    }
-  }, [data, districts, selectedDistrict]);
-
-  const visibleStores = useMemo(
-    () =>
-      filterStoresByRegion(data?.locations ?? [], {
-        province: selectedProvince,
-        city: selectedCity,
-        district: selectedDistrict,
-      }),
-    [data, selectedCity, selectedDistrict, selectedProvince],
-  );
+  const districtOptions = districts?.districts ?? [];
+  const visibleStores = useMemo(() => data?.locations ?? [], [data]);
   const orderedStores = useMemo(
     () => orderStores(visibleStores, userPosition),
     [visibleStores, userPosition],
@@ -140,11 +218,20 @@ export function LocationFinder() {
   }, [selectedPlaceId, visibleStores]);
 
   const chooseDetectedRegion = (detected: DetectedRegion) => {
-    const region = resolveDetectedRegion(data?.locations ?? [], detected);
-    if (!region) return;
-    setSelectedProvince(region.province);
-    setSelectedCity(region.city);
-    setSelectedDistrict(region.district ?? "");
+    const detectedCity = detected.city?.trim() || detected.province?.trim();
+    if (!detectedCity) return;
+    const normalizedProvince = detected.province
+      ? normalizeProvinceName(detected.province)
+      : null;
+    const province = provinces?.provinces.find(
+      (item) =>
+        !normalizedProvince ||
+        normalizeProvinceName(item) === normalizedProvince,
+    );
+    if (!province) return;
+    setSelectedProvince(province);
+    setSelectedCity(normalizeCityName(detectedCity));
+    setSelectedDistrict(detected.district?.trim() ?? "");
     setSelectedPlaceId(null);
   };
 
@@ -159,13 +246,13 @@ export function LocationFinder() {
     }
   };
 
-  const selectedCityLabel =
-    cities.find(([key]) => key === selectedCity)?.[1] ?? "当前城市";
+  const selectedCityLabel = city?.label ?? "当前城市";
   const selectedRegionLabel = selectedDistrict
     ? `${selectedCityLabel} · ${selectedDistrict}`
     : selectedCityLabel;
 
-  if (!data && !loadingError) {
+  const loadingError = regionError ?? locationsError;
+  if ((!data || !provinces || !cities || !districts) && !loadingError) {
     return (
       <div className="glass grid min-h-[420px] place-items-center rounded-3xl shadow-card">
         <div className="text-center text-sm text-muted">
@@ -176,7 +263,7 @@ export function LocationFinder() {
     );
   }
 
-  if (!data && loadingError) {
+  if ((!data || !provinces || !cities || !districts) && loadingError) {
     return (
       <div className="glass grid min-h-[420px] place-items-center rounded-3xl p-6 text-center shadow-card">
         <div>
@@ -194,7 +281,7 @@ export function LocationFinder() {
     );
   }
 
-  if (!data) return null;
+  if (!data || !provinces || !cities || !districts) return null;
 
   return (
     <div className="space-y-5">
@@ -230,15 +317,10 @@ export function LocationFinder() {
             <RegionSelect
               label="选择省份"
               value={selectedProvince}
-              options={provinces}
+              options={provinceOptions}
               onChange={(value) => {
                 setSelectedProvince(value);
-                setSelectedCity(
-                  resolveCitySelection(
-                    citiesInProvince(data.locations, value),
-                    "",
-                  ),
-                );
+                setSelectedCity("");
                 setSelectedDistrict("");
                 setSelectedPlaceId(null);
               }}
@@ -246,7 +328,7 @@ export function LocationFinder() {
             <RegionSelect
               label="选择城市"
               value={selectedCity}
-              options={cities}
+              options={cityOptions}
               disabled={!selectedProvince}
               onChange={(value) => {
                 setSelectedCity(value);
@@ -258,7 +340,7 @@ export function LocationFinder() {
               className="col-span-2 min-[520px]:col-span-1"
               label="选择区县"
               value={selectedDistrict}
-              options={districts.map(
+              options={districtOptions.map(
                 (district) => [district, district] as const,
               )}
               emptyOption="全市"
@@ -283,7 +365,7 @@ export function LocationFinder() {
               ) : (
                 <Crosshair className="size-4" />
               )}
-              {locateState === "locating" ? "定位中…" : "授权定位"}
+              {locateState === "locating" ? "定位中…" : "定位当前位置"}
             </Button>
           </div>
         </div>

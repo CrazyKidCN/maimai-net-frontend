@@ -10,7 +10,7 @@ export const Route = createFileRoute("/find")({
       {
         name: "description",
         content:
-          "选择省市区筛选可以游玩舞萌DX的机厅，授权定位后快速查找距离最近的机台。",
+          "选择省市区筛选可以游玩舞萌DX的机厅，定位当前位置后快速查找距离最近的机台。",
       },
     ],
   }),
@@ -29,7 +29,7 @@ function FindPage() {
           查找附近的舞萌DX
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          点击“授权定位”，一键查找距离您最近的机台
+          点击“定位当前位置”，一键查找距离您最近的机台
         </p>
         <div className="mt-8">
           <LocationFinder />

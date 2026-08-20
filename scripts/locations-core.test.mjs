@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   FINDER_DEFAULT_CENTER,
   FINDER_DEFAULT_REGION,
+  FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
   addressHash,
   canAttemptGeocode,
@@ -169,7 +170,8 @@ test("finder defaults to Panyu and precise location resolves all cascade levels"
     city: "广州",
     district: "番禺区",
   });
-  assert.deepEqual(FINDER_DEFAULT_CENTER, [113.375929, 22.970464]);
+  assert.deepEqual(FINDER_DEFAULT_CENTER, [113.375067, 22.971363]);
+  assert.equal(FINDER_DEFAULT_ZOOM, 18);
   assert.equal(FINDER_LOCATION_RADIUS_METERS, 5_000);
 
   const stores = [
