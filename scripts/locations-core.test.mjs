@@ -14,6 +14,7 @@ import {
   formatDistance,
   inferCityFromAddress,
   inferDistrictFromAddress,
+  inferSearchCityFromAddress,
   mergeLiveLocations,
   geocodeContradictsAddress,
   alignGeocodeWithAddress,
@@ -91,6 +92,13 @@ test("uncached addresses retain an inferred city without inventing coordinates",
   );
   assert.equal(
     inferCityFromAddress(
+      "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
+      "广东",
+    ),
+    null,
+  );
+  assert.equal(
+    inferSearchCityFromAddress(
       "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
       "广东",
     ),

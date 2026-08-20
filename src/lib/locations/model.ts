@@ -284,15 +284,32 @@ export function inferCityFromAddress(
   }
 
   const remainder = remainderAfterProvince(address, province);
-  if (!remainder) return null;
-  const named = remainder.match(/^(.{2,20}?(?:自治州|地区|盟|市))/u)?.[1];
-  if (named) return named;
-  const implied = remainder.match(IMPLIED_CITY_BEFORE_DISTRICT);
-  return implied ? `${implied[1]}市` : null;
+  return remainder?.match(/^(.{2,20}?(?:自治州|地区|盟|市))/u)?.[1] ?? null;
 }
 
 const IMPLIED_CITY_BEFORE_DISTRICT =
   /^([\u4e00-\u9fff]{2,4})((?:[\u4e00-\u9fff]{2}(?:新区|区)|[\u4e00-\u9fff]{1,2}县))/u;
+
+export function inferSearchCityFromAddress(
+  address: string,
+  province: string,
+): string | null {
+  const named = inferCityFromAddress(address, province);
+  if (named) return named;
+  const remainder = remainderAfterProvince(address, province);
+  if (!remainder) return null;
+  const implied = remainder.match(IMPLIED_CITY_BEFORE_DISTRICT);
+  if (!implied) return null;
+  const stem = implied[1];
+  if (
+    !stem ||
+    /(?:市|县|区|省)$/u.test(stem) ||
+    FUNCTIONAL_DISTRICT.test(implied[0])
+  ) {
+    return null;
+  }
+  return `${stem}市`;
+}
 
 const ADMIN_DISTRICT_IN_ADDRESS =
   /^([\u4e00-\u9fff]{1,6}?(?:自治县|自治旗|新区|矿区|区|县))/u;
@@ -365,7 +382,7 @@ export function streetTokenFromAddress(
 ): string | null {
   const remainder = remainderAfterProvince(address, province);
   if (!remainder) return null;
-  const city = inferCityFromAddress(address, province);
+  const city = inferSearchCityFromAddress(address, province);
   const district = inferDistrictFromAddress(address, province);
   let text = remainder;
   if (city) {
@@ -392,7 +409,7 @@ export function brandTokensFromArcade(
   let text = arcadeName.normalize("NFKC");
   const strip = [
     location.province,
-    inferCityFromAddress(location.address, location.province),
+    inferSearchCityFromAddress(location.address, location.province),
     inferDistrictFromAddress(location.address, location.province),
   ].flatMap((value) =>
     value

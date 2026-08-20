@@ -1,8 +1,8 @@
 import {
   alignGeocodeWithAddress,
   geocodeContradictsAddress,
-  inferCityFromAddress,
   inferDistrictFromAddress,
+  inferSearchCityFromAddress,
   isAdcodeInProvince,
   normalizeCityName,
   normalizeDistrictName,
@@ -130,7 +130,7 @@ function parsePlaceBody(body, location, requireNameMatch = true) {
     if (!coords || !poiMatchesStore(location, poi, requireNameMatch)) continue;
     const city =
       asText(poi.cityname) ??
-      inferCityFromAddress(location.address, location.province) ??
+      inferSearchCityFromAddress(location.address, location.province) ??
       location.province;
     return {
       match: {
@@ -176,7 +176,7 @@ async function searchPlaceOnce(
 
 async function searchPlace(location, options) {
   const keywords = asText(location.arcadeName);
-  const expectedCity = inferCityFromAddress(
+  const expectedCity = inferSearchCityFromAddress(
     location.address,
     location.province,
   );
