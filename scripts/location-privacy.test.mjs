@@ -23,7 +23,7 @@ test("finder fetches store data with GET and does not persist or upload user coo
   assert.match(finderSource, /fetch\("\/api\/location-provinces",/u);
   assert.match(
     finderSource,
-    /fetch\(locationCitiesUrl\(selectedProvince\),\s*\{/u,
+    /fetch\(locationCitiesUrl\(province\),\s*\{/u,
   );
   assert.match(
     finderSource,
@@ -50,8 +50,14 @@ test("finder uses the requested locate copy, bear markers, and five-kilometer vi
 test("finder keeps a city selected and fits the map to the chosen region", () => {
   assert.match(finderSource, /regionViewportKey\(/u);
   assert.match(finderSource, /resolveCitySelection\(/u);
+  assert.match(finderSource, /机厅列表/u);
+  assert.doesNotMatch(finderSource, /机厅地址/u);
+  assert.doesNotMatch(finderSource, /if \(\(!data \|\| !provinces/u);
   assert.match(mapSource, /decideRegionViewport\(/u);
   assert.match(mapSource, /setFitView/u);
+  assert.match(mapSource, /FINDER_DEFAULT_CENTER/u);
+  assert.match(mapSource, /FINDER_DEFAULT_ZOOM/u);
+  assert.doesNotMatch(mapSource, /initialMapCenter/u);
   assert.doesNotMatch(
     mapSource,
     /renderedInitialStoreSet|shouldAdjustViewport|DistrictSearch|fitAdministrativeBoundaries/u,

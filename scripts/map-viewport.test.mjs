@@ -32,13 +32,13 @@ const store = {
   latitude: 23.1,
 };
 
-test("region viewport fits on first ready map and animates later region changes", () => {
-  const guangzhou = regionViewportKey({
+test("region viewport keeps the first view and animates later region changes", () => {
+  const cityWide = regionViewportKey({
     province: "广东",
     city: "广州",
     district: "",
   });
-  const tianhe = regionViewportKey({
+  const districtView = regionViewportKey({
     province: "广东",
     city: "广州",
     district: "天河区",
@@ -48,35 +48,44 @@ test("region viewport fits on first ready map and animates later region changes"
     decideRegionViewport({
       mapReady: false,
       pointCount: 8,
-      regionKey: guangzhou,
+      regionKey: cityWide,
       fittedRegionKey: null,
     }).action,
     "none",
   );
-  assert.equal(
+  assert.deepEqual(
     decideRegionViewport({
       mapReady: true,
       pointCount: 0,
-      regionKey: guangzhou,
-      fittedRegionKey: null,
-    }).action,
-    "none",
-  );
-  assert.deepEqual(
-    decideRegionViewport({
-      mapReady: true,
-      pointCount: 8,
-      regionKey: guangzhou,
+      regionKey: cityWide,
       fittedRegionKey: null,
     }),
-    { action: "fit", immediately: true },
+    { action: "ack" },
   );
   assert.deepEqual(
     decideRegionViewport({
       mapReady: true,
       pointCount: 8,
-      regionKey: guangzhou,
-      fittedRegionKey: guangzhou,
+      regionKey: cityWide,
+      fittedRegionKey: null,
+    }),
+    { action: "ack" },
+  );
+  assert.deepEqual(
+    decideRegionViewport({
+      mapReady: true,
+      pointCount: 8,
+      regionKey: cityWide,
+      fittedRegionKey: cityWide,
+    }),
+    { action: "none" },
+  );
+  assert.deepEqual(
+    decideRegionViewport({
+      mapReady: true,
+      pointCount: 0,
+      regionKey: districtView,
+      fittedRegionKey: cityWide,
     }),
     { action: "none" },
   );
@@ -84,8 +93,8 @@ test("region viewport fits on first ready map and animates later region changes"
     decideRegionViewport({
       mapReady: true,
       pointCount: 3,
-      regionKey: tianhe,
-      fittedRegionKey: guangzhou,
+      regionKey: districtView,
+      fittedRegionKey: cityWide,
     }),
     { action: "fit", immediately: false },
   );
@@ -121,13 +130,13 @@ test("snapshot Guangzhou and Tianhe bounds leave the default Huali center", asyn
   );
   assert.equal(city, "广州");
 
-  const guangzhou = storeMapPoints(
+  const cityWidePoints = storeMapPoints(
     filterStoresByRegion(snapshot.locations, {
       province: "广东",
       city,
     }),
   );
-  const tianhe = storeMapPoints(
+  const districtPoints = storeMapPoints(
     filterStoresByRegion(snapshot.locations, {
       province: "广东",
       city,
@@ -135,26 +144,26 @@ test("snapshot Guangzhou and Tianhe bounds leave the default Huali center", asyn
     }),
   );
   const [hualiLng, hualiLat] = FINDER_DEFAULT_CENTER;
-  const tianheLats = tianhe.map((point) => point.lnglat[1]);
+  const districtLats = districtPoints.map((point) => point.lnglat[1]);
 
-  assert.ok(guangzhou.length > tianhe.length);
-  assert.ok(tianhe.length > 1);
-  assert.ok(Math.min(...guangzhou.map((point) => point.lnglat[0])) < hualiLng);
-  assert.ok(Math.max(...guangzhou.map((point) => point.lnglat[0])) > hualiLng);
-  assert.ok(Math.min(...tianheLats) > hualiLat);
+  assert.ok(cityWidePoints.length > districtPoints.length);
+  assert.ok(districtPoints.length > 1);
+  assert.ok(Math.min(...cityWidePoints.map((point) => point.lnglat[0])) < hualiLng);
+  assert.ok(Math.max(...cityWidePoints.map((point) => point.lnglat[0])) > hualiLng);
+  assert.ok(Math.min(...districtLats) > hualiLat);
   assert.deepEqual(
     decideRegionViewport({
       mapReady: true,
-      pointCount: guangzhou.length,
+      pointCount: cityWidePoints.length,
       regionKey: regionViewportKey({ province: "广东", city, district: "" }),
       fittedRegionKey: null,
     }),
-    { action: "fit", immediately: true },
+    { action: "ack" },
   );
   assert.deepEqual(
     decideRegionViewport({
       mapReady: true,
-      pointCount: tianhe.length,
+      pointCount: districtPoints.length,
       regionKey: regionViewportKey({
         province: "广东",
         city,

@@ -55,6 +55,9 @@ export function LocationFinder() {
   const [cities, setCities] = useState<LocationCitiesApiResponse | null>(null);
   const [districts, setDistricts] =
     useState<LocationDistrictsApiResponse | null>(null);
+  const [citiesScope, setCitiesScope] = useState<string | null>(null);
+  const [districtsScope, setDistrictsScope] = useState<string | null>(null);
+  const [loadedRegionKey, setLoadedRegionKey] = useState<string | null>(null);
   const [locationsError, setLocationsError] = useState<string | null>(null);
   const [regionError, setRegionError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -110,12 +113,10 @@ export function LocationFinder() {
 
   useEffect(() => {
     if (!provinces?.provinces.includes(selectedProvince)) return;
+    const province = selectedProvince;
     const controller = new AbortController();
-    setCities(null);
-    setDistricts(null);
-    setData(null);
     setRegionError(null);
-    fetch(locationCitiesUrl(selectedProvince), {
+    fetch(locationCitiesUrl(province), {
       method: "GET",
       headers: { accept: "application/json" },
       signal: controller.signal,
@@ -124,7 +125,10 @@ export function LocationFinder() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return locationCitiesApiResponseSchema.parse(await response.json());
       })
-      .then(setCities)
+      .then((result) => {
+        setCities(result);
+        setCitiesScope(province);
+      })
       .catch((error) => {
         if (error instanceof Error && error.name === "AbortError") return;
         setRegionError("机厅城市列表加载失败，请稍后重试");
@@ -133,7 +137,7 @@ export function LocationFinder() {
   }, [provinces, reload, selectedProvince]);
 
   useEffect(() => {
-    if (!cities) return;
+    if (!cities || citiesScope !== selectedProvince) return;
     const city = resolveCitySelection(
       cities.cities.map((item) => [item.city, item.label] as const),
       selectedCity,
@@ -141,13 +145,13 @@ export function LocationFinder() {
     if (!city || city === selectedCity) return;
     setSelectedCity(city);
     setSelectedDistrict("");
-  }, [cities, selectedCity]);
+  }, [cities, citiesScope, selectedCity, selectedProvince]);
 
   useEffect(() => {
     if (!cities?.cities.some((item) => item.city === selectedCity)) return;
+    if (citiesScope !== selectedProvince) return;
+    const scope = `${selectedProvince}|${selectedCity}`;
     const controller = new AbortController();
-    setDistricts(null);
-    setData(null);
     setRegionError(null);
     fetch(locationDistrictsUrl(selectedProvince, selectedCity), {
       method: "GET",
@@ -158,24 +162,36 @@ export function LocationFinder() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return locationDistrictsApiResponseSchema.parse(await response.json());
       })
-      .then(setDistricts)
+      .then((result) => {
+        setDistricts(result);
+        setDistrictsScope(scope);
+      })
       .catch((error) => {
         if (error instanceof Error && error.name === "AbortError") return;
         setRegionError("机厅区县列表加载失败，请稍后重试");
       });
     return () => controller.abort();
-  }, [cities, selectedCity, selectedProvince]);
+  }, [cities, citiesScope, selectedCity, selectedProvince]);
 
   useEffect(() => {
     if (!districts || !selectedDistrict) return;
+    if (districtsScope !== `${selectedProvince}|${selectedCity}`) return;
     if (districts.districts.includes(selectedDistrict)) return;
     setSelectedDistrict("");
-  }, [districts, selectedDistrict]);
+  }, [districts, districtsScope, selectedCity, selectedDistrict, selectedProvince]);
 
   useEffect(() => {
     if (!districts || !selectedProvince || !selectedCity) return;
+    if (districtsScope !== `${selectedProvince}|${selectedCity}`) return;
+    if (selectedDistrict && !districts.districts.includes(selectedDistrict)) {
+      return;
+    }
+    const requestKey = regionViewportKey({
+      province: selectedProvince,
+      city: selectedCity,
+      district: selectedDistrict,
+    });
     const controller = new AbortController();
-    setData(null);
     setLocationsError(null);
     fetch(locationUrl(selectedProvince, selectedCity, selectedDistrict), {
       method: "GET",
@@ -186,23 +202,49 @@ export function LocationFinder() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return locationApiResponseSchema.parse(await response.json());
       })
-      .then(setData)
+      .then((result) => {
+        setData(result);
+        setLoadedRegionKey(requestKey);
+      })
       .catch((error) => {
         if (error instanceof Error && error.name === "AbortError") return;
         setLocationsError("机厅数据加载失败，请稍后重试");
       });
     return () => controller.abort();
-  }, [districts, reload, selectedCity, selectedDistrict, selectedProvince]);
+  }, [
+    districts,
+    districtsScope,
+    reload,
+    selectedCity,
+    selectedDistrict,
+    selectedProvince,
+  ]);
 
-  const city = cities?.cities.find((item) => item.city === selectedCity);
-  const provinceOptions = (provinces?.provinces ?? []).map(
-    (province) => [province, province] as const,
-  );
-  const cityOptions = (cities?.cities ?? []).map(
-    (item) => [item.city, item.label] as const,
-  );
-  const districtOptions = districts?.districts ?? [];
+  const selectedRegionKey = regionViewportKey({
+    province: selectedProvince,
+    city: selectedCity,
+    district: selectedDistrict,
+  });
+  const activeCities = citiesScope === selectedProvince ? cities : null;
+  const city = activeCities?.cities.find((item) => item.city === selectedCity);
+  const provinceOptions = (
+    provinces?.provinces.length
+      ? provinces.provinces
+      : [selectedProvince]
+  ).map((province) => [province, province] as const);
+  const cityOptions = (
+    activeCities?.cities ??
+    (selectedCity ? [{ city: selectedCity, label: selectedCity }] : [])
+  ).map((item) => [item.city, item.label] as const);
+  const districtOptions =
+    districtsScope === `${selectedProvince}|${selectedCity}`
+      ? (districts?.districts ?? [])
+      : selectedDistrict
+        ? [selectedDistrict]
+        : [];
   const visibleStores = useMemo(() => data?.locations ?? [], [data]);
+  const listLoading =
+    !regionError && !locationsError && loadedRegionKey !== selectedRegionKey;
   const orderedStores = useMemo(
     () => orderStores(visibleStores, userPosition),
     [visibleStores, userPosition],
@@ -246,42 +288,11 @@ export function LocationFinder() {
     }
   };
 
-  const selectedCityLabel = city?.label ?? "当前城市";
+  const selectedCityLabel = city?.label ?? selectedCity ?? "当前城市";
   const selectedRegionLabel = selectedDistrict
     ? `${selectedCityLabel} · ${selectedDistrict}`
     : selectedCityLabel;
-
   const loadingError = regionError ?? locationsError;
-  if ((!data || !provinces || !cities || !districts) && !loadingError) {
-    return (
-      <div className="glass grid min-h-[420px] place-items-center rounded-3xl shadow-card">
-        <div className="text-center text-sm text-muted">
-          <LoaderCircle className="mx-auto size-7 animate-spin text-pink" />
-          <p className="mt-3">正在整理官方机厅数据…</p>
-        </div>
-      </div>
-    );
-  }
-
-  if ((!data || !provinces || !cities || !districts) && loadingError) {
-    return (
-      <div className="glass grid min-h-[420px] place-items-center rounded-3xl p-6 text-center shadow-card">
-        <div>
-          <AlertCircle className="mx-auto size-8 text-pink-deep" />
-          <p className="mt-3 font-medium">{loadingError}</p>
-          <Button
-            className="mt-5"
-            variant="secondary"
-            onClick={() => setReload((v) => v + 1)}
-          >
-            重新加载
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!data || !provinces || !cities || !districts) return null;
 
   return (
     <div className="space-y-5">
@@ -289,24 +300,28 @@ export function LocationFinder() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-xs font-medium text-muted">
-                {data.source === "live" ? (
-                  <CheckCircle2 className="size-3.5 text-cyan-deep" />
-                ) : (
-                  <DatabaseBackup className="size-3.5 text-pink-deep" />
-                )}
-                {data.source === "live"
-                  ? "华立官方实时数据"
-                  : "官方数据离线备份"}
-              </span>
-              {data.source === "snapshot" ? (
+              {data ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1 text-xs font-medium text-muted">
+                  {data.source === "live" ? (
+                    <CheckCircle2 className="size-3.5 text-cyan-deep" />
+                  ) : (
+                    <DatabaseBackup className="size-3.5 text-pink-deep" />
+                  )}
+                  {data.source === "live"
+                    ? "华立官方实时数据"
+                    : "官方数据离线备份"}
+                </span>
+              ) : null}
+              {data?.source === "snapshot" ? (
                 <span className="text-xs text-muted">
                   更新于 {new Date(data.snapshotAt).toLocaleDateString("zh-CN")}
                 </span>
               ) : null}
             </div>
             <h2 className="mt-3 font-display text-2xl font-extrabold">
-              {selectedRegionLabel} · {visibleStores.length} 家机厅
+              {listLoading
+                ? selectedRegionLabel
+                : `${selectedRegionLabel} · ${visibleStores.length} 家机厅`}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               机厅数据来自华立科技官方接口，仅供参考
@@ -320,8 +335,6 @@ export function LocationFinder() {
               options={provinceOptions}
               onChange={(value) => {
                 setSelectedProvince(value);
-                setSelectedCity("");
-                setSelectedDistrict("");
                 setSelectedPlaceId(null);
               }}
             />
@@ -389,11 +402,7 @@ export function LocationFinder() {
         <div className="glass rounded-3xl p-2 shadow-card sm:p-3">
           <AmapMap
             stores={visibleStores}
-            regionKey={regionViewportKey({
-              province: selectedProvince,
-              city: selectedCity,
-              district: selectedDistrict,
-            })}
+            regionKey={loadedRegionKey ?? selectedRegionKey}
             selectedPlaceId={selectedPlaceId}
             userPosition={userPosition}
             locateRequest={locateRequest}
@@ -414,12 +423,33 @@ export function LocationFinder() {
 
         <section className="glass min-w-0 rounded-3xl p-3 shadow-card sm:p-4 lg:h-[646px]">
           <div className="flex items-center justify-between px-1 pb-3">
-            <h3 className="font-display text-base font-bold">机厅地址</h3>
+            <h3 className="font-display text-base font-bold">机厅列表</h3>
             <span className="text-xs text-muted">
               {userPosition ? "由近到远" : "按名称排序"}
             </span>
           </div>
-          {orderedStores.length === 0 ? (
+          {listLoading ? (
+            <div className="grid min-h-56 place-items-center rounded-2xl border border-dashed border-line bg-white/45 p-5 text-center">
+              <div className="text-sm text-muted">
+                <LoaderCircle className="mx-auto size-7 animate-spin text-pink" />
+                <p className="mt-3">正在整理官方机厅数据…</p>
+              </div>
+            </div>
+          ) : loadingError ? (
+            <div className="grid min-h-56 place-items-center rounded-2xl border border-dashed border-line bg-white/45 p-5 text-center">
+              <div>
+                <AlertCircle className="mx-auto size-8 text-pink-deep" />
+                <p className="mt-3 font-medium">{loadingError}</p>
+                <Button
+                  className="mt-5"
+                  variant="secondary"
+                  onClick={() => setReload((v) => v + 1)}
+                >
+                  重新加载
+                </Button>
+              </div>
+            </div>
+          ) : orderedStores.length === 0 ? (
             <div className="grid min-h-56 place-items-center rounded-2xl border border-dashed border-line bg-white/45 p-5 text-center">
               <div>
                 <Building2 className="mx-auto size-7 text-faint" />

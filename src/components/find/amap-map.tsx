@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   FINDER_DEFAULT_CENTER,
+  FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
   type DetectedRegion,
   type EnrichedLocation,
@@ -65,17 +66,6 @@ function fitUserViewport(
     false,
     [36, 36, 36, 36],
   );
-}
-
-function initialMapCenter(stores: EnrichedLocation[]): [number, number] {
-  const points = storeMapPoints(stores);
-  if (points.length === 0) return [...FINDER_DEFAULT_CENTER];
-  const lngs = points.map((point) => point.lnglat[0]);
-  const lats = points.map((point) => point.lnglat[1]);
-  return [
-    (Math.min(...lngs) + Math.max(...lngs)) / 2,
-    (Math.min(...lats) + Math.max(...lats)) / 2,
-  ];
 }
 
 function fitToStorePoints(
@@ -184,7 +174,6 @@ export function AmapMap({
   const onSelectRef = useRef(onSelect);
   const onLocateSuccessRef = useRef(onLocateSuccess);
   const onLocateErrorRef = useRef(onLocateError);
-  const storesRef = useRef(stores);
   const handledLocateRequest = useRef(0);
   const fittedRegionKeyRef = useRef<string | null>(null);
   const previousSelectedPlaceIdRef = useRef<string | null>(null);
@@ -196,7 +185,6 @@ export function AmapMap({
   onSelectRef.current = onSelect;
   onLocateSuccessRef.current = onLocateSuccess;
   onLocateErrorRef.current = onLocateError;
-  storesRef.current = stores;
 
   useEffect(() => {
     let cancelled = false;
@@ -230,8 +218,8 @@ export function AmapMap({
       .then((AMap) => {
         if (cancelled || !containerRef.current || !AMap) return;
         const map = new AMap.Map(containerRef.current, {
-          center: initialMapCenter(storesRef.current),
-          zoom: 12,
+          center: [...FINDER_DEFAULT_CENTER],
+          zoom: FINDER_DEFAULT_ZOOM,
           viewMode: "2D",
           mapStyle: "amap://styles/whitesmoke",
         });
@@ -281,7 +269,9 @@ export function AmapMap({
         regionKey,
         fittedRegionKey: fittedRegionKeyRef.current,
       });
-      if (decision.action === "fit") {
+      if (decision.action === "ack") {
+        fittedRegionKeyRef.current = regionKey;
+      } else if (decision.action === "fit") {
         fitToStorePoints(map, runtime, markers, points, decision.immediately);
         fittedRegionKeyRef.current = regionKey;
       }
@@ -296,7 +286,7 @@ export function AmapMap({
       }
       setError(null);
     } catch {
-      setError("地图机厅标记渲染失败，地址列表仍可正常使用");
+      setError("地图机厅标记渲染失败，机厅列表仍可正常使用");
     }
   }, [mapReady, regionKey, runtime, stores]);
 
@@ -324,7 +314,7 @@ export function AmapMap({
         );
       }
     } catch {
-      setError("地图机厅定位失败，地址列表仍可正常使用");
+      setError("地图机厅定位失败，机厅列表仍可正常使用");
     }
   }, [mapReady, runtime, selectedPlaceId, stores]);
 
