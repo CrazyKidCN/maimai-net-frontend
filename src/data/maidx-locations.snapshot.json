@@ -1,5 +1,5 @@
 {
-  "snapshotAt": "2026-08-20T15:01:18.087Z",
+  "snapshotAt": "2026-08-20T15:47:52.259Z",
   "locations": [
     {
       "id": "1948316381863231491",
@@ -281,10 +281,10 @@
       "city": "青岛市",
       "adcode": null,
       "citycode": null,
-      "district": "李沧区",
+      "district": "城阳区",
       "matchLevel": "兴趣点",
-      "longitude": 120.420631,
-      "latitude": 36.15723
+      "longitude": 120.422631,
+      "latitude": 36.306884
     },
     {
       "id": "1948316381863231530",
@@ -744,9 +744,9 @@
       "address": "浙江省杭州市下城区新天地购物中心五楼风云再起",
       "addressHash": "268574d8d672c852",
       "city": "杭州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "拱墅区",
+      "adcode": "330105",
+      "citycode": "0571",
+      "district": "下城区",
       "matchLevel": "兴趣点",
       "longitude": 120.179274,
       "latitude": 30.322602
@@ -819,12 +819,12 @@
       "address": "广东省东莞市万江区华南摩尔D区三楼冰河世纪动漫城",
       "addressHash": "424b4d4fd7910f52",
       "city": "东莞市",
-      "adcode": null,
-      "citycode": null,
-      "district": "东莞市",
-      "matchLevel": "兴趣点",
-      "longitude": 113.725995,
-      "latitude": 23.034357
+      "adcode": "441900",
+      "citycode": "0769",
+      "district": null,
+      "matchLevel": "住宅区",
+      "longitude": 113.725902,
+      "latitude": 23.036594
     },
     {
       "id": "1948316381863231640",
@@ -1076,10 +1076,10 @@
       "city": "贵阳市",
       "adcode": null,
       "citycode": null,
-      "district": "白云区",
+      "district": "花溪区",
       "matchLevel": "兴趣点",
-      "longitude": 106.636326,
-      "latitude": 26.677063
+      "longitude": 106.676725,
+      "latitude": 26.498125
     },
     {
       "id": "1948316381863231676",
@@ -1241,10 +1241,10 @@
       "city": "南昌市",
       "adcode": null,
       "citycode": null,
-      "district": "西湖区",
+      "district": "新建区",
       "matchLevel": "兴趣点",
-      "longitude": 115.862595,
-      "latitude": 28.633821
+      "longitude": 115.800552,
+      "latitude": 28.685786
     },
     {
       "id": "1948316381863231700",
@@ -1569,12 +1569,12 @@
       "address": "浙江省杭州市江干区火车东站西广场C座一层量子空间未来主题乐园",
       "addressHash": "666e7e39c4c9ec52",
       "city": "杭州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "上城区",
-      "matchLevel": "兴趣点",
-      "longitude": 120.208473,
-      "latitude": 30.290981
+      "adcode": "330102",
+      "citycode": "0571",
+      "district": "江干区",
+      "matchLevel": "道路",
+      "longitude": 120.21137,
+      "latitude": 30.289618
     },
     {
       "id": "1948316381863231743",
@@ -1631,10 +1631,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "朝阳区",
+      "district": "海淀区",
       "matchLevel": "兴趣点",
-      "longitude": 116.507293,
-      "latitude": 39.999382
+      "longitude": 116.344538,
+      "latitude": 39.949031
     },
     {
       "id": "1948316381863231756",
@@ -1691,10 +1691,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "黄浦区",
+      "district": "徐汇区",
       "matchLevel": "兴趣点",
-      "longitude": 121.469048,
-      "latitude": 31.205882
+      "longitude": 121.433253,
+      "latitude": 31.169087
     },
     {
       "id": "1948316381863231761",
@@ -2051,10 +2051,10 @@
       "city": "太原市",
       "adcode": null,
       "citycode": null,
-      "district": "迎泽区",
+      "district": "小店区",
       "matchLevel": "兴趣点",
-      "longitude": 112.566555,
-      "latitude": 37.867476
+      "longitude": 112.566125,
+      "latitude": 37.824175
     },
     {
       "id": "1948316381863231806",
@@ -2156,10 +2156,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "松江区",
+      "district": "浦东新区",
       "matchLevel": "兴趣点",
-      "longitude": 121.214578,
-      "latitude": 31.09537
+      "longitude": 121.569525,
+      "latitude": 31.114525
     },
     {
       "id": "1948316381863231827",
@@ -2246,10 +2246,10 @@
       "city": "西安市",
       "adcode": null,
       "citycode": null,
-      "district": "长安区",
+      "district": "未央区",
       "matchLevel": "兴趣点",
-      "longitude": 108.982425,
-      "latitude": 34.164475
+      "longitude": 108.973825,
+      "latitude": 34.317436
     },
     {
       "id": "1948316381863231841",
@@ -2336,10 +2336,10 @@
       "city": "天津市",
       "adcode": null,
       "citycode": null,
-      "district": "河东区",
+      "district": "河西区",
       "matchLevel": "兴趣点",
-      "longitude": 117.252725,
-      "latitude": 39.087725
+      "longitude": 117.260275,
+      "latitude": 39.042775
     },
     {
       "id": "1948316381863231849",
@@ -2363,13 +2363,13 @@
       "arcadeName": "疯狂牛仔城清远清城世纪荟店",
       "address": "远市清城区先锋东路3号宝银旺商业中心F1疯狂牛仔城",
       "addressHash": "8f68e8a9cf4af5e2",
-      "city": "江门市",
+      "city": "清远市",
       "adcode": null,
       "citycode": null,
-      "district": "蓬江区",
+      "district": "清城区",
       "matchLevel": "兴趣点",
-      "longitude": 113.082927,
-      "latitude": 22.618187
+      "longitude": 113.037722,
+      "latitude": 23.710197
     },
     {
       "id": "1948316381863231852",
@@ -2516,10 +2516,10 @@
       "city": "佛山市",
       "adcode": null,
       "citycode": null,
-      "district": "禅城区",
+      "district": "南海区",
       "matchLevel": "兴趣点",
-      "longitude": 113.113378,
-      "latitude": 23.03092
+      "longitude": 113.147596,
+      "latitude": 23.027407
     },
     {
       "id": "1948316381863231866",
@@ -2621,10 +2621,10 @@
       "city": "天津市",
       "adcode": null,
       "citycode": null,
-      "district": "南开区",
+      "district": "津南区",
       "matchLevel": "兴趣点",
-      "longitude": 117.179907,
-      "latitude": 39.136307
+      "longitude": 117.342003,
+      "latitude": 39.028238
     },
     {
       "id": "1948316381863231877",
@@ -2801,10 +2801,10 @@
       "city": "南京市",
       "adcode": null,
       "citycode": null,
-      "district": "秦淮区",
+      "district": "建邺区",
       "matchLevel": "兴趣点",
-      "longitude": 118.784518,
-      "latitude": 32.037127
+      "longitude": 118.735738,
+      "latitude": 32.032697
     },
     {
       "id": "1948316381863231905",
@@ -2981,10 +2981,10 @@
       "city": "昆明市",
       "adcode": null,
       "citycode": null,
-      "district": "官渡区",
+      "district": "西山区",
       "matchLevel": "兴趣点",
-      "longitude": 102.792606,
-      "latitude": 24.967285
+      "longitude": 102.674615,
+      "latitude": 24.98728
     },
     {
       "id": "1948316381863231935",
@@ -2994,12 +2994,12 @@
       "address": "江苏省南京市江北新区大桥北路48号弘阳广场C3区三层c3-314铺位",
       "addressHash": "f2e4126b097dbac5",
       "city": "南京市",
-      "adcode": null,
-      "citycode": null,
-      "district": "浦口区",
-      "matchLevel": "兴趣点",
-      "longitude": 118.723996,
-      "latitude": 32.139917
+      "adcode": "320111",
+      "citycode": "025",
+      "district": "江北新区",
+      "matchLevel": "门址",
+      "longitude": 118.724835,
+      "latitude": 32.139199
     },
     {
       "id": "1948316381863231936",
@@ -3116,10 +3116,10 @@
       "city": "石家庄市",
       "adcode": null,
       "citycode": null,
-      "district": "长安区",
+      "district": "裕华区",
       "matchLevel": "兴趣点",
-      "longitude": 114.516925,
-      "latitude": 38.085275
+      "longitude": 114.544725,
+      "latitude": 38.02373
     },
     {
       "id": "1948316381863231951",
@@ -3146,10 +3146,10 @@
       "city": "郑州市",
       "adcode": null,
       "citycode": null,
-      "district": "金水区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.766779,
-      "latitude": 34.77013
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381863231956",
@@ -3206,10 +3206,10 @@
       "city": "成都市",
       "adcode": null,
       "citycode": null,
-      "district": "成华区",
+      "district": "郫都区",
       "matchLevel": "兴趣点",
-      "longitude": 104.163872,
-      "latitude": 30.701581
+      "longitude": 103.906088,
+      "latitude": 30.808276
     },
     {
       "id": "1948316381863231960",
@@ -3264,12 +3264,12 @@
       "address": "重庆市渝北区鸳鸯街道光环购物公园L3楼26-27星际传奇",
       "addressHash": "26e2f6b41c09cadf",
       "city": "重庆市",
-      "adcode": null,
-      "citycode": null,
-      "district": "渝中区",
-      "matchLevel": "兴趣点",
-      "longitude": 106.511963,
-      "latitude": 29.536131
+      "adcode": "500157",
+      "citycode": "023",
+      "district": "渝北区",
+      "matchLevel": "门址",
+      "longitude": 106.529668,
+      "latitude": 29.650552
     },
     {
       "id": "1948316381863231970",
@@ -3713,13 +3713,13 @@
       "arcadeName": "环游嘉年华乌鲁木齐汇嘉店",
       "address": "新疆维吾尔自治区乌鲁木齐新市区北京中路汇嘉三楼环游嘉年华超乐场",
       "addressHash": "011dc67096e81468",
-      "city": "乌鲁木齐市",
+      "city": "乌鲁木齐新市",
       "adcode": null,
       "citycode": null,
-      "district": "新市区",
-      "matchLevel": "兴趣点",
-      "longitude": 87.556812,
-      "latitude": 43.876133
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316382249107703",
@@ -4404,12 +4404,12 @@
       "address": "浙江省杭州市江干区丁兰街道丁城路515号A幢4楼02号",
       "addressHash": "28f407f92ad7e8e3",
       "city": "杭州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "上城区",
-      "matchLevel": "兴趣点",
-      "longitude": 120.215812,
-      "latitude": 30.350712
+      "adcode": "330102",
+      "citycode": "0571",
+      "district": "江干区",
+      "matchLevel": "小巷",
+      "longitude": 120.216212,
+      "latitude": 30.35071
     },
     {
       "id": "1948316382253301824",
@@ -4883,13 +4883,13 @@
       "arcadeName": "大玩家哈尔滨道里悦荟店",
       "address": "黑龙江省哈尔滨道里区友谊路187号悦荟广场C座一楼",
       "addressHash": "11d8ceb67175e1b9",
-      "city": "绥化市",
+      "city": "哈尔滨市",
       "adcode": null,
       "citycode": null,
-      "district": "肇东市",
+      "district": "道里区",
       "matchLevel": "兴趣点",
-      "longitude": 125.981415,
-      "latitude": 46.060095
+      "longitude": 126.615079,
+      "latitude": 45.778098
     },
     {
       "id": "1948316382253301987",
@@ -5199,12 +5199,12 @@
       "address": "河南省郑州市郑东新区商都路63号（云尚购物中心）B1层B1075",
       "addressHash": "9d2d88f97087ce94",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "管城回族区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.759965,
-      "latitude": 34.745213
+      "adcode": "410122",
+      "citycode": "0371",
+      "district": "郑东新区",
+      "matchLevel": "门牌号",
+      "longitude": 113.889646,
+      "latitude": 34.730648
     },
     {
       "id": "1948316382253302064",
@@ -5289,12 +5289,12 @@
       "address": "河南省郑州市郑东新区平安大道197号永和时光里乐趣游戏空间电玩城",
       "addressHash": "01d4b9c3da096a6b",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "管城回族区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.682756,
-      "latitude": 34.75326
+      "adcode": "410105",
+      "citycode": "0371",
+      "district": "郑东新区",
+      "matchLevel": "住宅区",
+      "longitude": 113.744408,
+      "latitude": 34.768089
     },
     {
       "id": "1948316382253302085",
@@ -5366,10 +5366,10 @@
       "city": "克拉玛依市",
       "adcode": null,
       "citycode": null,
-      "district": "克拉玛依区",
+      "district": "独山子区",
       "matchLevel": "兴趣点",
-      "longitude": 84.8531,
-      "latitude": 45.596454
+      "longitude": 84.891873,
+      "latitude": 44.330609
     },
     {
       "id": "1948316382253302103",
@@ -5606,10 +5606,10 @@
       "city": "潍坊市",
       "adcode": null,
       "citycode": null,
-      "district": "奎文区",
+      "district": "潍城区",
       "matchLevel": "兴趣点",
-      "longitude": 119.14196,
-      "latitude": 36.729747
+      "longitude": 119.073075,
+      "latitude": 36.728825
     },
     {
       "id": "1948316382253302148",
@@ -5696,10 +5696,10 @@
       "city": "廊坊市",
       "adcode": null,
       "citycode": null,
-      "district": "三河市",
+      "district": "广阳区",
       "matchLevel": "兴趣点",
-      "longitude": 116.79786,
-      "latitude": 39.969983
+      "longitude": 116.706744,
+      "latitude": 39.522152
     },
     {
       "id": "1948316382253302163",
@@ -5756,10 +5756,10 @@
       "city": "武汉市",
       "adcode": null,
       "citycode": null,
-      "district": "江岸区",
+      "district": "洪山区",
       "matchLevel": "兴趣点",
-      "longitude": 114.279838,
-      "latitude": 30.598254
+      "longitude": 114.498611,
+      "latitude": 30.487398
     },
     {
       "id": "1948316382253302170",
@@ -5921,10 +5921,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "朝阳区",
+      "district": "昌平区",
       "matchLevel": "兴趣点",
-      "longitude": 116.495476,
-      "latitude": 39.925648
+      "longitude": 116.352309,
+      "latitude": 40.233025
     },
     {
       "id": "1948316382253302188",
@@ -5936,10 +5936,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "黄浦区",
+      "district": "浦东新区",
       "matchLevel": "兴趣点",
-      "longitude": 121.475324,
-      "latitude": 31.219323
+      "longitude": 121.815025,
+      "latitude": 30.891325
     },
     {
       "id": "1948316382253302189",
@@ -5981,10 +5981,10 @@
       "city": "南京市",
       "adcode": null,
       "citycode": null,
-      "district": "鼓楼区",
+      "district": "雨花台区",
       "matchLevel": "兴趣点",
-      "longitude": 118.783229,
-      "latitude": 32.073039
+      "longitude": 118.764016,
+      "latitude": 31.978778
     },
     {
       "id": "1948316382253302198",
@@ -6071,10 +6071,10 @@
       "city": "长沙市",
       "adcode": null,
       "citycode": null,
-      "district": "芙蓉区",
+      "district": "天心区",
       "matchLevel": "兴趣点",
-      "longitude": 113.032375,
-      "latitude": 28.190775
+      "longitude": 113.009707,
+      "latitude": 28.060364
     },
     {
       "id": "1948316382253302208",
@@ -6296,10 +6296,10 @@
       "city": "天津市",
       "adcode": null,
       "citycode": null,
-      "district": "南开区",
+      "district": "和平区",
       "matchLevel": "兴趣点",
-      "longitude": 117.17982,
-      "latitude": 39.135641
+      "longitude": 117.188825,
+      "latitude": 39.136275
     },
     {
       "id": "1948316382253302244",
@@ -6596,10 +6596,10 @@
       "city": "哈尔滨市",
       "adcode": null,
       "citycode": null,
-      "district": "呼兰区",
+      "district": "阿城区",
       "matchLevel": "兴趣点",
-      "longitude": 126.538441,
-      "latitude": 45.882327
+      "longitude": 126.980775,
+      "latitude": 45.537162
     },
     {
       "id": "1948316382253302271",
@@ -6686,10 +6686,10 @@
       "city": "绵阳市",
       "adcode": null,
       "citycode": null,
-      "district": "涪城区",
+      "district": "三台县",
       "matchLevel": "兴趣点",
-      "longitude": 104.752175,
-      "latitude": 31.460775
+      "longitude": 105.096825,
+      "latitude": 31.112475
     },
     {
       "id": "1948316382253302279",
@@ -6731,10 +6731,10 @@
       "city": "徐州市",
       "adcode": null,
       "citycode": null,
-      "district": "鼓楼区",
+      "district": "云龙区",
       "matchLevel": "兴趣点",
-      "longitude": 117.211862,
-      "latitude": 34.276215
+      "longitude": 117.245619,
+      "latitude": 34.25292
     },
     {
       "id": "1948316382253302284",
@@ -6791,10 +6791,10 @@
       "city": "乌鲁木齐市",
       "adcode": null,
       "citycode": null,
-      "district": "新市区",
+      "district": "天山区",
       "matchLevel": "兴趣点",
-      "longitude": 87.584391,
-      "latitude": 43.866635
+      "longitude": 87.643275,
+      "latitude": 43.800025
     },
     {
       "id": "1948316382253302295",
@@ -7074,12 +7074,12 @@
       "address": "重庆市渝北区龙湖礼嘉天街A馆负一楼",
       "addressHash": "473eb1df17a56562",
       "city": "重庆市",
-      "adcode": null,
-      "citycode": null,
-      "district": "两江新区",
-      "matchLevel": "兴趣点",
-      "longitude": 106.492216,
-      "latitude": 29.669667
+      "adcode": "500157",
+      "citycode": "023",
+      "district": "渝北区",
+      "matchLevel": "道路",
+      "longitude": 106.491399,
+      "latitude": 29.670185
     },
     {
       "id": "1948316382253302325",
@@ -7106,10 +7106,10 @@
       "city": "廊坊市",
       "adcode": null,
       "citycode": null,
-      "district": "文安县",
+      "district": "大城县",
       "matchLevel": "兴趣点",
-      "longitude": 116.460346,
-      "latitude": 38.871415
+      "longitude": 116.641122,
+      "latitude": 38.695934
     },
     {
       "id": "1948316382253302327",
@@ -7136,10 +7136,10 @@
       "city": "成都市",
       "adcode": null,
       "citycode": null,
-      "district": "武侯区",
+      "district": "郫都区",
       "matchLevel": "兴趣点",
-      "longitude": 104.062075,
-      "latitude": 30.569475
+      "longitude": 103.898608,
+      "latitude": 30.793059
     },
     {
       "id": "1948316382253302333",
@@ -7179,9 +7179,9 @@
       "address": "江苏省淮安清江浦区淮海南路727号永业梦乐广场三楼凯尔游艺",
       "addressHash": "a283329754781fa4",
       "city": "淮安市",
-      "adcode": null,
-      "citycode": null,
-      "district": "清江浦区",
+      "adcode": "320812",
+      "citycode": "0517",
+      "district": "江浦区",
       "matchLevel": "兴趣点",
       "longitude": 119.030375,
       "latitude": 33.550425
@@ -7211,10 +7211,10 @@
       "city": "达州市",
       "adcode": null,
       "citycode": null,
-      "district": "达川区",
+      "district": "通川区",
       "matchLevel": "兴趣点",
-      "longitude": 107.511358,
-      "latitude": 31.184938
+      "longitude": 107.470175,
+      "latitude": 31.207125
     },
     {
       "id": "1948316382253302339",
@@ -7268,13 +7268,13 @@
       "arcadeName": "十二星球潮玩城吉首店",
       "address": "湖南省湘西自治州吉首市人民中路天虹购物中心四楼",
       "addressHash": "e987c01746393dd8",
-      "city": "湘西土家族苗族自治州",
+      "city": "湘西自治州",
       "adcode": null,
       "citycode": null,
-      "district": "吉首市",
-      "matchLevel": "兴趣点",
-      "longitude": 109.702497,
-      "latitude": 28.259758
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316382253302345",
@@ -7406,10 +7406,10 @@
       "city": "呼和浩特市",
       "adcode": null,
       "citycode": null,
-      "district": "回民区",
+      "district": "新城区",
       "matchLevel": "兴趣点",
-      "longitude": 111.668125,
-      "latitude": 40.819425
+      "longitude": 111.684081,
+      "latitude": 40.836779
     },
     {
       "id": "1948316382253302360",
@@ -7436,10 +7436,10 @@
       "city": "重庆市",
       "adcode": null,
       "citycode": null,
-      "district": "两江新区",
+      "district": "南岸区",
       "matchLevel": "兴趣点",
-      "longitude": 106.533328,
-      "latitude": 29.575855
+      "longitude": 106.569893,
+      "latitude": 29.527612
     },
     {
       "id": "1948316382253302363",
@@ -7481,10 +7481,10 @@
       "city": "郑州市",
       "adcode": null,
       "citycode": null,
-      "district": "中原区",
+      "district": "二七区",
       "matchLevel": "兴趣点",
-      "longitude": 113.601079,
-      "latitude": 34.746853
+      "longitude": 113.643264,
+      "latitude": 34.717009
     },
     {
       "id": "1948316382253302369",
@@ -7541,10 +7541,10 @@
       "city": "南京市",
       "adcode": null,
       "citycode": null,
-      "district": "鼓楼区",
+      "district": "高淳区",
       "matchLevel": "兴趣点",
-      "longitude": 118.779119,
-      "latitude": 32.059124
+      "longitude": 118.872802,
+      "latitude": 31.340995
     },
     {
       "id": "1948316382253302375",
@@ -7796,10 +7796,10 @@
       "city": "武汉市",
       "adcode": null,
       "citycode": null,
-      "district": "江岸区",
+      "district": "江汉区",
       "matchLevel": "兴趣点",
-      "longitude": 114.305525,
-      "latitude": 30.651684
+      "longitude": 114.266714,
+      "latitude": 30.627205
     },
     {
       "id": "1948316381036953629",
@@ -7824,9 +7824,9 @@
       "address": "重庆重庆市江北区观音桥街道大融城LG层乐玩客潮玩城",
       "addressHash": "35b451ce5b5f665a",
       "city": "重庆市",
-      "adcode": null,
-      "citycode": null,
-      "district": "两江新区",
+      "adcode": "500157",
+      "citycode": "023",
+      "district": "江北区",
       "matchLevel": "兴趣点",
       "longitude": 106.533328,
       "latitude": 29.575855
@@ -7871,10 +7871,10 @@
       "city": "重庆市",
       "adcode": null,
       "citycode": null,
-      "district": "渝中区",
+      "district": "江津区",
       "matchLevel": "兴趣点",
-      "longitude": 106.567042,
-      "latitude": 29.550206
+      "longitude": 106.276225,
+      "latitude": 29.417925
     },
     {
       "id": "1948316381036953634",
@@ -8966,10 +8966,10 @@
       "city": "兰州市",
       "adcode": null,
       "citycode": null,
-      "district": "城关区",
+      "district": "安宁区",
       "matchLevel": "兴趣点",
-      "longitude": 103.826575,
-      "latitude": 36.055687
+      "longitude": 103.707226,
+      "latitude": 36.09842
     },
     {
       "id": "1948316381036953744",
@@ -9341,10 +9341,10 @@
       "city": "三亚市",
       "adcode": null,
       "citycode": null,
-      "district": "吉阳区",
+      "district": "天涯区",
       "matchLevel": "兴趣点",
-      "longitude": 109.528986,
-      "latitude": 18.22226
+      "longitude": 109.50815,
+      "latitude": 18.238926
     },
     {
       "id": "1948316381036953780",
@@ -9386,10 +9386,10 @@
       "city": "济南市",
       "adcode": null,
       "citycode": null,
-      "district": "历下区",
+      "district": "市中区",
       "matchLevel": "兴趣点",
-      "longitude": 117.136365,
-      "latitude": 36.660207
+      "longitude": 117.001849,
+      "latitude": 36.592561
     },
     {
       "id": "1948316381036953785",
@@ -9594,12 +9594,12 @@
       "address": "重庆市渝北区新光天地D区B1楼卡通尼乐园",
       "addressHash": "cecffee5c7227159",
       "city": "重庆市",
-      "adcode": null,
-      "citycode": null,
-      "district": "两江新区",
+      "adcode": "500103",
+      "citycode": "023",
+      "district": "渝北区",
       "matchLevel": "兴趣点",
-      "longitude": 106.521237,
-      "latitude": 29.594166
+      "longitude": 106.586144,
+      "latitude": 29.564264
     },
     {
       "id": "1948316381036953809",
@@ -9969,12 +9969,12 @@
       "address": "陕西省西安市曲江新区雁塔南路410号银泰城商业广场B1层B1-35号",
       "addressHash": "0621c19b5ca7bc35",
       "city": "西安市",
-      "adcode": null,
-      "citycode": null,
-      "district": "雁塔区",
-      "matchLevel": "兴趣点",
-      "longitude": 108.96239,
-      "latitude": 34.216233
+      "adcode": "610113",
+      "citycode": "029",
+      "district": "曲江新区",
+      "matchLevel": "门址",
+      "longitude": 108.963437,
+      "latitude": 34.206558
     },
     {
       "id": "1948316381036953847",
@@ -10001,10 +10001,10 @@
       "city": "邵阳市",
       "adcode": null,
       "citycode": null,
-      "district": "双清区",
+      "district": "洞口县",
       "matchLevel": "兴趣点",
-      "longitude": 111.48493,
-      "latitude": 27.221686
+      "longitude": 110.588048,
+      "latitude": 27.0624
     },
     {
       "id": "1948316381036953849",
@@ -10166,10 +10166,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "海淀区",
+      "district": "朝阳区",
       "matchLevel": "兴趣点",
-      "longitude": 116.356339,
-      "latitude": 39.953886
+      "longitude": 116.449695,
+      "latitude": 39.919119
     },
     {
       "id": "1948316381036953861",
@@ -10436,10 +10436,10 @@
       "city": "重庆市",
       "adcode": null,
       "citycode": null,
-      "district": "九龙坡区",
+      "district": "沙坪坝区",
       "matchLevel": "兴趣点",
-      "longitude": 106.463447,
-      "latitude": 29.505095
+      "longitude": 106.293466,
+      "latitude": 29.605976
     },
     {
       "id": "1948316381036953890",
@@ -10481,10 +10481,10 @@
       "city": "武汉市",
       "adcode": null,
       "citycode": null,
-      "district": "武昌区",
+      "district": "洪山区",
       "matchLevel": "兴趣点",
-      "longitude": 114.340697,
-      "latitude": 30.557103
+      "longitude": 114.369575,
+      "latitude": 30.513575
     },
     {
       "id": "1948316381036953893",
@@ -10751,10 +10751,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "密云区",
+      "district": "海淀区",
       "matchLevel": "兴趣点",
-      "longitude": 116.836358,
-      "latitude": 40.356247
+      "longitude": 116.382253,
+      "latitude": 40.061627
     },
     {
       "id": "1948316381036953929",
@@ -10856,10 +10856,10 @@
       "city": "天津市",
       "adcode": null,
       "citycode": null,
-      "district": "河北区",
+      "district": "宝坻区",
       "matchLevel": "兴趣点",
-      "longitude": 117.207205,
-      "latitude": 39.147328
+      "longitude": 117.298083,
+      "latitude": 39.705704
     },
     {
       "id": "1948316381036953940",
@@ -10931,10 +10931,10 @@
       "city": "哈尔滨市",
       "adcode": null,
       "citycode": null,
-      "district": "香坊区",
+      "district": "松北区",
       "matchLevel": "兴趣点",
-      "longitude": 126.760925,
-      "latitude": 45.717625
+      "longitude": 126.556108,
+      "latitude": 45.802785
     },
     {
       "id": "1948316381036953947",
@@ -10946,10 +10946,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "昌平区",
+      "district": "房山区",
       "matchLevel": "兴趣点",
-      "longitude": 116.319331,
-      "latitude": 40.075952
+      "longitude": 116.145327,
+      "latitude": 39.747372
     },
     {
       "id": "1948316381036953948",
@@ -10991,10 +10991,10 @@
       "city": "沈阳市",
       "adcode": null,
       "citycode": null,
-      "district": "和平区",
+      "district": "浑南区",
       "matchLevel": "兴趣点",
-      "longitude": 123.402314,
-      "latitude": 41.793005
+      "longitude": 123.429458,
+      "latitude": 41.710616
     },
     {
       "id": "1948316381036953952",
@@ -11321,10 +11321,10 @@
       "city": "南通市",
       "adcode": null,
       "citycode": null,
-      "district": "崇川区",
+      "district": "海门区",
       "matchLevel": "兴趣点",
-      "longitude": 120.939291,
-      "latitude": 32.008417
+      "longitude": 121.128485,
+      "latitude": 31.888592
     },
     {
       "id": "1948316381036953996",
@@ -11334,9 +11334,9 @@
       "address": "广东省中山市石岐区中山二路华发商都三楼爱吉乐",
       "addressHash": "c27ebe8e4202d29e",
       "city": "中山市",
-      "adcode": null,
-      "citycode": null,
-      "district": "中山市",
+      "adcode": "442000",
+      "citycode": "0760",
+      "district": null,
       "matchLevel": "兴趣点",
       "longitude": 113.368275,
       "latitude": 22.514425
@@ -11621,10 +11621,10 @@
       "city": "南通市",
       "adcode": null,
       "citycode": null,
-      "district": "崇川区",
+      "district": "如东县",
       "matchLevel": "兴趣点",
-      "longitude": 120.894056,
-      "latitude": 31.969522
+      "longitude": 121.179586,
+      "latitude": 32.323038
     },
     {
       "id": "1948316381036954027",
@@ -11936,10 +11936,10 @@
       "city": "杭州市",
       "adcode": null,
       "citycode": null,
-      "district": "西湖区",
+      "district": "临安区",
       "matchLevel": "兴趣点",
-      "longitude": 120.121017,
-      "latitude": 30.254963
+      "longitude": 119.707662,
+      "latitude": 30.227182
     },
     {
       "id": "1948316381036954068",
@@ -12023,13 +12023,13 @@
       "arcadeName": "趣玩时光吉首花垣店",
       "address": "湖南省吉首市花垣县兴鹏商业广场2楼",
       "addressHash": "26bb716974aaa5df",
-      "city": "湘西土家族苗族自治州",
+      "city": "吉首市",
       "adcode": null,
       "citycode": null,
-      "district": "吉首市",
-      "matchLevel": "兴趣点",
-      "longitude": 109.698072,
-      "latitude": 28.256649
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381036954077",
@@ -12251,10 +12251,10 @@
       "city": "郑州市",
       "adcode": null,
       "citycode": null,
-      "district": "中原区",
+      "district": "金水区",
       "matchLevel": "兴趣点",
-      "longitude": 113.601079,
-      "latitude": 34.746853
+      "longitude": 113.665897,
+      "latitude": 34.794542
     },
     {
       "id": "1948316382249107467",
@@ -12459,12 +12459,12 @@
       "address": "河南省郑州市中原区陇海路桐柏路探十里三楼环游嘉年华",
       "addressHash": "5bab25f6a0024ec4",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "二七区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.665919,
-      "latitude": 34.750449
+      "adcode": "410102",
+      "citycode": "0371",
+      "district": "中原区",
+      "matchLevel": "道路",
+      "longitude": 113.613537,
+      "latitude": 34.731706
     },
     {
       "id": "1948316382249107490",
@@ -12656,10 +12656,10 @@
       "city": "成都市",
       "adcode": null,
       "citycode": null,
-      "district": "武侯区",
+      "district": "锦江区",
       "matchLevel": "兴趣点",
-      "longitude": 104.051784,
-      "latitude": 30.632956
+      "longitude": 104.061853,
+      "latitude": 30.647923
     },
     {
       "id": "1948316382249107513",
@@ -13706,10 +13706,10 @@
       "city": "乌鲁木齐市",
       "adcode": null,
       "citycode": null,
-      "district": "米东区",
+      "district": "沙依巴克区",
       "matchLevel": "兴趣点",
-      "longitude": 87.653876,
-      "latitude": 43.963953
+      "longitude": 87.586056,
+      "latitude": 43.788315
     },
     {
       "id": "1948316382249107628",
@@ -13826,10 +13826,10 @@
       "city": "汕头市",
       "adcode": null,
       "citycode": null,
-      "district": "潮南区",
+      "district": "龙湖区",
       "matchLevel": "兴趣点",
-      "longitude": 116.442744,
-      "latitude": 23.24011
+      "longitude": 116.716775,
+      "latitude": 23.361325
     },
     {
       "id": "1948316382249107651",
@@ -13976,10 +13976,10 @@
       "city": "南宁市",
       "adcode": null,
       "citycode": null,
-      "district": "青秀区",
+      "district": "兴宁区",
       "matchLevel": "兴趣点",
-      "longitude": 108.449025,
-      "latitude": 22.795625
+      "longitude": 108.319608,
+      "latitude": 22.816867
     },
     {
       "id": "1948316382249107673",
@@ -14366,10 +14366,10 @@
       "city": "哈尔滨市",
       "adcode": null,
       "citycode": null,
-      "district": "呼兰区",
+      "district": "道里区",
       "matchLevel": "兴趣点",
-      "longitude": 126.558787,
-      "latitude": 45.87641
+      "longitude": 126.594022,
+      "latitude": 45.73506
     },
     {
       "id": "1948316382249107730",
@@ -14394,12 +14394,12 @@
       "address": "湖北省武汉市洪山区珞喻路4号乐天城负一楼",
       "addressHash": "8f5f33358579403c",
       "city": "武汉市",
-      "adcode": null,
-      "citycode": null,
-      "district": "黄陂区",
+      "adcode": "420111",
+      "citycode": "027",
+      "district": "洪山区",
       "matchLevel": "兴趣点",
-      "longitude": 114.376101,
-      "latitude": 30.880036
+      "longitude": 114.354388,
+      "latitude": 30.525462
     },
     {
       "id": "1948316382249107733",
@@ -14471,10 +14471,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "宝山区",
+      "district": "闵行区",
       "matchLevel": "兴趣点",
-      "longitude": 121.501982,
-      "latitude": 31.405444
+      "longitude": 121.504053,
+      "latitude": 31.095583
     },
     {
       "id": "1948316382249107747",
@@ -14486,10 +14486,10 @@
       "city": "株洲市",
       "adcode": null,
       "citycode": null,
-      "district": "石峰区",
+      "district": "荷塘区",
       "matchLevel": "兴趣点",
-      "longitude": 113.159994,
-      "latitude": 27.881168
+      "longitude": 113.198832,
+      "latitude": 27.880397
     },
     {
       "id": "1948316382249107749",
@@ -14543,13 +14543,13 @@
       "arcadeName": "乐斯尼乐园屯昌宝真广场店",
       "address": "海南省屯昌县文化路286号宝真广场一楼",
       "addressHash": "f7799de5d0ce8cb4",
-      "city": "定安县",
+      "city": "屯昌县",
       "adcode": null,
       "citycode": null,
-      "district": "定安县",
+      "district": "屯昌县",
       "matchLevel": "兴趣点",
-      "longitude": 110.324094,
-      "latitude": 19.698831
+      "longitude": 110.100933,
+      "latitude": 19.359528
     },
     {
       "id": "1948316382249107761",
@@ -14726,10 +14726,10 @@
       "city": "韶关市",
       "adcode": null,
       "citycode": null,
-      "district": "武江区",
+      "district": "翁源县",
       "matchLevel": "兴趣点",
-      "longitude": 113.568085,
-      "latitude": 24.79533
+      "longitude": 114.123054,
+      "latitude": 24.356305
     },
     {
       "id": "1948316382249107797",
@@ -14919,12 +14919,12 @@
       "address": "江苏省淮安市文旅区凤里路1号吾悦广场二楼城市英雄",
       "addressHash": "3d99ead2370cf060",
       "city": "淮安市",
-      "adcode": null,
-      "citycode": null,
-      "district": "淮安区",
-      "matchLevel": "兴趣点",
-      "longitude": 119.122866,
-      "latitude": 33.553136
+      "adcode": "320812",
+      "citycode": "0517",
+      "district": "文旅区",
+      "matchLevel": "住宅区",
+      "longitude": 119.071424,
+      "latitude": 33.587434
     },
     {
       "id": "1948316382249107827",
@@ -15056,10 +15056,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "朝阳区",
+      "district": "大兴区",
       "matchLevel": "兴趣点",
-      "longitude": 116.475325,
-      "latitude": 39.905725
+      "longitude": 116.318782,
+      "latitude": 39.67231
     },
     {
       "id": "1948316382253301774",
@@ -15161,10 +15161,10 @@
       "city": "周口市",
       "adcode": null,
       "citycode": null,
-      "district": "西华县",
+      "district": "川汇区",
       "matchLevel": "兴趣点",
-      "longitude": 114.531031,
-      "latitude": 33.783408
+      "longitude": 114.655878,
+      "latitude": 33.604383
     },
     {
       "id": "1948316382253301791",
@@ -15189,12 +15189,12 @@
       "address": "广东省深圳市大鹏新区葵涌花生唐购物中心2楼玩咖星球",
       "addressHash": "a12f632469200541",
       "city": "深圳市",
-      "adcode": null,
-      "citycode": null,
-      "district": "龙岗区",
-      "matchLevel": "兴趣点",
-      "longitude": 114.420053,
-      "latitude": 22.624715
+      "adcode": "440307",
+      "citycode": "0755",
+      "district": "大鹏新区",
+      "matchLevel": "乡镇",
+      "longitude": 114.421453,
+      "latitude": 22.619706
     },
     {
       "id": "1948316382253301796",
@@ -15519,12 +15519,12 @@
       "address": "重庆市渝北区龙山街道余松西路143号凯德九章二期童年搭档一楼",
       "addressHash": "f6a6997a14fb52cf",
       "city": "重庆市",
-      "adcode": null,
-      "citycode": null,
-      "district": "两江新区",
-      "matchLevel": "兴趣点",
-      "longitude": 106.491846,
-      "latitude": 29.597975
+      "adcode": "500157",
+      "citycode": "023",
+      "district": "渝北区",
+      "matchLevel": "门牌号",
+      "longitude": 106.490217,
+      "latitude": 29.597241
     },
     {
       "id": "1948316382253301854",
@@ -15776,10 +15776,10 @@
       "city": "温州市",
       "adcode": null,
       "citycode": null,
-      "district": "龙湾区",
+      "district": "鹿城区",
       "matchLevel": "兴趣点",
-      "longitude": 120.753677,
-      "latitude": 27.832164
+      "longitude": 120.622919,
+      "latitude": 28.01006
     },
     {
       "id": "1948316382253301887",
@@ -16013,13 +16013,13 @@
       "arcadeName": "欢乐拾光韶关乐昌店",
       "address": "广东省韶关乐昌市乐城街道盐围街9号悦购时代广场欢乐拾光",
       "addressHash": "19d8a29c61a4c291",
-      "city": "韶关市",
+      "city": "韶关乐昌市",
       "adcode": null,
       "citycode": null,
-      "district": "乐昌市",
-      "matchLevel": "兴趣点",
-      "longitude": 113.352291,
-      "latitude": 25.124356
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316382253301927",
@@ -16106,10 +16106,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "静安区",
+      "district": "松江区",
       "matchLevel": "兴趣点",
-      "longitude": 121.44773,
-      "latitude": 31.238346
+      "longitude": 121.247325,
+      "latitude": 31.054925
     },
     {
       "id": "1948316382253301944",
@@ -16421,10 +16421,10 @@
       "city": "六安市",
       "adcode": null,
       "citycode": null,
-      "district": "金安区",
+      "district": "霍邱县",
       "matchLevel": "兴趣点",
-      "longitude": 116.509446,
-      "latitude": 31.762389
+      "longitude": 116.282589,
+      "latitude": 32.330126
     },
     {
       "id": "1948316382253301995",
@@ -16436,10 +16436,10 @@
       "city": "苏州市",
       "adcode": null,
       "citycode": null,
-      "district": "虎丘区",
+      "district": "吴中区",
       "matchLevel": "兴趣点",
-      "longitude": 120.52878,
-      "latitude": 31.370781
+      "longitude": 120.756866,
+      "latitude": 31.322285
     },
     {
       "id": "1948316382253301996",
@@ -16466,10 +16466,10 @@
       "city": "六安市",
       "adcode": null,
       "citycode": null,
-      "district": "金安区",
+      "district": "霍邱县",
       "matchLevel": "兴趣点",
-      "longitude": 116.50848,
-      "latitude": 31.762633
+      "longitude": 116.28208,
+      "latitude": 32.330018
     },
     {
       "id": "1948316382253302000",
@@ -16479,12 +16479,12 @@
       "address": "广东省中山市石岐区大信南路大信二期三栋智趣乐园",
       "addressHash": "9fbd4cabc91e0b3d",
       "city": "中山市",
-      "adcode": null,
-      "citycode": null,
-      "district": "中山市",
+      "adcode": "442000",
+      "citycode": "0760",
+      "district": null,
       "matchLevel": "兴趣点",
-      "longitude": 113.380756,
-      "latitude": 22.531155
+      "longitude": 113.4186,
+      "latitude": 22.503094
     },
     {
       "id": "1948316382253302002",
@@ -16856,10 +16856,10 @@
       "city": "黄山市",
       "adcode": null,
       "citycode": null,
-      "district": "屯溪区",
+      "district": "歙县",
       "matchLevel": "兴趣点",
-      "longitude": 118.321976,
-      "latitude": 29.714161
+      "longitude": 118.402747,
+      "latitude": 29.863325
     },
     {
       "id": "1948316382253302059",
@@ -17006,10 +17006,10 @@
       "city": "重庆市",
       "adcode": null,
       "citycode": null,
-      "district": "南岸区",
-      "matchLevel": "兴趣点",
-      "longitude": 106.569893,
-      "latitude": 29.527612
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316382253302086",
@@ -17261,10 +17261,10 @@
       "city": "盐城市",
       "adcode": null,
       "citycode": null,
-      "district": "盐都区",
+      "district": "建湖县",
       "matchLevel": "兴趣点",
-      "longitude": 120.163825,
-      "latitude": 33.340575
+      "longitude": 119.789982,
+      "latitude": 33.445932
     },
     {
       "id": "1948316382253302124",
@@ -17366,10 +17366,10 @@
       "city": "扬州市",
       "adcode": null,
       "citycode": null,
-      "district": "邗江区",
+      "district": "江都区",
       "matchLevel": "兴趣点",
-      "longitude": 119.458775,
-      "latitude": 32.418825
+      "longitude": 119.57856,
+      "latitude": 32.406247
     },
     {
       "id": "1948316381011787781",
@@ -17618,13 +17618,13 @@
       "arcadeName": "鲁比猩球长沙星沙吾悅广场店",
       "address": "湖南省长沙县星沙经济开发区吾悅广场三楼鲁比猩球",
       "addressHash": "b6e1c16c8756879a",
-      "city": "娄底市",
+      "city": "长沙市",
       "adcode": null,
       "citycode": null,
-      "district": "娄星区",
+      "district": "长沙县",
       "matchLevel": "兴趣点",
-      "longitude": 112.005845,
-      "latitude": 27.707273
+      "longitude": 113.101875,
+      "latitude": 28.252075
     },
     {
       "id": "1948316381011787799",
@@ -17738,13 +17738,13 @@
       "arcadeName": "超级星座西双版纳景洪店",
       "address": "云南省西双版纳州景洪市金版纳尚鼎城",
       "addressHash": "d462c9f0c18998d5",
-      "city": "西双版纳傣族自治州",
+      "city": "西双版纳州景洪市",
       "adcode": null,
       "citycode": null,
-      "district": "景洪市",
-      "matchLevel": "兴趣点",
-      "longitude": 100.797927,
-      "latitude": 21.998991
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381011787811",
@@ -18128,13 +18128,13 @@
       "arcadeName": "小洋人宝贝王定州南城店",
       "address": "河北省定州市南城区中山中路时代广场三楼小洋人宝贝王",
       "addressHash": "079365e460772c7b",
-      "city": "保定市",
-      "adcode": "130682",
-      "citycode": "0312",
-      "district": "定州市",
-      "matchLevel": "公交地铁站点",
-      "longitude": 114.986434,
-      "latitude": 38.516763
+      "city": "定州市",
+      "adcode": null,
+      "citycode": null,
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381011787853",
@@ -18566,10 +18566,10 @@
       "city": "张家口市",
       "adcode": null,
       "citycode": null,
-      "district": "桥西区",
+      "district": "宣化区",
       "matchLevel": "兴趣点",
-      "longitude": 114.889652,
-      "latitude": 40.825584
+      "longitude": 115.056272,
+      "latitude": 40.602832
     },
     {
       "id": "1948316381011787889",
@@ -18866,10 +18866,10 @@
       "city": "成都市",
       "adcode": null,
       "citycode": null,
-      "district": "温江区",
+      "district": "郫都区",
       "matchLevel": "兴趣点",
-      "longitude": 103.859825,
-      "latitude": 30.683325
+      "longitude": 103.895047,
+      "latitude": 30.798135
     },
     {
       "id": "1948316381011787912",
@@ -18941,10 +18941,10 @@
       "city": "昆明市",
       "adcode": null,
       "citycode": null,
-      "district": "官渡区",
+      "district": "呈贡区",
       "matchLevel": "兴趣点",
-      "longitude": 102.79273,
-      "latitude": 24.968247
+      "longitude": 102.811175,
+      "latitude": 24.881725
     },
     {
       "id": "1948316381011787918",
@@ -19046,10 +19046,10 @@
       "city": "上饶市",
       "adcode": null,
       "citycode": null,
-      "district": "弋阳县",
+      "district": "广丰区",
       "matchLevel": "兴趣点",
-      "longitude": 117.454726,
-      "latitude": 28.369696
+      "longitude": 118.184211,
+      "latitude": 28.437597
     },
     {
       "id": "1948316381011787926",
@@ -19136,10 +19136,10 @@
       "city": "常州市",
       "adcode": null,
       "citycode": null,
-      "district": "新北区",
+      "district": "天宁区",
       "matchLevel": "兴趣点",
-      "longitude": 119.940275,
-      "latitude": 31.813225
+      "longitude": 120.009442,
+      "latitude": 31.765961
     },
     {
       "id": "1948316381011787935",
@@ -19283,13 +19283,13 @@
       "arcadeName": "元气之星徐州邳州中钰购物中心店",
       "address": "苏省邳州市中钰购物中心三楼元气之星",
       "addressHash": "ebd3a99bca197235",
-      "city": "徐州市",
+      "city": "苏省邳州市",
       "adcode": null,
       "citycode": null,
-      "district": "邳州市",
-      "matchLevel": "兴趣点",
-      "longitude": 117.978922,
-      "latitude": 34.328375
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381011787947",
@@ -19736,10 +19736,10 @@
       "city": "天津市",
       "adcode": null,
       "citycode": null,
-      "district": "西青区",
+      "district": "武清区",
       "matchLevel": "兴趣点",
-      "longitude": 117.236843,
-      "latitude": 39.018894
+      "longitude": 117.058798,
+      "latitude": 39.405727
     },
     {
       "id": "1948316381011787984",
@@ -19869,12 +19869,12 @@
       "address": "河南省新乡市辉县市百泉路中段路西9号新田360广场B115号商铺",
       "addressHash": "c38a9e45a1235a03",
       "city": "新乡市",
-      "adcode": null,
-      "citycode": null,
-      "district": "卫滨区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.857078,
-      "latitude": 35.276452
+      "adcode": "410782",
+      "citycode": "0373",
+      "district": "辉县",
+      "matchLevel": "道路",
+      "longitude": 113.793368,
+      "latitude": 35.468864
     },
     {
       "id": "1948316381011787994",
@@ -19899,12 +19899,12 @@
       "address": "福建省莆田市荔城区镇海街道荔园东路1688号正荣财富中心商铺A区349室斯坦之城",
       "addressHash": "81aedc79e75bd3ca",
       "city": "莆田市",
-      "adcode": null,
-      "citycode": null,
-      "district": "城厢区",
+      "adcode": "350304",
+      "citycode": "0594",
+      "district": "荔城区",
       "matchLevel": "兴趣点",
-      "longitude": 119.027612,
-      "latitude": 25.417063
+      "longitude": 119.029486,
+      "latitude": 25.416452
     },
     {
       "id": "1948316381011787996",
@@ -19914,12 +19914,12 @@
       "address": "甘肃省兰州市兰州新区京都之星3楼",
       "addressHash": "ef924c4faae49dc3",
       "city": "兰州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "皋兰县",
-      "matchLevel": "兴趣点",
-      "longitude": 103.671896,
-      "latitude": 36.481036
+      "adcode": "620122",
+      "citycode": "0931",
+      "district": "兰州新区",
+      "matchLevel": "公交地铁站点",
+      "longitude": 103.674244,
+      "latitude": 36.480855
     },
     {
       "id": "1948316381011787997",
@@ -20021,10 +20021,10 @@
       "city": "深圳市",
       "adcode": null,
       "citycode": null,
-      "district": "龙岗区",
+      "district": "宝安区",
       "matchLevel": "兴趣点",
-      "longitude": 114.059476,
-      "latitude": 22.632808
+      "longitude": 113.89839,
+      "latitude": 22.672475
     },
     {
       "id": "1948316381011788008",
@@ -20051,10 +20051,10 @@
       "city": "河源市",
       "adcode": null,
       "citycode": null,
-      "district": "源城区",
+      "district": "紫金县",
       "matchLevel": "兴趣点",
-      "longitude": 114.691788,
-      "latitude": 23.730649
+      "longitude": 115.180388,
+      "latitude": 23.629659
     },
     {
       "id": "1948316381011788010",
@@ -20063,13 +20063,13 @@
       "arcadeName": "哩乐娱乐定州南城店",
       "address": "河北省定州市南城区宋街爱里路b-33-b-10",
       "addressHash": "2f2cc91abeaaea67",
-      "city": "保定市",
+      "city": "定州市",
       "adcode": null,
       "citycode": null,
-      "district": "定州市",
-      "matchLevel": "兴趣点",
-      "longitude": 115.005095,
-      "latitude": 38.503147
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381011788011",
@@ -20156,10 +20156,10 @@
       "city": "遵义市",
       "adcode": null,
       "citycode": null,
-      "district": "红花岗区",
+      "district": "习水县",
       "matchLevel": "兴趣点",
-      "longitude": 106.884636,
-      "latitude": 27.650298
+      "longitude": 106.198254,
+      "latitude": 28.323185
     },
     {
       "id": "1948316381011788017",
@@ -20771,10 +20771,10 @@
       "city": "宁波市",
       "adcode": null,
       "citycode": null,
-      "district": "鄞州区",
+      "district": "江北区",
       "matchLevel": "兴趣点",
-      "longitude": 121.545999,
-      "latitude": 29.826218
+      "longitude": 121.552027,
+      "latitude": 29.898328
     },
     {
       "id": "1948316381015982097",
@@ -20801,10 +20801,10 @@
       "city": "廊坊市",
       "adcode": null,
       "citycode": null,
-      "district": "安次区",
+      "district": "文安县",
       "matchLevel": "兴趣点",
-      "longitude": 116.699934,
-      "latitude": 39.490936
+      "longitude": 116.439625,
+      "latitude": 38.864275
     },
     {
       "id": "1948316381015982099",
@@ -20874,12 +20874,12 @@
       "address": "山西省太原市清徐县徐沟镇民乐街供电南侧一号七彩生活购物广场三层阿凡达&爱玩荟",
       "addressHash": "218ea5ab3b377b0d",
       "city": "太原市",
-      "adcode": null,
-      "citycode": null,
-      "district": "迎泽区",
+      "adcode": "140121",
+      "citycode": "0351",
+      "district": "清徐县",
       "matchLevel": "兴趣点",
-      "longitude": 112.568256,
-      "latitude": 37.866551
+      "longitude": 112.505435,
+      "latitude": 37.562637
     },
     {
       "id": "1948316381015982104",
@@ -20936,10 +20936,10 @@
       "city": "宁波市",
       "adcode": null,
       "citycode": null,
-      "district": "镇海区",
+      "district": "宁海县",
       "matchLevel": "兴趣点",
-      "longitude": 121.582025,
-      "latitude": 29.987975
+      "longitude": 121.451788,
+      "latitude": 29.313357
     },
     {
       "id": "1948316381015982109",
@@ -21236,10 +21236,10 @@
       "city": "曲靖市",
       "adcode": null,
       "citycode": null,
-      "district": "麒麟区",
+      "district": "陆良县",
       "matchLevel": "兴趣点",
-      "longitude": 103.812775,
-      "latitude": 25.477975
+      "longitude": 103.661526,
+      "latitude": 25.027632
     },
     {
       "id": "1948316381015982139",
@@ -21326,10 +21326,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "朝阳区",
+      "district": "海淀区",
       "matchLevel": "兴趣点",
-      "longitude": 116.438873,
-      "latitude": 39.922076
+      "longitude": 116.35293,
+      "latitude": 40.012331
     },
     {
       "id": "1948316381015982146",
@@ -21368,13 +21368,13 @@
       "arcadeName": "城市英雄佛山顺德店",
       "address": "广东佛山顺德区大信新都汇3楼城市英雄",
       "addressHash": "57f91c481a99ff01",
-      "city": "中山市",
-      "adcode": "442000",
-      "citycode": "0760",
+      "city": "佛山顺德区大信新都汇3楼城市",
+      "adcode": null,
+      "citycode": null,
       "district": null,
-      "matchLevel": "门址",
-      "longitude": 113.350733,
-      "latitude": 22.667153
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381015982152",
@@ -21386,10 +21386,10 @@
       "city": "哈尔滨市",
       "adcode": null,
       "citycode": null,
-      "district": "呼兰区",
+      "district": "松北区",
       "matchLevel": "兴趣点",
-      "longitude": 126.551132,
-      "latitude": 45.870394
+      "longitude": 126.613335,
+      "latitude": 45.825976
     },
     {
       "id": "1948316381015982154",
@@ -21399,12 +21399,12 @@
       "address": "河南省郑州市郑东新区太格茂购物中心三层酷玩竞界",
       "addressHash": "a5e4777e5169cde9",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "金水区",
+      "adcode": "410105",
+      "citycode": "0371",
+      "district": "郑东新区",
       "matchLevel": "兴趣点",
-      "longitude": 113.80142,
-      "latitude": 34.793343
+      "longitude": 113.801346,
+      "latitude": 34.793335
     },
     {
       "id": "1948316381015982156",
@@ -21536,10 +21536,10 @@
       "city": "济宁市",
       "adcode": null,
       "citycode": null,
-      "district": "任城区",
+      "district": "兖州区",
       "matchLevel": "兴趣点",
-      "longitude": 116.699614,
-      "latitude": 35.415272
+      "longitude": 116.805774,
+      "latitude": 35.552052
     },
     {
       "id": "1948316381015982168",
@@ -21671,10 +21671,10 @@
       "city": "南京市",
       "adcode": null,
       "citycode": null,
-      "district": "建邺区",
+      "district": "六合区",
       "matchLevel": "兴趣点",
-      "longitude": 118.735738,
-      "latitude": 32.032697
+      "longitude": 118.838065,
+      "latitude": 32.335955
     },
     {
       "id": "1948316381015982178",
@@ -21926,10 +21926,10 @@
       "city": "沧州市",
       "adcode": null,
       "citycode": null,
-      "district": "运河区",
+      "district": "新华区",
       "matchLevel": "兴趣点",
-      "longitude": 116.858435,
-      "latitude": 38.3123
+      "longitude": 116.893096,
+      "latitude": 38.297727
     },
     {
       "id": "1948316381015982201",
@@ -22061,10 +22061,10 @@
       "city": "菏泽市",
       "adcode": null,
       "citycode": null,
-      "district": "牡丹区",
+      "district": "曹县",
       "matchLevel": "兴趣点",
-      "longitude": 115.462788,
-      "latitude": 35.234048
+      "longitude": 115.550275,
+      "latitude": 34.836375
     },
     {
       "id": "1948316381015982213",
@@ -22091,10 +22091,10 @@
       "city": "衢州市",
       "adcode": null,
       "citycode": null,
-      "district": "柯城区",
+      "district": "衢江区",
       "matchLevel": "兴趣点",
-      "longitude": 118.857758,
-      "latitude": 28.958651
+      "longitude": 118.94428,
+      "latitude": 28.973264
     },
     {
       "id": "1948316381015982215",
@@ -22241,10 +22241,10 @@
       "city": "扬州市",
       "adcode": null,
       "citycode": null,
-      "district": "广陵区",
+      "district": "宝应县",
       "matchLevel": "兴趣点",
-      "longitude": 119.432974,
-      "latitude": 32.393235
+      "longitude": 119.350023,
+      "latitude": 33.21185
     },
     {
       "id": "1948316381015982226",
@@ -22286,10 +22286,10 @@
       "city": "扬州市",
       "adcode": null,
       "citycode": null,
-      "district": "邗江区",
+      "district": "宝应县",
       "matchLevel": "兴趣点",
-      "longitude": 119.458775,
-      "latitude": 32.418825
+      "longitude": 119.350023,
+      "latitude": 33.21185
     },
     {
       "id": "1948316381015982230",
@@ -22496,10 +22496,10 @@
       "city": "银川市",
       "adcode": null,
       "citycode": null,
-      "district": "金凤区",
+      "district": "西夏区",
       "matchLevel": "兴趣点",
-      "longitude": 106.184711,
-      "latitude": 38.486063
+      "longitude": 106.135935,
+      "latitude": 38.491819
     },
     {
       "id": "1948316381015982248",
@@ -22659,12 +22659,12 @@
       "address": "陕西省西安市曲江新区临水路正荣彩虹谷2楼奇奇潮玩",
       "addressHash": "7bd54b6a6c360394",
       "city": "西安市",
-      "adcode": null,
-      "citycode": null,
-      "district": "碑林区",
+      "adcode": "610113",
+      "citycode": "029",
+      "district": "曲江新区",
       "matchLevel": "兴趣点",
-      "longitude": 108.964283,
-      "latitude": 34.240406
+      "longitude": 109.009787,
+      "latitude": 34.193971
     },
     {
       "id": "1948316381015982263",
@@ -22688,13 +22688,13 @@
       "arcadeName": "榜上英雄定州北城万达店",
       "address": "河北省定州市北城区定州万达广场三楼",
       "addressHash": "38f09e982bd03a10",
-      "city": "保定市",
+      "city": "定州市",
       "adcode": null,
       "citycode": null,
-      "district": "定州市",
-      "matchLevel": "兴趣点",
-      "longitude": 115.010053,
-      "latitude": 38.527802
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381015982265",
@@ -22856,10 +22856,10 @@
       "city": "广州市",
       "adcode": null,
       "citycode": null,
-      "district": "海珠区",
+      "district": "白云区",
       "matchLevel": "兴趣点",
-      "longitude": 113.259867,
-      "latitude": 23.088602
+      "longitude": 113.267416,
+      "latitude": 23.173401
     },
     {
       "id": "1948316381015982276",
@@ -22901,10 +22901,10 @@
       "city": "石家庄市",
       "adcode": null,
       "citycode": null,
-      "district": "长安区",
+      "district": "桥西区",
       "matchLevel": "兴趣点",
-      "longitude": 114.511201,
-      "latitude": 38.046751
+      "longitude": 114.442139,
+      "latitude": 38.025453
     },
     {
       "id": "1948316381015982279",
@@ -23081,10 +23081,10 @@
       "city": "南京市",
       "adcode": null,
       "citycode": null,
-      "district": "秦淮区",
+      "district": "雨花台区",
       "matchLevel": "兴趣点",
-      "longitude": 118.779988,
-      "latitude": 32.021543
+      "longitude": 118.732649,
+      "latitude": 31.960542
     },
     {
       "id": "1948316381015982293",
@@ -23184,12 +23184,12 @@
       "address": "浙江省台州市天台县赤城街道百花路24号",
       "addressHash": "526853d7f8ca6f3f",
       "city": "台州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "椒江区",
-      "matchLevel": "兴趣点",
-      "longitude": 121.386167,
-      "latitude": 28.600685
+      "adcode": "331023",
+      "citycode": "0576",
+      "district": "天台县",
+      "matchLevel": "门牌号",
+      "longitude": 121.041064,
+      "latitude": 29.144656
     },
     {
       "id": "1948316381015982300",
@@ -23231,10 +23231,10 @@
       "city": "赣州市",
       "adcode": null,
       "citycode": null,
-      "district": "南康区",
+      "district": "宁都县",
       "matchLevel": "兴趣点",
-      "longitude": 114.766283,
-      "latitude": 25.655466
+      "longitude": 116.013079,
+      "latitude": 26.47861
     },
     {
       "id": "1948316381485744131",
@@ -23321,10 +23321,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "通州区",
+      "district": "昌平区",
       "matchLevel": "兴趣点",
-      "longitude": 116.642616,
-      "latitude": 39.905866
+      "longitude": 116.190168,
+      "latitude": 40.229903
     },
     {
       "id": "1948316381485744138",
@@ -23351,10 +23351,10 @@
       "city": "桂林市",
       "adcode": null,
       "citycode": null,
-      "district": "叠彩区",
+      "district": "七星区",
       "matchLevel": "兴趣点",
-      "longitude": 110.318475,
-      "latitude": 25.314775
+      "longitude": 110.325931,
+      "latitude": 25.238341
     },
     {
       "id": "1948316381485744140",
@@ -23486,10 +23486,10 @@
       "city": "来宾市",
       "adcode": null,
       "citycode": null,
-      "district": "兴宾区",
+      "district": "武宣县",
       "matchLevel": "兴趣点",
-      "longitude": 109.218325,
-      "latitude": 23.740575
+      "longitude": 109.659124,
+      "latitude": 23.602822
     },
     {
       "id": "1948316381485744151",
@@ -23621,10 +23621,10 @@
       "city": "连云港市",
       "adcode": null,
       "citycode": null,
-      "district": "海州区",
+      "district": "灌云县",
       "matchLevel": "兴趣点",
-      "longitude": 119.228052,
-      "latitude": 34.594506
+      "longitude": 119.277456,
+      "latitude": 34.293469
     },
     {
       "id": "1948316381485744165",
@@ -23996,10 +23996,10 @@
       "city": "宿迁市",
       "adcode": null,
       "citycode": null,
-      "district": "宿豫区",
+      "district": "沭阳县",
       "matchLevel": "兴趣点",
-      "longitude": 118.320364,
-      "latitude": 33.941342
+      "longitude": 118.764225,
+      "latitude": 34.096375
     },
     {
       "id": "1948316381485744198",
@@ -24024,12 +24024,12 @@
       "address": "安徽省合肥市政务区潜山路与祁门路交口政务in77三楼时代领风",
       "addressHash": "25789173f88b2421",
       "city": "合肥市",
-      "adcode": null,
-      "citycode": null,
-      "district": "蜀山区",
-      "matchLevel": "兴趣点",
-      "longitude": 117.231175,
-      "latitude": 31.807525
+      "adcode": "340104",
+      "citycode": "0551",
+      "district": "政务区",
+      "matchLevel": "道路交叉路口",
+      "longitude": 117.232193,
+      "latitude": 31.808667
     },
     {
       "id": "1948316381485744200",
@@ -24191,10 +24191,10 @@
       "city": "佛山市",
       "adcode": null,
       "citycode": null,
-      "district": "禅城区",
+      "district": "南海区",
       "matchLevel": "兴趣点",
-      "longitude": 113.111101,
-      "latitude": 23.056531
+      "longitude": 113.210696,
+      "latitude": 23.140403
     },
     {
       "id": "1948316381485744213",
@@ -24356,10 +24356,10 @@
       "city": "上饶市",
       "adcode": null,
       "citycode": null,
-      "district": "信州区",
+      "district": "鄱阳县",
       "matchLevel": "兴趣点",
-      "longitude": 117.940481,
-      "latitude": 28.462078
+      "longitude": 116.677621,
+      "latitude": 28.992933
     },
     {
       "id": "1948316381485744224",
@@ -24611,10 +24611,10 @@
       "city": "信阳市",
       "adcode": null,
       "citycode": null,
-      "district": "浉河区",
+      "district": "光山县",
       "matchLevel": "兴趣点",
-      "longitude": 114.067829,
-      "latitude": 32.122486
+      "longitude": 114.915091,
+      "latitude": 32.002164
     },
     {
       "id": "1948316381485744250",
@@ -24638,13 +24638,13 @@
       "arcadeName": "大玩家哈尔滨南岗红博中央公园店",
       "address": "黑龙江哈尔滨南岗区红旗大街33号红博中央公园B1大玩家",
       "addressHash": "52f24755ba59e68d",
-      "city": "大庆市",
+      "city": "哈尔滨市",
       "adcode": null,
       "citycode": null,
-      "district": "龙凤区",
+      "district": "南岗区",
       "matchLevel": "兴趣点",
-      "longitude": 125.118161,
-      "latitude": 46.584821
+      "longitude": 126.696241,
+      "latitude": 45.758402
     },
     {
       "id": "1948316381485744256",
@@ -24699,12 +24699,12 @@
       "address": "甘肃省天水市市麦积区桥南五道街广场2楼一起玩潮趣嘉年华",
       "addressHash": "eb41e76452835d7e",
       "city": "天水市",
-      "adcode": null,
-      "citycode": null,
-      "district": "麦积区",
+      "adcode": "620503",
+      "citycode": "0938",
+      "district": "市麦积区",
       "matchLevel": "兴趣点",
-      "longitude": 105.89288,
-      "latitude": 34.55853
+      "longitude": 105.889375,
+      "latitude": 34.551725
     },
     {
       "id": "1948316381485744261",
@@ -25496,10 +25496,10 @@
       "city": "广州市",
       "adcode": null,
       "citycode": null,
-      "district": "越秀区",
+      "district": "花都区",
       "matchLevel": "兴趣点",
-      "longitude": 113.26734,
-      "latitude": 23.12227
+      "longitude": 113.147531,
+      "latitude": 23.355873
     },
     {
       "id": "1948316381485744326",
@@ -25616,10 +25616,10 @@
       "city": "烟台市",
       "adcode": null,
       "citycode": null,
-      "district": "芝罘区",
+      "district": "福山区",
       "matchLevel": "兴趣点",
-      "longitude": 121.392887,
-      "latitude": 37.536021
+      "longitude": 121.25405,
+      "latitude": 37.54637
     },
     {
       "id": "1948316381485744334",
@@ -25796,10 +25796,10 @@
       "city": "菏泽市",
       "adcode": null,
       "citycode": null,
-      "district": "牡丹区",
+      "district": "曹县",
       "matchLevel": "兴趣点",
-      "longitude": 115.501134,
-      "latitude": 35.27484
+      "longitude": 115.550341,
+      "latitude": 34.836623
     },
     {
       "id": "1948316381485744347",
@@ -25946,10 +25946,10 @@
       "city": "东莞市",
       "adcode": null,
       "citycode": null,
-      "district": "东莞市",
+      "district": null,
       "matchLevel": "兴趣点",
-      "longitude": 113.781289,
-      "latitude": 23.034572
+      "longitude": 116.471999,
+      "latitude": 39.910313
     },
     {
       "id": "1948316381485744359",
@@ -25991,10 +25991,10 @@
       "city": "临沂市",
       "adcode": null,
       "citycode": null,
-      "district": "兰山区",
+      "district": "兰陵县",
       "matchLevel": "兴趣点",
-      "longitude": 118.340613,
-      "latitude": 35.068774
+      "longitude": 118.052776,
+      "latitude": 34.856547
     },
     {
       "id": "1948316381485744362",
@@ -26169,12 +26169,12 @@
       "address": "河北省石家庄新华区赵陵铺路街道兴街21号金象城2号楼3层18号",
       "addressHash": "44e8dd08728bb981",
       "city": "石家庄市",
-      "adcode": null,
-      "citycode": null,
-      "district": "行唐县",
-      "matchLevel": "兴趣点",
-      "longitude": 114.561565,
-      "latitude": 38.42611
+      "adcode": "130105",
+      "citycode": "0311",
+      "district": "新华区",
+      "matchLevel": "乡镇",
+      "longitude": 114.475832,
+      "latitude": 38.092247
     },
     {
       "id": "1948316381485744379",
@@ -26201,10 +26201,10 @@
       "city": "南昌市",
       "adcode": null,
       "citycode": null,
-      "district": "西湖区",
+      "district": "东湖区",
       "matchLevel": "兴趣点",
-      "longitude": 115.903182,
-      "latitude": 28.67144
+      "longitude": 115.886375,
+      "latitude": 28.685875
     },
     {
       "id": "1948316381485744381",
@@ -26351,10 +26351,10 @@
       "city": "青岛市",
       "adcode": null,
       "citycode": null,
-      "district": "市北区",
+      "district": "城阳区",
       "matchLevel": "兴趣点",
-      "longitude": 120.381271,
-      "latitude": 36.092256
+      "longitude": 120.427825,
+      "latitude": 36.235975
     },
     {
       "id": "1948316381485744397",
@@ -26726,10 +26726,10 @@
       "city": "包头市",
       "adcode": null,
       "citycode": null,
-      "district": "昆都仑区",
+      "district": "青山区",
       "matchLevel": "兴趣点",
-      "longitude": 109.816658,
-      "latitude": 40.659607
+      "longitude": 109.879366,
+      "latitude": 40.668124
     },
     {
       "id": "1948316381485744433",
@@ -26906,10 +26906,10 @@
       "city": "银川市",
       "adcode": null,
       "citycode": null,
-      "district": "贺兰县",
+      "district": "兴庆区",
       "matchLevel": "兴趣点",
-      "longitude": 106.349775,
-      "latitude": 38.554725
+      "longitude": 106.281075,
+      "latitude": 38.462225
     },
     {
       "id": "1948316381485744446",
@@ -26981,10 +26981,10 @@
       "city": "上饶市",
       "adcode": null,
       "citycode": null,
-      "district": "信州区",
+      "district": "鄱阳县",
       "matchLevel": "兴趣点",
-      "longitude": 117.984203,
-      "latitude": 28.447781
+      "longitude": 116.700938,
+      "latitude": 29.008155
     },
     {
       "id": "1948316381485744452",
@@ -27296,10 +27296,10 @@
       "city": "宿迁市",
       "adcode": null,
       "citycode": null,
-      "district": "宿城区",
+      "district": "沭阳县",
       "matchLevel": "兴趣点",
-      "longitude": 118.248592,
-      "latitude": 33.950208
+      "longitude": 118.800025,
+      "latitude": 34.103125
     },
     {
       "id": "1948316381485744475",
@@ -27326,10 +27326,10 @@
       "city": "徐州市",
       "adcode": null,
       "citycode": null,
-      "district": "云龙区",
+      "district": "泉山区",
       "matchLevel": "兴趣点",
-      "longitude": 117.26597,
-      "latitude": 34.254691
+      "longitude": 117.158673,
+      "latitude": 34.262935
     },
     {
       "id": "1948316381485744477",
@@ -27879,12 +27879,12 @@
       "address": "广东省深圳市南山区招商街道五湾社区太子湾路56号太子湾新世界亲子购物坊南馆3楼星际传奇",
       "addressHash": "9732dc48b06f59d6",
       "city": "深圳市",
-      "adcode": null,
-      "citycode": null,
-      "district": "福田区",
+      "adcode": "440305",
+      "citycode": "0755",
+      "district": "南山区",
       "matchLevel": "兴趣点",
-      "longitude": 114.026424,
-      "latitude": 22.528207
+      "longitude": 113.915425,
+      "latitude": 22.471175
     },
     {
       "id": "1948316381485744519",
@@ -27971,10 +27971,10 @@
       "city": "阜新市",
       "adcode": null,
       "citycode": null,
-      "district": "细河区",
+      "district": "阜新蒙古族自治县",
       "matchLevel": "兴趣点",
-      "longitude": 121.630488,
-      "latitude": 41.997984
+      "longitude": 121.743685,
+      "latitude": 42.05744
     },
     {
       "id": "1948316381485744527",
@@ -28061,10 +28061,10 @@
       "city": "包头市",
       "adcode": null,
       "citycode": null,
-      "district": "昆都仑区",
+      "district": "青山区",
       "matchLevel": "兴趣点",
-      "longitude": 109.816658,
-      "latitude": 40.659607
+      "longitude": 109.879366,
+      "latitude": 40.668124
     },
     {
       "id": "1948316381485744533",
@@ -28106,10 +28106,10 @@
       "city": "毕节市",
       "adcode": null,
       "citycode": null,
-      "district": "七星关区",
+      "district": "织金县",
       "matchLevel": "兴趣点",
-      "longitude": 105.291506,
-      "latitude": 27.280456
+      "longitude": 105.769787,
+      "latitude": 26.661735
     },
     {
       "id": "1948316381485744536",
@@ -28166,10 +28166,10 @@
       "city": "台州市",
       "adcode": null,
       "citycode": null,
-      "district": "椒江区",
+      "district": "仙居县",
       "matchLevel": "兴趣点",
-      "longitude": 121.416725,
-      "latitude": 28.637025
+      "longitude": 120.612815,
+      "latitude": 28.727653
     },
     {
       "id": "1948316381485744541",
@@ -28436,10 +28436,10 @@
       "city": "武汉市",
       "adcode": null,
       "citycode": null,
-      "district": "江汉区",
+      "district": "洪山区",
       "matchLevel": "兴趣点",
-      "longitude": 114.271451,
-      "latitude": 30.580088
+      "longitude": 114.395909,
+      "latitude": 30.505952
     },
     {
       "id": "1948316381485744571",
@@ -28478,13 +28478,13 @@
       "arcadeName": "心相映韩城三立格之荟店",
       "address": "陕西省韩城市新城区黄河大街和和太史大街交界处三立格之荟商城三楼心相映亲子娱乐中心",
       "addressHash": "9a471589a2cb661b",
-      "city": "渭南市",
+      "city": "韩城市",
       "adcode": null,
       "citycode": null,
-      "district": "韩城市",
-      "matchLevel": "兴趣点",
-      "longitude": 110.447625,
-      "latitude": 35.475625
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381485744574",
@@ -28793,13 +28793,13 @@
       "arcadeName": "星球派对黔南州都匀万达店",
       "address": "贵州省黔南州都匀市斗篷山路万达广场1楼星球派对",
       "addressHash": "a41f0444af046873",
-      "city": "黔南布依族苗族自治州",
+      "city": "黔南州都匀市",
       "adcode": null,
       "citycode": null,
-      "district": "都匀市",
-      "matchLevel": "兴趣点",
-      "longitude": 107.51606,
-      "latitude": 26.293992
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316381485744600",
@@ -29246,10 +29246,10 @@
       "city": "天津市",
       "adcode": null,
       "citycode": null,
-      "district": "红桥区",
+      "district": "和平区",
       "matchLevel": "兴趣点",
-      "longitude": 117.171975,
-      "latitude": 39.147475
+      "longitude": 117.203722,
+      "latitude": 39.127672
     },
     {
       "id": "1948316397830946826",
@@ -29319,12 +29319,12 @@
       "address": "河南省郑州市郑东新区农业东路15号熙地港(郑州)购物中心3层027号1号机长店铺",
       "addressHash": "1b43ed3f38c685a9",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "金水区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.717075,
-      "latitude": 34.785213
+      "adcode": "410105",
+      "citycode": "0371",
+      "district": "郑东新区",
+      "matchLevel": "住宅区",
+      "longitude": 113.720684,
+      "latitude": 34.785764
     },
     {
       "id": "1948316397830946832",
@@ -30563,13 +30563,13 @@
       "arcadeName": "反斗乐园深圳福田领展中心城店",
       "address": "福田区福田街道福华一路3号领展购物广场M层64B",
       "addressHash": "ecdb9a313bd7015a",
-      "city": "珠海市",
+      "city": "深圳市",
       "adcode": null,
       "citycode": null,
-      "district": "香洲区",
+      "district": "福田区",
       "matchLevel": "兴趣点",
-      "longitude": 113.541496,
-      "latitude": 22.234385
+      "longitude": 114.060244,
+      "latitude": 22.535845
     },
     {
       "id": "1948316397835141217",
@@ -31133,13 +31133,13 @@
       "arcadeName": "U享魔方兴义星悦茂店",
       "address": "贵州省黔西南布依族自治州兴义市云南路星悦茂地下商业街a区U享魔方",
       "addressHash": "9d015997ac8df3d8",
-      "city": "黔西南布依族苗族自治州",
+      "city": "黔西南布依族自治州",
       "adcode": null,
       "citycode": null,
-      "district": "兴义市",
-      "matchLevel": "兴趣点",
-      "longitude": 104.897225,
-      "latitude": 25.086525
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316397835141259",
@@ -31241,10 +31241,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "虹口区",
+      "district": "闵行区",
       "matchLevel": "兴趣点",
-      "longitude": 121.477958,
-      "latitude": 31.270909
+      "longitude": 121.378283,
+      "latitude": 31.107788
     },
     {
       "id": "1948316397835141266",
@@ -31538,13 +31538,13 @@
       "arcadeName": "元气派对红河州开远店",
       "address": "云南省红河州哈尼彝族自治州开远市南正街元气派对",
       "addressHash": "8d3ccedf6d41923d",
-      "city": "红河哈尼族彝族自治州",
+      "city": "红河州哈尼彝族自治州",
       "adcode": null,
       "citycode": null,
-      "district": "开远市",
-      "matchLevel": "兴趣点",
-      "longitude": 103.247062,
-      "latitude": 23.703359
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1948316397835141288",
@@ -31826,10 +31826,10 @@
       "city": "九江市",
       "adcode": null,
       "citycode": null,
-      "district": "浔阳区",
+      "district": "修水县",
       "matchLevel": "兴趣点",
-      "longitude": 115.97916,
-      "latitude": 29.719565
+      "longitude": 114.546178,
+      "latitude": 29.023138
     },
     {
       "id": "1948316397835141311",
@@ -31856,10 +31856,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "西城区",
+      "district": null,
       "matchLevel": "兴趣点",
-      "longitude": 116.374565,
-      "latitude": 39.911369
+      "longitude": 116.353763,
+      "latitude": 40.008614
     },
     {
       "id": "1948316397835141314",
@@ -31961,10 +31961,10 @@
       "city": "佛山市",
       "adcode": null,
       "citycode": null,
-      "district": "南海区",
+      "district": "顺德区",
       "matchLevel": "兴趣点",
-      "longitude": 113.15458,
-      "latitude": 23.035438
+      "longitude": 113.240975,
+      "latitude": 22.952325
     },
     {
       "id": "1948316397835141321",
@@ -32351,10 +32351,10 @@
       "city": "深圳市",
       "adcode": null,
       "citycode": null,
-      "district": "南山区",
+      "district": "福田区",
       "matchLevel": "兴趣点",
-      "longitude": 113.963922,
-      "latitude": 22.582752
+      "longitude": 114.059988,
+      "latitude": 22.533786
     },
     {
       "id": "1948316397835141352",
@@ -32364,12 +32364,12 @@
       "address": "河北省石家庄市裕华区裕华万达三楼咔奇咔奇",
       "addressHash": "d07adf291fe0c36f",
       "city": "石家庄市",
-      "adcode": null,
-      "citycode": null,
-      "district": "桥西区",
+      "adcode": "130108",
+      "citycode": "0311",
+      "district": "裕华区",
       "matchLevel": "兴趣点",
-      "longitude": 114.477987,
-      "latitude": 38.041408
+      "longitude": 114.540675,
+      "latitude": 38.035375
     },
     {
       "id": "1948316397835141353",
@@ -32471,10 +32471,10 @@
       "city": "深圳市",
       "adcode": null,
       "citycode": null,
-      "district": "光明区",
+      "district": "龙华区",
       "matchLevel": "兴趣点",
-      "longitude": 113.932475,
-      "latitude": 22.748725
+      "longitude": 114.046779,
+      "latitude": 22.603993
     },
     {
       "id": "1948316397835141363",
@@ -32501,10 +32501,10 @@
       "city": "吉林市",
       "adcode": null,
       "citycode": null,
-      "district": "昌邑区",
+      "district": "龙潭区",
       "matchLevel": "兴趣点",
-      "longitude": 126.585627,
-      "latitude": 43.871968
+      "longitude": 126.563425,
+      "latitude": 43.910375
     },
     {
       "id": "1948316397835141365",
@@ -32936,10 +32936,10 @@
       "city": "秦皇岛市",
       "adcode": null,
       "citycode": null,
-      "district": "海港区",
+      "district": "青龙满族自治县",
       "matchLevel": "兴趣点",
-      "longitude": 119.606326,
-      "latitude": 39.935117
+      "longitude": 118.950038,
+      "latitude": 40.403926
     },
     {
       "id": "1954810977027899394",
@@ -33206,7 +33206,7 @@
       "city": "海南省",
       "adcode": "469026",
       "citycode": null,
-      "district": "昌江黎族自治县",
+      "district": "治县",
       "matchLevel": "兴趣点",
       "longitude": 109.051176,
       "latitude": 19.261963
@@ -33609,12 +33609,12 @@
       "address": "山东省烟台市芝罘区大悦城3楼探奇爱玩荟",
       "addressHash": "10a2a100732fe8e7",
       "city": "烟台市",
-      "adcode": null,
-      "citycode": null,
-      "district": "龙口市",
-      "matchLevel": "兴趣点",
-      "longitude": 120.493612,
-      "latitude": 37.641402
+      "adcode": "370602",
+      "citycode": "0535",
+      "district": "芝罘区",
+      "matchLevel": "门址",
+      "longitude": 121.387549,
+      "latitude": 37.545573
     },
     {
       "id": "1963489406032035841",
@@ -33656,10 +33656,10 @@
       "city": "荆门市",
       "adcode": null,
       "citycode": null,
-      "district": "掇刀区",
+      "district": "东宝区",
       "matchLevel": "兴趣点",
-      "longitude": 112.183857,
-      "latitude": 30.986352
+      "longitude": 112.208345,
+      "latitude": 31.035979
     },
     {
       "id": "1963870754588606465",
@@ -33671,10 +33671,10 @@
       "city": "营口市",
       "adcode": null,
       "citycode": null,
-      "district": "西市区",
+      "district": "鲅鱼圈区",
       "matchLevel": "兴趣点",
-      "longitude": 122.2217,
-      "latitude": 40.617945
+      "longitude": 122.132425,
+      "latitude": 40.274025
     },
     {
       "id": "1964218608192602113",
@@ -33731,10 +33731,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "朝阳区",
+      "district": "丰台区",
       "matchLevel": "兴趣点",
-      "longitude": 116.598625,
-      "latitude": 39.925025
+      "longitude": 116.297397,
+      "latitude": 39.882316
     },
     {
       "id": "1965245366358523905",
@@ -33954,12 +33954,12 @@
       "address": "安徽省阜阳市颖泉区太和路396号",
       "addressHash": "8ec19e150297ad4c",
       "city": "阜阳市",
-      "adcode": null,
-      "citycode": null,
-      "district": "颍泉区",
-      "matchLevel": "兴趣点",
-      "longitude": 115.816641,
-      "latitude": 32.934085
+      "adcode": "341204",
+      "citycode": "1558",
+      "district": "颖泉区",
+      "matchLevel": "门牌号",
+      "longitude": 115.813544,
+      "latitude": 32.920927
     },
     {
       "id": "1969278609579851777",
@@ -34301,10 +34301,10 @@
       "city": "大连市",
       "adcode": null,
       "citycode": null,
-      "district": "金州区",
+      "district": "沙河口区",
       "matchLevel": "兴趣点",
-      "longitude": 121.716525,
-      "latitude": 39.105325
+      "longitude": 121.58681,
+      "latitude": 38.912484
     },
     {
       "id": "1971091566617968641",
@@ -34328,13 +34328,13 @@
       "arcadeName": "嘻游王国文山七都广场店",
       "address": "云南省文山市砚山县江那镇七都广场嘻游王国",
       "addressHash": "2f8566f23607563d",
-      "city": "文山壮族苗族自治州",
+      "city": "文山市",
       "adcode": null,
       "citycode": null,
-      "district": "砚山县",
-      "matchLevel": "兴趣点",
-      "longitude": 104.34385,
-      "latitude": 23.612024
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1971135855330869249",
@@ -34346,10 +34346,10 @@
       "city": "济南市",
       "adcode": null,
       "citycode": null,
-      "district": "历城区",
-      "matchLevel": "兴趣点",
-      "longitude": 117.158758,
-      "latitude": 36.651205
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1971135958212952066",
@@ -35141,10 +35141,10 @@
       "city": "常州市",
       "adcode": null,
       "citycode": null,
-      "district": "新北区",
+      "district": "武进区",
       "matchLevel": "兴趣点",
-      "longitude": 119.847625,
-      "latitude": 32.001375
+      "longitude": 119.951772,
+      "latitude": 31.705452
     },
     {
       "id": "1972901332520550402",
@@ -35484,12 +35484,12 @@
       "address": "江苏省南京市江北新区金像城购物中心2楼街区J-2F-03-05-06",
       "addressHash": "bb3d61dce4bbbea0",
       "city": "南京市",
-      "adcode": null,
-      "citycode": null,
-      "district": "浦口区",
-      "matchLevel": "兴趣点",
-      "longitude": 118.736925,
-      "latitude": 32.127625
+      "adcode": "320111",
+      "citycode": "025",
+      "district": "江北新区",
+      "matchLevel": "乡镇",
+      "longitude": 118.665823,
+      "latitude": 32.073678
     },
     {
       "id": "1976222511985606658",
@@ -35679,12 +35679,12 @@
       "address": "连云港灌南县新安镇恒基广场三楼卡希尔",
       "addressHash": "40f7c711fe0c257a",
       "city": "连云港市",
-      "adcode": null,
-      "citycode": null,
-      "district": "灌南县",
+      "adcode": "320724",
+      "citycode": "0518",
+      "district": "南县",
       "matchLevel": "兴趣点",
-      "longitude": 119.354875,
-      "latitude": 34.104625
+      "longitude": 119.354534,
+      "latitude": 34.105266
     },
     {
       "id": "1980178865276338177",
@@ -35754,12 +35754,12 @@
       "address": "广东省梅州市梅县区扶大镇天虹购物中心3楼",
       "addressHash": "3e349435c036f801",
       "city": "梅州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "梅县区",
+      "adcode": "441403",
+      "citycode": "0753",
+      "district": "梅县",
       "matchLevel": "兴趣点",
-      "longitude": 116.070975,
-      "latitude": 24.261625
+      "longitude": 116.071127,
+      "latitude": 24.262379
     },
     {
       "id": "1981942062257815554",
@@ -35936,10 +35936,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "黄浦区",
+      "district": "嘉定区",
       "matchLevel": "兴趣点",
-      "longitude": 121.476607,
-      "latitude": 31.232454
+      "longitude": 121.284851,
+      "latitude": 31.330902
     },
     {
       "id": "1985994601831874561",
@@ -36203,13 +36203,13 @@
       "arcadeName": "宝贝王广州天河欢乐颂店",
       "address": "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
       "addressHash": "bf19df2b6cdfd1fb",
-      "city": "中山市",
+      "city": "广州市",
       "adcode": null,
       "citycode": null,
-      "district": "中山市",
+      "district": "天河区",
       "matchLevel": "兴趣点",
-      "longitude": 113.422482,
-      "latitude": 22.518655
+      "longitude": 113.420525,
+      "latitude": 23.115825
     },
     {
       "id": "1990354832774430721",
@@ -36474,9 +36474,9 @@
       "address": "湖南省长沙市湘江新区永旺梦乐城3楼332城市英雄电玩馆",
       "addressHash": "a84ccf1661e33ea4",
       "city": "长沙市",
-      "adcode": null,
-      "citycode": null,
-      "district": "望城区",
+      "adcode": "430112",
+      "citycode": "0731",
+      "district": "湘江新区",
       "matchLevel": "兴趣点",
       "longitude": 112.880127,
       "latitude": 28.270964
@@ -36563,13 +36563,13 @@
       "arcadeName": "城市家年华江门鹤山广场店",
       "address": "广东省江门鹤山市鹤山广场",
       "addressHash": "fb18cdf7afd23a6f",
-      "city": "江门市",
+      "city": "江门鹤山市",
       "adcode": null,
       "citycode": null,
-      "district": "鹤山市",
-      "matchLevel": "兴趣点",
-      "longitude": 112.976792,
-      "latitude": 22.775339
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1993952318391844865",
@@ -36594,12 +36594,12 @@
       "address": "河南省郑州市郑东新区商务内环众意西路丹尼斯7天地BF层",
       "addressHash": "ba217fd3ed60c169",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "金水区",
+      "adcode": "410105",
+      "citycode": "0371",
+      "district": "郑东新区",
       "matchLevel": "兴趣点",
-      "longitude": 113.723399,
-      "latitude": 34.7784
+      "longitude": 113.72293,
+      "latitude": 34.778035
     },
     {
       "id": "1994235431764361218",
@@ -36624,12 +36624,12 @@
       "address": "深圳市保安区沙井街道西环路2015号天虹商场4楼蓝鲸纵队超乐场",
       "addressHash": "989cefb5bca7b00d",
       "city": "深圳市",
-      "adcode": null,
-      "citycode": null,
-      "district": "宝安区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.800395,
-      "latitude": 22.730767
+      "adcode": "440306",
+      "citycode": "0755",
+      "district": "保安区",
+      "matchLevel": "乡镇",
+      "longitude": 113.811647,
+      "latitude": 22.733314
     },
     {
       "id": "1994353014559735810",
@@ -36656,10 +36656,10 @@
       "city": "哈尔滨市",
       "adcode": null,
       "citycode": null,
-      "district": "松北区",
+      "district": "道里区",
       "matchLevel": "兴趣点",
-      "longitude": 126.53505,
-      "latitude": 45.802981
+      "longitude": 126.61015,
+      "latitude": 45.743704
     },
     {
       "id": "1994353498951516161",
@@ -36746,10 +36746,10 @@
       "city": "德州市",
       "adcode": null,
       "citycode": null,
-      "district": "德城区",
+      "district": "齐河县",
       "matchLevel": "兴趣点",
-      "longitude": 116.282469,
-      "latitude": 37.445197
+      "longitude": 116.738929,
+      "latitude": 36.788149
     },
     {
       "id": "1995714477828341761",
@@ -36788,13 +36788,13 @@
       "arcadeName": "光环乐源家庭娱乐中心芒市财富中心广场店",
       "address": "中国云南省德宏傣族景颇族自治州芒市芒市财富中心一楼 光环乐源家庭娱乐中心",
       "addressHash": "f5469b033fd4bb6a",
-      "city": "德宏傣族景颇族自治州",
-      "adcode": "533103",
-      "citycode": "0692",
-      "district": "芒市",
-      "matchLevel": "兴趣点",
-      "longitude": 98.582513,
-      "latitude": 24.431822
+      "city": "中国云南省德宏傣族景颇族自治州",
+      "adcode": null,
+      "citycode": null,
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "1995778397326802945",
@@ -37089,10 +37089,10 @@
       "address": "成都市天府新区麓山大道麓山国际圣安德鲁9栋",
       "addressHash": "36fc8d9c341e9f7b",
       "city": "成都市",
-      "adcode": null,
-      "citycode": null,
-      "district": "双流区",
-      "matchLevel": "兴趣点",
+      "adcode": "510116",
+      "citycode": "028",
+      "district": "天府新区",
+      "matchLevel": "住宅区",
       "longitude": 104.098742,
       "latitude": 30.470923
     },
@@ -37104,12 +37104,12 @@
       "address": "广东省中山市石岐区大信南路大信二期三栋智趣乐园",
       "addressHash": "9fbd4cabc91e0b3d",
       "city": "中山市",
-      "adcode": null,
-      "citycode": null,
-      "district": "中山市",
+      "adcode": "442000",
+      "citycode": "0760",
+      "district": null,
       "matchLevel": "兴趣点",
-      "longitude": 113.380756,
-      "latitude": 22.531155
+      "longitude": 113.4186,
+      "latitude": 22.503094
     },
     {
       "id": "1998301867877072898",
@@ -37164,12 +37164,12 @@
       "address": "铁岭市新城区铁岭市总工会职工之家综合楼B区主003号",
       "addressHash": "607dd54b7c5646ba",
       "city": "铁岭市",
-      "adcode": null,
-      "citycode": null,
-      "district": "铁岭县",
-      "matchLevel": "兴趣点",
-      "longitude": 123.728925,
-      "latitude": 42.231275
+      "adcode": "211221",
+      "citycode": "0410",
+      "district": "新城区",
+      "matchLevel": "公交地铁站点",
+      "longitude": 123.721224,
+      "latitude": 42.240964
     },
     {
       "id": "1998990305819361282",
@@ -37526,10 +37526,10 @@
       "city": "西宁市",
       "adcode": null,
       "citycode": null,
-      "district": "城东区",
+      "district": "湟中区",
       "matchLevel": "兴趣点",
-      "longitude": 101.792962,
-      "latitude": 36.618559
+      "longitude": 101.530693,
+      "latitude": 36.654966
     },
     {
       "id": "2001559408927645698",
@@ -37706,10 +37706,10 @@
       "city": "十堰市",
       "adcode": null,
       "citycode": null,
-      "district": "张湾区",
+      "district": "茅箭区",
       "matchLevel": "兴趣点",
-      "longitude": 110.781446,
-      "latitude": 32.65424
+      "longitude": 110.810326,
+      "latitude": 32.591255
     },
     {
       "id": "2002930953839738881",
@@ -37719,12 +37719,12 @@
       "address": "郑州市郑东新区商务中央公园2号2号楼1层附4号",
       "addressHash": "1957f76f90e10442",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "中原区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.605925,
-      "latitude": 34.763325
+      "adcode": "410105",
+      "citycode": "0371",
+      "district": "郑东新区",
+      "matchLevel": "住宅区",
+      "longitude": 113.744408,
+      "latitude": 34.768089
     },
     {
       "id": "2002931206986956802",
@@ -37809,9 +37809,9 @@
       "address": "遂宁市河东新区万达广场3F壹号玩家",
       "addressHash": "347ef56822562f01",
       "city": "遂宁市",
-      "adcode": null,
-      "citycode": null,
-      "district": "船山区",
+      "adcode": "510903",
+      "citycode": "0825",
+      "district": "河东新区",
       "matchLevel": "兴趣点",
       "longitude": 105.595681,
       "latitude": 30.530329
@@ -37916,10 +37916,10 @@
       "city": "黄冈市",
       "adcode": null,
       "citycode": null,
-      "district": "黄州区",
+      "district": "红安县",
       "matchLevel": "兴趣点",
-      "longitude": 114.903196,
-      "latitude": 30.459779
+      "longitude": 114.613032,
+      "latitude": 31.286983
     },
     {
       "id": "2003724087801167873",
@@ -37929,12 +37929,12 @@
       "address": "河南省郑州市金融岛四区3楼3017",
       "addressHash": "cea6f5b25e710421",
       "city": "郑州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "金水区",
-      "matchLevel": "兴趣点",
-      "longitude": 113.738314,
-      "latitude": 34.810631
+      "adcode": "410105",
+      "citycode": "0371",
+      "district": "金融岛四区",
+      "matchLevel": "住宅区",
+      "longitude": 113.729616,
+      "latitude": 34.809927
     },
     {
       "id": "2003727651365732354",
@@ -38333,13 +38333,13 @@
       "arcadeName": "小麦思潮玩城喀什东城万达店",
       "address": "新疆喀什喀什市东城万达小麦思潮玩城",
       "addressHash": "1618c36566a57c7d",
-      "city": "喀什地区",
+      "city": "喀什喀什市",
       "adcode": null,
       "citycode": null,
-      "district": "喀什市",
-      "matchLevel": "兴趣点",
-      "longitude": 76.029775,
-      "latitude": 39.447025
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2005846994118582273",
@@ -38663,13 +38663,13 @@
       "arcadeName": "星环游昌吉长宁华洋广场店",
       "address": "新疆维吾尔自治区昌吉州昌吉市长宁南路111号华洋广场5楼",
       "addressHash": "a8c16c0719a04a0b",
-      "city": "昌吉回族自治州",
+      "city": "昌吉州昌吉市",
       "adcode": null,
       "citycode": null,
-      "district": "昌吉市",
-      "matchLevel": "兴趣点",
-      "longitude": 87.281005,
-      "latitude": 43.994831
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2008726087244726273",
@@ -38876,10 +38876,10 @@
       "city": "重庆市",
       "adcode": null,
       "citycode": null,
-      "district": "渝中区",
+      "district": "潼南区",
       "matchLevel": "兴趣点",
-      "longitude": 106.514319,
-      "latitude": 29.534464
+      "longitude": 105.840625,
+      "latitude": 30.195325
     },
     {
       "id": "2012005270200795137",
@@ -38921,10 +38921,10 @@
       "city": "宿州市",
       "adcode": null,
       "citycode": null,
-      "district": "埇桥区",
+      "district": "萧县",
       "matchLevel": "兴趣点",
-      "longitude": 116.989224,
-      "latitude": 33.618671
+      "longitude": 116.972425,
+      "latitude": 34.195275
     },
     {
       "id": "2012356907691950081",
@@ -39086,10 +39086,10 @@
       "city": "宜春市",
       "adcode": null,
       "citycode": null,
-      "district": "袁州区",
+      "district": "铜鼓县",
       "matchLevel": "兴趣点",
-      "longitude": 114.439644,
-      "latitude": 27.790445
+      "longitude": 114.370479,
+      "latitude": 28.51988
     },
     {
       "id": "2013919948510347265",
@@ -39326,10 +39326,10 @@
       "city": "石家庄市",
       "adcode": null,
       "citycode": null,
-      "district": "栾城区",
+      "district": "藁城区",
       "matchLevel": "兴趣点",
-      "longitude": 114.631543,
-      "latitude": 37.940876
+      "longitude": 114.860049,
+      "latitude": 38.027567
     },
     {
       "id": "2016351823594012674",
@@ -39701,10 +39701,10 @@
       "city": "郴州市",
       "adcode": null,
       "citycode": null,
-      "district": "北湖区",
+      "district": "永兴县",
       "matchLevel": "兴趣点",
-      "longitude": 113.026288,
-      "latitude": 25.803895
+      "longitude": 113.118442,
+      "latitude": 26.125964
     },
     {
       "id": "2018619291779743745",
@@ -39774,9 +39774,9 @@
       "address": "重庆市渝北区兰亭新都汇三楼捣蛋计划",
       "addressHash": "a7181b11aafda867",
       "city": "重庆市",
-      "adcode": null,
-      "citycode": null,
-      "district": "两江新区",
+      "adcode": "500157",
+      "citycode": "023",
+      "district": "渝北区",
       "matchLevel": "兴趣点",
       "longitude": 106.601985,
       "latitude": 29.688902
@@ -39881,10 +39881,10 @@
       "city": "武汉市",
       "adcode": null,
       "citycode": null,
-      "district": "江汉区",
+      "district": "洪山区",
       "matchLevel": "兴趣点",
-      "longitude": 114.291175,
-      "latitude": 30.578825
+      "longitude": 114.384517,
+      "latitude": 30.603979
     },
     {
       "id": "2019972874693525505",
@@ -39938,13 +39938,13 @@
       "arcadeName": "潮玩时光吉林船营时代广场店",
       "address": "吉林市船营区时代广场三楼潮玩时光运动街区",
       "addressHash": "eb71675ed4d09191",
-      "city": "长春市",
+      "city": "吉林市",
       "adcode": null,
       "citycode": null,
-      "district": "二道区",
+      "district": "船营区",
       "matchLevel": "兴趣点",
-      "longitude": 125.410754,
-      "latitude": 43.844041
+      "longitude": 126.558475,
+      "latitude": 43.845575
     },
     {
       "id": "2020676194227732481",
@@ -40016,10 +40016,10 @@
       "city": "自贡市",
       "adcode": null,
       "citycode": null,
-      "district": "大安区",
+      "district": "荣县",
       "matchLevel": "兴趣点",
-      "longitude": 104.776475,
-      "latitude": 29.360575
+      "longitude": 104.424451,
+      "latitude": 29.451768
     },
     {
       "id": "2021106032331735041",
@@ -40104,12 +40104,12 @@
       "address": "西安市曲江新区紫云路正荣彩虹谷7号楼B1-3",
       "addressHash": "aa30d388c2f3fdd9",
       "city": "西安市",
-      "adcode": null,
-      "citycode": null,
-      "district": "雁塔区",
-      "matchLevel": "兴趣点",
-      "longitude": 109.010512,
-      "latitude": 34.193654
+      "adcode": "610113",
+      "citycode": "029",
+      "district": "曲江新区",
+      "matchLevel": "门址",
+      "longitude": 109.010166,
+      "latitude": 34.194071
     },
     {
       "id": "2021548233125806082",
@@ -40166,10 +40166,10 @@
       "city": "湛江市",
       "adcode": null,
       "citycode": null,
-      "district": "赤坎区",
+      "district": "徐闻县",
       "matchLevel": "兴趣点",
-      "longitude": 110.394178,
-      "latitude": 21.268107
+      "longitude": 110.172842,
+      "latitude": 20.32825
     },
     {
       "id": "2022521467069546498",
@@ -40361,10 +40361,10 @@
       "city": "淮安市",
       "adcode": null,
       "citycode": null,
-      "district": "清江浦区",
+      "district": "金湖县",
       "matchLevel": "兴趣点",
-      "longitude": 119.039811,
-      "latitude": 33.558101
+      "longitude": 119.015252,
+      "latitude": 33.012978
     },
     {
       "id": "2032753497443155970",
@@ -40376,10 +40376,10 @@
       "city": "六安市",
       "adcode": null,
       "citycode": null,
-      "district": "金安区",
+      "district": "霍山县",
       "matchLevel": "兴趣点",
-      "longitude": 116.528234,
-      "latitude": 31.742431
+      "longitude": 116.332375,
+      "latitude": 31.401675
     },
     {
       "id": "2033062489365168129",
@@ -40659,12 +40659,12 @@
       "address": "北京市西城区北京城区新华百货大楼6层",
       "addressHash": "4792c83b80f0c6e0",
       "city": "北京市",
-      "adcode": null,
-      "citycode": null,
-      "district": "西城区",
-      "matchLevel": "兴趣点",
-      "longitude": 116.371503,
-      "latitude": 39.94785
+      "adcode": "110102",
+      "citycode": "010",
+      "district": "京城区",
+      "matchLevel": "区县",
+      "longitude": 116.36585,
+      "latitude": 39.9126
     },
     {
       "id": "2046047331047997441",
@@ -40976,10 +40976,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "闵行区",
+      "district": "奉贤区",
       "matchLevel": "兴趣点",
-      "longitude": 121.414425,
-      "latitude": 31.025825
+      "longitude": 121.462998,
+      "latitude": 30.929863
     },
     {
       "id": "2048974583625805826",
@@ -41186,7 +41186,7 @@
       "city": "深圳市",
       "adcode": "440306",
       "citycode": "0755",
-      "district": "宝安区",
+      "district": "福田区",
       "matchLevel": "住宅区",
       "longitude": 113.905514,
       "latitude": 22.571512
@@ -41498,13 +41498,13 @@
       "arcadeName": "子洋联盟新宁店",
       "address": "湖南省新宁县崀山国际商业广场子洋联盟",
       "addressHash": "0bd6ffbd2ff8a633",
-      "city": "邵阳市",
+      "city": "新宁县崀山国际商业广场子洋联盟",
       "adcode": null,
       "citycode": null,
-      "district": "新宁县",
-      "matchLevel": "兴趣点",
-      "longitude": 110.857785,
-      "latitude": 26.44686
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2059828137059053569",
@@ -41621,10 +41621,10 @@
       "city": "秦皇岛市",
       "adcode": null,
       "citycode": null,
-      "district": "海港区",
+      "district": "卢龙县",
       "matchLevel": "兴趣点",
-      "longitude": 119.52022,
-      "latitude": 39.888243
+      "longitude": 118.902505,
+      "latitude": 39.902978
     },
     {
       "id": "2059828144088707074",
@@ -41696,10 +41696,10 @@
       "city": "广州市",
       "adcode": null,
       "citycode": null,
-      "district": "白云区",
+      "district": "番禺区",
       "matchLevel": "兴趣点",
-      "longitude": 113.323897,
-      "latitude": 23.178478
+      "longitude": 113.329562,
+      "latitude": 22.993374
     },
     {
       "id": "2059828149058957314",
@@ -41783,13 +41783,13 @@
       "arcadeName": "玩迪游艺贵阳花溪店",
       "address": "贵州省贵州市花溪区溪北街道花溪公园1号门旁乡贤里项目5号号楼1、2层",
       "addressHash": "b8e17e9a71c1af82",
-      "city": "贵阳市",
+      "city": "贵州市",
       "adcode": null,
       "citycode": null,
-      "district": "花溪区",
-      "matchLevel": "兴趣点",
-      "longitude": 106.673264,
-      "latitude": 26.435549
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2059828161725755394",
@@ -41814,12 +41814,12 @@
       "address": "江苏省南京市雨花区板桥新城吾悦广场2楼天空之城",
       "addressHash": "d37726cfdf73725f",
       "city": "南京市",
-      "adcode": null,
-      "citycode": null,
-      "district": "雨花台区",
+      "adcode": "320106",
+      "citycode": "025",
+      "district": "雨花区",
       "matchLevel": "兴趣点",
-      "longitude": 118.652396,
-      "latitude": 31.911492
+      "longitude": 118.776628,
+      "latitude": 32.067073
     },
     {
       "id": "2059828163931959297",
@@ -42251,10 +42251,10 @@
       "city": "济南市",
       "adcode": null,
       "citycode": null,
-      "district": "槐荫区",
+      "district": "莱芜区",
       "matchLevel": "兴趣点",
-      "longitude": 116.934391,
-      "latitude": 36.660148
+      "longitude": 117.652302,
+      "latitude": 36.205058
     },
     {
       "id": "2059828194340663297",
@@ -42308,13 +42308,13 @@
       "arcadeName": "泛娱乐世界宁波鄞州店",
       "address": "宁波鄞州区聚贤街道高新宝龙2号门2楼",
       "addressHash": "1cbf92be588eb145",
-      "city": "湖州市",
+      "city": "宁波市",
       "adcode": null,
       "citycode": null,
-      "district": "南浔区",
+      "district": "鄞州区",
       "matchLevel": "兴趣点",
-      "longitude": 120.43014,
-      "latitude": 30.878103
+      "longitude": 121.630525,
+      "latitude": 29.882675
     },
     {
       "id": "2059828199910699009",
@@ -42326,10 +42326,10 @@
       "city": "菏泽市",
       "adcode": null,
       "citycode": null,
-      "district": "牡丹区",
+      "district": "定陶区",
       "matchLevel": "兴趣点",
-      "longitude": 115.462788,
-      "latitude": 35.234048
+      "longitude": 115.563625,
+      "latitude": 35.098375
     },
     {
       "id": "2059828200816668674",
@@ -42926,10 +42926,10 @@
       "city": "温州市",
       "adcode": null,
       "citycode": null,
-      "district": "永嘉县",
+      "district": "鹿城区",
       "matchLevel": "兴趣点",
-      "longitude": 120.573363,
-      "latitude": 28.147858
+      "longitude": 120.622919,
+      "latitude": 28.01006
     },
     {
       "id": "2061718796711927809",
@@ -43118,13 +43118,13 @@
       "arcadeName": "玩里挑一漳浦绥安店",
       "address": "福建省漳浦县绥安镇麦市街西183-114号",
       "addressHash": "7946ab9b8e6f757e",
-      "city": "漳州市",
+      "city": "漳浦县绥安镇麦市",
       "adcode": null,
       "citycode": null,
-      "district": "漳浦县",
-      "matchLevel": "兴趣点",
-      "longitude": 117.634275,
-      "latitude": 24.116375
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2061718807566786561",
@@ -43466,10 +43466,10 @@
       "city": "台州市",
       "adcode": null,
       "citycode": null,
-      "district": "黄岩区",
+      "district": "路桥区",
       "matchLevel": "兴趣点",
-      "longitude": 121.30654,
-      "latitude": 28.562118
+      "longitude": 121.367602,
+      "latitude": 28.586341
     },
     {
       "id": "2061718824302059522",
@@ -43481,10 +43481,10 @@
       "city": "青岛市",
       "adcode": null,
       "citycode": null,
-      "district": "市南区",
+      "district": "城阳区",
       "matchLevel": "兴趣点",
-      "longitude": 120.300778,
-      "latitude": 36.066275
+      "longitude": 120.421525,
+      "latitude": 36.306075
     },
     {
       "id": "2061718825086394369",
@@ -43496,10 +43496,10 @@
       "city": "丹东市",
       "adcode": null,
       "citycode": null,
-      "district": "振兴区",
+      "district": "宽甸满族自治县",
       "matchLevel": "兴趣点",
-      "longitude": 124.339442,
-      "latitude": 40.015682
+      "longitude": 124.784883,
+      "latitude": 40.725299
     },
     {
       "id": "2061718825799426050",
@@ -43526,10 +43526,10 @@
       "city": "临沂市",
       "adcode": null,
       "citycode": null,
-      "district": "兰山区",
+      "district": "郯城县",
       "matchLevel": "兴趣点",
-      "longitude": 118.401192,
-      "latitude": 35.192428
+      "longitude": 118.347533,
+      "latitude": 34.613477
     },
     {
       "id": "2061718827225489410",
@@ -43616,10 +43616,10 @@
       "city": "珠海市",
       "adcode": null,
       "citycode": null,
-      "district": "香洲区",
+      "district": "金湾区",
       "matchLevel": "兴趣点",
-      "longitude": 113.55295,
-      "latitude": 22.26243
+      "longitude": 113.38015,
+      "latitude": 22.016344
     },
     {
       "id": "2061718833378533378",
@@ -43931,10 +43931,10 @@
       "city": "太原市",
       "adcode": null,
       "citycode": null,
-      "district": "迎泽区",
+      "district": "小店区",
       "matchLevel": "兴趣点",
-      "longitude": 112.568256,
-      "latitude": 37.866551
+      "longitude": 112.602131,
+      "latitude": 37.808293
     },
     {
       "id": "2064257077643223042",
@@ -44021,10 +44021,10 @@
       "city": "抚顺市",
       "adcode": null,
       "citycode": null,
-      "district": "顺城区",
+      "district": "新抚区",
       "matchLevel": "兴趣点",
-      "longitude": 123.955943,
-      "latitude": 41.885992
+      "longitude": 123.902084,
+      "latitude": 41.865246
     },
     {
       "id": "2064257083393613826",
@@ -44246,10 +44246,10 @@
       "city": "重庆市",
       "adcode": null,
       "citycode": null,
-      "district": "巴南区",
+      "district": "大渡口区",
       "matchLevel": "兴趣点",
-      "longitude": 106.544091,
-      "latitude": 29.398787
+      "longitude": 106.480502,
+      "latitude": 29.475007
     },
     {
       "id": "2064257095863279617",
@@ -44321,10 +44321,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "宝山区",
+      "district": "崇明区",
       "matchLevel": "兴趣点",
-      "longitude": 121.474156,
-      "latitude": 31.401417
+      "longitude": 121.722986,
+      "latitude": 31.59968
     },
     {
       "id": "2064257099059339265",
@@ -44381,10 +44381,10 @@
       "city": "沈阳市",
       "adcode": null,
       "citycode": null,
-      "district": "和平区",
+      "district": "大东区",
       "matchLevel": "兴趣点",
-      "longitude": 123.414469,
-      "latitude": 41.81125
+      "longitude": 123.45886,
+      "latitude": 41.82306
     },
     {
       "id": "2064257105736671233",
@@ -44396,10 +44396,10 @@
       "city": "贵阳市",
       "adcode": null,
       "citycode": null,
-      "district": "白云区",
+      "district": "南明区",
       "matchLevel": "兴趣点",
-      "longitude": 106.619364,
-      "latitude": 26.667822
+      "longitude": 106.679405,
+      "latitude": 26.555851
     },
     {
       "id": "2064257107691216897",
@@ -44441,10 +44441,10 @@
       "city": "台州市",
       "adcode": null,
       "citycode": null,
-      "district": "椒江区",
+      "district": "天台县",
       "matchLevel": "兴趣点",
-      "longitude": 121.417075,
-      "latitude": 28.636525
+      "longitude": 120.990869,
+      "latitude": 29.158374
     },
     {
       "id": "2064257113441607682",
@@ -44709,12 +44709,12 @@
       "address": "辽宁省大连市金普区经开万达广场3楼筋斗云",
       "addressHash": "7dbfc0e2d83380d7",
       "city": "大连市",
-      "adcode": null,
-      "citycode": null,
-      "district": "普兰店区",
-      "matchLevel": "兴趣点",
-      "longitude": 121.940975,
-      "latitude": 39.401625
+      "adcode": "210211",
+      "citycode": "0411",
+      "district": "金普区",
+      "matchLevel": "门址",
+      "longitude": 121.539114,
+      "latitude": 38.949837
     },
     {
       "id": "2064922076732715009",
@@ -44784,12 +44784,12 @@
       "address": "福建省三明区万达广场一楼宝贝王",
       "addressHash": "5614e41f5b79f3ed",
       "city": "三明市",
-      "adcode": null,
-      "citycode": null,
-      "district": "三元区",
-      "matchLevel": "兴趣点",
-      "longitude": 117.660311,
-      "latitude": 26.283549
+      "adcode": "350400",
+      "citycode": "0598",
+      "district": null,
+      "matchLevel": "市",
+      "longitude": 117.638919,
+      "latitude": 26.263455
     },
     {
       "id": "2064922082688626689",
@@ -44981,10 +44981,10 @@
       "city": "南京市",
       "adcode": null,
       "citycode": null,
-      "district": "雨花台区",
+      "district": "浦口区",
       "matchLevel": "兴趣点",
-      "longitude": 118.767297,
-      "latitude": 32.009209
+      "longitude": 118.64003,
+      "latitude": 32.067162
     },
     {
       "id": "2064922094122299393",
@@ -44996,10 +44996,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "朝阳区",
-      "matchLevel": "兴趣点",
-      "longitude": 116.599591,
-      "latitude": 39.924542
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2064922095498031106",
@@ -45131,10 +45131,10 @@
       "city": "达州市",
       "adcode": null,
       "citycode": null,
-      "district": "通川区",
+      "district": "渠县",
       "matchLevel": "兴趣点",
-      "longitude": 107.471422,
-      "latitude": 31.204501
+      "longitude": 106.963525,
+      "latitude": 30.838475
     },
     {
       "id": "2064922105006518274",
@@ -45206,10 +45206,10 @@
       "city": "广州市",
       "adcode": null,
       "citycode": null,
-      "district": "天河区",
+      "district": "海珠区",
       "matchLevel": "兴趣点",
-      "longitude": 113.321329,
-      "latitude": 23.134375
+      "longitude": 113.278741,
+      "latitude": 23.083951
     },
     {
       "id": "2064922108940775426",
@@ -45248,13 +45248,13 @@
       "arcadeName": "光环乐源家庭娱乐中心新蔡保利店",
       "address": "河南省新蔡县保利广场三楼光环乐源家庭娱乐中心",
       "addressHash": "4141fa11455c3bf4",
-      "city": "新乡市",
+      "city": "河南",
       "adcode": null,
       "citycode": null,
-      "district": "红旗区",
+      "district": null,
       "matchLevel": "兴趣点",
-      "longitude": 113.883636,
-      "latitude": 35.280096
+      "longitude": 114.392125,
+      "latitude": 32.602425
     },
     {
       "id": "2064922111486717953",
@@ -45266,10 +45266,10 @@
       "city": "北京市",
       "adcode": null,
       "citycode": null,
-      "district": "东城区",
+      "district": "石景山区",
       "matchLevel": "兴趣点",
-      "longitude": 116.412199,
-      "latitude": 39.915775
+      "longitude": 116.225303,
+      "latitude": 39.906431
     },
     {
       "id": "2064922112401076226",
@@ -45446,10 +45446,10 @@
       "city": "西安市",
       "adcode": null,
       "citycode": null,
-      "district": "未央区",
+      "district": "碑林区",
       "matchLevel": "兴趣点",
-      "longitude": 108.997285,
-      "latitude": 34.307828
+      "longitude": 108.973298,
+      "latitude": 34.234622
     },
     {
       "id": "2066457764288299009",
@@ -45506,10 +45506,10 @@
       "city": "杭州市",
       "adcode": null,
       "citycode": null,
-      "district": "萧山区",
+      "district": "桐庐县",
       "matchLevel": "兴趣点",
-      "longitude": 120.223444,
-      "latitude": 30.133917
+      "longitude": 119.519099,
+      "latitude": 29.917433
     },
     {
       "id": "2067487422198874114",
@@ -45521,10 +45521,10 @@
       "city": "上海市",
       "adcode": null,
       "citycode": null,
-      "district": "长宁区",
+      "district": "嘉定区",
       "matchLevel": "兴趣点",
-      "longitude": 121.359678,
-      "latitude": 31.217422
+      "longitude": 121.279294,
+      "latitude": 31.330182
     },
     {
       "id": "2067509762135719937",
@@ -45581,10 +45581,10 @@
       "city": "襄阳市",
       "adcode": null,
       "citycode": null,
-      "district": "樊城区",
+      "district": "谷城县",
       "matchLevel": "兴趣点",
-      "longitude": 112.151075,
-      "latitude": 32.041825
+      "longitude": 111.628217,
+      "latitude": 32.256471
     },
     {
       "id": "2069671066851082242",
@@ -45611,10 +45611,10 @@
       "city": "忻州市",
       "adcode": null,
       "citycode": null,
-      "district": "忻府区",
+      "district": "宁武县",
       "matchLevel": "兴趣点",
-      "longitude": 112.736096,
-      "latitude": 38.417643
+      "longitude": 112.308367,
+      "latitude": 38.999822
     },
     {
       "id": "2070118229074771970",
@@ -45669,12 +45669,12 @@
       "address": "山西省长治市襄垣县华丽港购物广场负一层",
       "addressHash": "38a47818b42c6aae",
       "city": "长治市",
-      "adcode": null,
-      "citycode": null,
-      "district": "潞州区",
+      "adcode": "140423",
+      "citycode": "0355",
+      "district": "襄垣县",
       "matchLevel": "兴趣点",
-      "longitude": 113.113598,
-      "latitude": 36.179389
+      "longitude": 113.049302,
+      "latitude": 36.53313
     },
     {
       "id": "2071415010832154625",
@@ -45716,10 +45716,10 @@
       "city": "益阳市",
       "adcode": null,
       "citycode": null,
-      "district": "资阳区",
+      "district": "南县",
       "matchLevel": "兴趣点",
-      "longitude": 112.335639,
-      "latitude": 28.589444
+      "longitude": 112.402969,
+      "latitude": 29.36197
     },
     {
       "id": "2071787491367583746",
@@ -45729,12 +45729,12 @@
       "address": "江西省抚州市南丰县琴城镇桔苑北路凯升购物广场2楼积木熊",
       "addressHash": "683889963781d838",
       "city": "抚州市",
-      "adcode": null,
-      "citycode": null,
-      "district": "东乡区",
-      "matchLevel": "兴趣点",
-      "longitude": 116.595174,
-      "latitude": 28.237488
+      "adcode": "361023",
+      "citycode": "0794",
+      "district": "南丰县",
+      "matchLevel": "道路",
+      "longitude": 116.532421,
+      "latitude": 27.22048
     },
     {
       "id": "2071787772226568193",
@@ -45758,13 +45758,13 @@
       "arcadeName": "战神争锋深圳光明百佳华店",
       "address": "中国广东省深圳市光明区公明街道公明办事处公明镇长春南路西1号百佳华3楼",
       "addressHash": "44ddc0e3778010d5",
-      "city": "汕头市",
+      "city": "中国广东省深圳市",
       "adcode": null,
       "citycode": null,
-      "district": "潮南区",
-      "matchLevel": "兴趣点",
-      "longitude": 116.387167,
-      "latitude": 23.262685
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2072237394359222274",
@@ -45863,13 +45863,13 @@
       "arcadeName": "乐玩基地广西百色新靖店",
       "address": "广西壮族自治州百色市靖西市新靖镇龙潭路9号广佰汇购物广场2楼乐玩机地游乐场",
       "addressHash": "44c234db18aecca2",
-      "city": "百色市",
+      "city": "壮族自治州",
       "adcode": null,
       "citycode": null,
-      "district": "德保县",
-      "matchLevel": "兴趣点",
-      "longitude": 106.625324,
-      "latitude": 23.322692
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2072857026157871106",
@@ -46283,13 +46283,13 @@
       "arcadeName": "环游嘉年华超乐场博乐友好店",
       "address": "博州博乐市北京路友好时尚购物中心五楼环游嘉年华超乐场",
       "addressHash": "892359a45a853442",
-      "city": "博尔塔拉蒙古自治州",
+      "city": "博州博乐市",
       "adcode": null,
       "citycode": null,
-      "district": "博乐市",
-      "matchLevel": "兴趣点",
-      "longitude": 82.064561,
-      "latitude": 44.888967
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2077232846561345537",
@@ -46676,10 +46676,10 @@
       "city": "三亚市",
       "adcode": null,
       "citycode": null,
-      "district": "天涯区",
+      "district": "吉阳区",
       "matchLevel": "兴趣点",
-      "longitude": 109.497641,
-      "latitude": 18.256366
+      "longitude": 109.514024,
+      "latitude": 18.218884
     },
     {
       "id": "2084097009598332930",
@@ -46721,10 +46721,10 @@
       "city": "廊坊市",
       "adcode": null,
       "citycode": null,
-      "district": "安次区",
+      "district": "香河县",
       "matchLevel": "兴趣点",
-      "longitude": 116.681018,
-      "latitude": 39.52337
+      "longitude": 117.003769,
+      "latitude": 39.757312
     },
     {
       "id": "2084553406941233153",
@@ -46793,13 +46793,13 @@
       "arcadeName": "天空之城乌鲁木齐吾悦广场店",
       "address": "乌鲁木齐新市区喀什东路1111号吾悦广场Z301天空之城",
       "addressHash": "d5c2fe0fa0995b6b",
-      "city": "乌鲁木齐市",
+      "city": "乌鲁木齐新市",
       "adcode": null,
       "citycode": null,
-      "district": "水磨沟区",
-      "matchLevel": "兴趣点",
-      "longitude": 87.629325,
-      "latitude": 43.880017
+      "district": null,
+      "matchLevel": null,
+      "longitude": null,
+      "latitude": null
     },
     {
       "id": "2085907341784981506",
