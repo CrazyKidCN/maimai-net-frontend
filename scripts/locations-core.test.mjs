@@ -17,6 +17,9 @@ import {
   mergeLiveLocations,
   geocodeContradictsAddress,
   alignGeocodeWithAddress,
+  poiNameAgreesWithArcade,
+  streetTokenFromAddress,
+  brandTokensFromArcade,
   shouldRefreshGeocode,
   normalizeCityName,
   orderStores,
@@ -573,4 +576,52 @@ test("Jinwan vs Xiangzhou mismatch is treated as a geocode contradiction", () =>
   assert.equal(merged.city, "珠海市");
   assert.equal(merged.district, null);
   assert.equal(merged.longitude, null);
+
+  const [fromSnapshot] = mergeLiveLocations(
+    [jinwanWahlap],
+    [xiangzhouCache],
+    [
+      {
+        ...jinwanWahlap,
+        addressHash: xiangzhouCache.addressHash,
+        city: "珠海市",
+        adcode: "440404",
+        citycode: "0756",
+        district: "金湾区",
+        matchLevel: "兴趣点",
+        longitude: 113.395225,
+        latitude: 22.043275,
+      },
+    ],
+  );
+  assert.equal(fromSnapshot.district, "金湾区");
+  assert.equal(fromSnapshot.longitude, 113.395225);
+});
+
+test("arcade brand tokens ignore city district suffixes and unmatched law-firm names", () => {
+  assert.deepEqual(
+    brandTokensFromArcade(jinwanWahlap.arcadeName, jinwanWahlap).sort(),
+    ["stellamellowdy", "星律"].sort(),
+  );
+  assert.equal(streetTokenFromAddress(jinwanWahlap.address, "广东"), "敏德巷");
+  assert.equal(
+    poiNameAgreesWithArcade(
+      jinwanWahlap.arcadeName,
+      "广东星石海律师事务所",
+      jinwanWahlap,
+    ),
+    false,
+  );
+  assert.equal(
+    poiNameAgreesWithArcade(jinwanWahlap.arcadeName, "看星法律", jinwanWahlap),
+    false,
+  );
+  assert.equal(
+    poiNameAgreesWithArcade(
+      jinwanWahlap.arcadeName,
+      "星律StellaMellowdy珠海金湾店",
+      jinwanWahlap,
+    ),
+    true,
+  );
 });

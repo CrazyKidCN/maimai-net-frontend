@@ -159,7 +159,7 @@ test("geocoder falls back to address geocoding when POI search misses", async ()
   );
   assert.deepEqual(
     urls.map((path) => path.slice(path.lastIndexOf("/v3"))),
-    ["/v3/place/text", "/v3/geocode/geo"],
+    ["/v3/place/text", "/v3/place/text", "/v3/geocode/geo"],
   );
   assert.equal(result.longitude, 113.300001);
   assert.equal(result.matchLevel, "门牌号");
@@ -210,33 +210,36 @@ test("geocoder skips a POI resolved into another province", async () => {
 
 test("geocoder retries AMap QPS errors before succeeding", async () => {
   let calls = 0;
-  const result = await geocodeWahlapLocation(location, {
-    key: "test",
-    fetchImpl: async () => {
-      calls += 1;
-      if (calls === 1) {
+  const result = await geocodeWahlapLocation(
+    { province: "广东", address: "广州市天河区测试1号" },
+    {
+      key: "test",
+      fetchImpl: async () => {
+        calls += 1;
+        if (calls === 1) {
+          return Response.json({
+            status: "0",
+            infocode: "10021",
+            info: "CUQPS_HAS_EXCEEDED_THE_LIMIT",
+          });
+        }
         return Response.json({
-          status: "0",
-          infocode: "10021",
-          info: "CUQPS_HAS_EXCEEDED_THE_LIMIT",
+          status: "1",
+          geocodes: [
+            {
+              province: "广东省",
+              city: "广州市",
+              citycode: "020",
+              district: "天河区",
+              adcode: "440106",
+              location: "113.300001,23.100001",
+              level: "门牌号",
+            },
+          ],
         });
-      }
-      return Response.json({
-        status: "1",
-        geocodes: [
-          {
-            province: "广东省",
-            city: "广州市",
-            citycode: "020",
-            district: "天河区",
-            adcode: "440106",
-            location: "113.300001,23.100001",
-            level: "门牌号",
-          },
-        ],
-      });
+      },
     },
-  });
+  );
   assert.equal(calls, 2);
   assert.equal(result.source, "address");
   assert.equal(result.longitude, 113.300001);
@@ -328,7 +331,7 @@ test("geocoder skips a same-city POI in the wrong district for placeId 5110", as
       return Response.json({ status: "1", geocodes: [jinwanGeocode] });
     },
   });
-  assert.deepEqual(cities, ["珠海", "金湾区"]);
+  assert.deepEqual(cities, ["珠海", "金湾区", "金湾区"]);
   assert.equal(result.source, "address");
   assert.equal(result.district, "金湾区");
   assert.equal(result.longitude, 113.34988);
@@ -369,4 +372,62 @@ test("geocoder retries POI search constrained to the address district", async ()
   assert.equal(result.source, "poi");
   assert.equal(result.district, "金湾区");
   assert.equal(result.longitude, 113.36012);
+});
+
+test("geocoder rejects 星-fuzzy law firms and uses 敏德巷 in 金湾区", async () => {
+  const queries = [];
+  const result = await geocodeWahlapLocation(jinwanStore, {
+    key: "test",
+    fetchImpl: async (url) => {
+      if (url.pathname.endsWith("/v3/place/text")) {
+        queries.push({
+          city: url.searchParams.get("city"),
+          keywords: url.searchParams.get("keywords"),
+        });
+        const keywords = url.searchParams.get("keywords");
+        if (keywords?.includes("敏德巷")) {
+          return Response.json({
+            status: "1",
+            pois: [
+              {
+                name: "浴室BathRoom酒吧",
+                pname: "广东省",
+                cityname: "珠海市",
+                adname: "金湾区",
+                adcode: "440404",
+                location: "113.395225,22.043275",
+              },
+            ],
+          });
+        }
+        return Response.json({
+          status: "1",
+          pois: [
+            {
+              name: "广东星石海律师事务所",
+              pname: "广东省",
+              cityname: "珠海市",
+              adname: "香洲区",
+              adcode: "440402",
+              location: "113.55295,22.26243",
+            },
+            {
+              name: "看星法律",
+              pname: "广东省",
+              cityname: "珠海市",
+              adname: "金湾区",
+              adcode: "440404",
+              location: "113.38015,22.016344",
+            },
+          ],
+        });
+      }
+      throw new Error("address geocode should not run when 敏德巷 hits");
+    },
+  });
+  assert.deepEqual(queries.at(-1), { city: "金湾区", keywords: "敏德巷" });
+  assert.equal(result.source, "poi");
+  assert.equal(result.district, "金湾区");
+  assert.equal(result.longitude, 113.395225);
+  assert.equal(result.latitude, 22.043275);
 });

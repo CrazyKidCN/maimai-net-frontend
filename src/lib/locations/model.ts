@@ -354,6 +354,64 @@ export function inferDistrictFromAddress(
   return match;
 }
 
+export function streetTokenFromAddress(
+  address: string,
+  province: string,
+): string | null {
+  const remainder = remainderAfterProvince(address, province);
+  if (!remainder) return null;
+  const city = inferCityFromAddress(address, province);
+  const district = inferDistrictFromAddress(address, province);
+  let text = remainder;
+  if (city && text.startsWith(city)) text = text.slice(city.length);
+  if (district && text.startsWith(district)) text = text.slice(district.length);
+  return (
+    [...text.matchAll(/([\u4e00-\u9fff]{2}巷)/gu)].at(-1)?.[1] ??
+    text.match(/([\u4e00-\u9fff]{2,8}(?:弄|路|街|大道))/u)?.[1] ??
+    null
+  );
+}
+
+export function brandTokensFromArcade(
+  arcadeName: string,
+  location: Pick<WahlapLocation, "province" | "address">,
+): string[] {
+  let text = arcadeName.normalize("NFKC");
+  const strip = [
+    location.province,
+    inferCityFromAddress(location.address, location.province),
+    inferDistrictFromAddress(location.address, location.province),
+  ].flatMap((value) =>
+    value
+      ? [value, normalizeCityName(value), normalizeDistrictName(value)]
+      : [],
+  );
+  for (const value of strip) {
+    if (value.length >= 2) text = text.replaceAll(value, " ");
+  }
+  text = text.replace(/店/gu, " ");
+  const tokens = [
+    ...[...text.matchAll(/[A-Za-z][A-Za-z0-9]{2,}/gu)].map((match) =>
+      match[0].toLowerCase(),
+    ),
+    ...[...text.matchAll(/[\u4e00-\u9fff]{2,}/gu)].map((match) => match[0]),
+  ];
+  return [...new Set(tokens)];
+}
+
+export function poiNameAgreesWithArcade(
+  arcadeName: string,
+  poiName: string | null | undefined,
+  location: Pick<WahlapLocation, "province" | "address">,
+): boolean {
+  const name = poiName?.trim();
+  if (!arcadeName.trim() || !name) return false;
+  const tokens = brandTokensFromArcade(arcadeName, location);
+  if (tokens.length === 0) return false;
+  const haystack = name.normalize("NFKC").toLowerCase();
+  return tokens.some((token) => haystack.includes(token.toLowerCase()));
+}
+
 export function geocodeContradictsAddress(
   location: Pick<WahlapLocation, "province" | "address">,
   geocode: {
@@ -427,11 +485,13 @@ export function mergeLiveLocations(
       fallback != null &&
       fallback.addressHash === hash &&
       fallback.longitude !== null &&
-      fallback.latitude !== null;
+      fallback.latitude !== null &&
+      !geocodeContradictsAddress(raw, fallback);
     const cacheUsable =
       cached != null &&
       cached.addressHash === hash &&
-      hasUsableCoordinates(cached);
+      hasUsableCoordinates(cached) &&
+      !geocodeContradictsAddress(raw, cached);
 
     if (cached && cacheUsable) {
       if (

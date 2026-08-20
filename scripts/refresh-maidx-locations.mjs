@@ -31,6 +31,7 @@ export function parseArgs(argv) {
     concurrency: 4,
     limit: Infinity,
     minIntervalMs: 400,
+    placeIds: [],
     output: defaultOutput,
     transport: "auto",
   };
@@ -42,7 +43,15 @@ export function parseArgs(argv) {
     else if (arg.startsWith("--limit=")) options.limit = Number(arg.slice(8));
     else if (arg.startsWith("--min-interval="))
       options.minIntervalMs = Number(arg.slice(15));
-    else if (arg.startsWith("--output="))
+    else if (arg.startsWith("--place-id=")) {
+      options.placeIds.push(
+        ...arg
+          .slice(11)
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+      );
+    } else if (arg.startsWith("--output="))
       options.output = resolve(arg.slice(9));
     else if (arg.startsWith("--transport=")) options.transport = arg.slice(12);
     else throw new Error(`Unknown argument: ${arg}`);
@@ -230,11 +239,13 @@ async function main() {
     for (const item of databaseCache) cacheByPlace.set(item.placeId, item);
 
     const now = new Date();
-    const pending = options.force
-      ? live
-      : live.filter((raw) =>
-          shouldRefreshGeocode(raw, cacheByPlace.get(raw.placeId), now),
-        );
+    const pending = options.placeIds.length
+      ? live.filter((raw) => options.placeIds.includes(raw.placeId))
+      : options.force
+        ? live
+        : live.filter((raw) =>
+            shouldRefreshGeocode(raw, cacheByPlace.get(raw.placeId), now),
+          );
     const selected = pending.slice(0, options.limit);
     console.log(
       JSON.stringify({
@@ -242,6 +253,7 @@ async function main() {
         cached: live.length - pending.length,
         pending: pending.length,
         selected: selected.length,
+        placeIds: options.placeIds,
         database: Boolean(pool),
         dryRun: options.dryRun,
         force: options.force,

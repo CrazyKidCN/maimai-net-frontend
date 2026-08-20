@@ -6,6 +6,8 @@ import {
   isAdcodeInProvince,
   normalizeCityName,
   normalizeDistrictName,
+  poiNameAgreesWithArcade,
+  streetTokenFromAddress,
 } from "../src/lib/locations/model.ts";
 
 const AMAP_GEOCODE_URL = "https://restapi.amap.com/v3/geocode/geo";
@@ -49,13 +51,23 @@ function poiMatchesProvince(province, poi) {
   return !stem || pname.includes(stem);
 }
 
-function poiMatchesStore(location, poi) {
+function poiMatchesStore(location, poi, requireNameMatch = true) {
   if (!poiMatchesProvince(location.province, poi)) return false;
-  return !geocodeContradictsAddress(location, {
-    city: asText(poi.cityname),
-    district: asText(poi.adname),
-    adcode: asText(poi.adcode),
-  });
+  if (
+    geocodeContradictsAddress(location, {
+      city: asText(poi.cityname),
+      district: asText(poi.adname),
+      adcode: asText(poi.adcode),
+    })
+  ) {
+    return false;
+  }
+  if (!requireNameMatch) return true;
+  return poiNameAgreesWithArcade(
+    location.arcadeName ?? "",
+    asText(poi.name),
+    location,
+  );
 }
 
 const RATE_LIMIT_INFOCODES = new Set(["10004", "10021", "10044"]);
@@ -109,13 +121,13 @@ async function requestAmapJson(url, params, options) {
   }
 }
 
-function parsePlaceBody(body, location) {
+function parsePlaceBody(body, location, requireNameMatch = true) {
   const pois = Array.isArray(body?.pois) ? body.pois : [];
   if (body?.status !== "1") return { match: null, hadPois: false };
 
   for (const poi of pois) {
     const coords = parseLngLat(poi?.location);
-    if (!coords || !poiMatchesStore(location, poi)) continue;
+    if (!coords || !poiMatchesStore(location, poi, requireNameMatch)) continue;
     const city =
       asText(poi.cityname) ??
       inferCityFromAddress(location.address, location.province) ??
@@ -136,13 +148,19 @@ function parsePlaceBody(body, location) {
   return { match: null, hadPois: pois.length > 0 };
 }
 
-async function searchPlaceOnce(location, options, cityQuery) {
+async function searchPlaceOnce(
+  location,
+  options,
+  cityQuery,
+  keywords,
+  requireNameMatch = true,
+) {
   try {
     const body = await requestAmapJson(
       AMAP_PLACE_URL,
       {
         key: options.key,
-        keywords: asText(location.arcadeName),
+        keywords,
         city: cityQuery,
         citylimit: "true",
         offset: "5",
@@ -150,7 +168,7 @@ async function searchPlaceOnce(location, options, cityQuery) {
       },
       options,
     );
-    return parsePlaceBody(body, location);
+    return parsePlaceBody(body, location, requireNameMatch);
   } catch {
     return { match: null, hadPois: false };
   }
@@ -158,8 +176,6 @@ async function searchPlaceOnce(location, options, cityQuery) {
 
 async function searchPlace(location, options) {
   const keywords = asText(location.arcadeName);
-  if (!keywords) return null;
-
   const expectedCity = inferCityFromAddress(
     location.address,
     location.province,
@@ -169,18 +185,38 @@ async function searchPlace(location, options) {
     location.province,
   );
   const city = normalizeCityName(expectedCity ?? location.province);
-  const first = await searchPlaceOnce(location, options, city);
-  if (first.match) return first.match;
-
   const districtQuery = expectedDistrict?.trim();
-  if (
-    first.hadPois &&
-    districtQuery &&
-    normalizeCityName(districtQuery) !== city &&
-    normalizeDistrictName(districtQuery) !== city
-  ) {
-    const constrained = await searchPlaceOnce(location, options, districtQuery);
-    if (constrained.match) return constrained.match;
+
+  if (keywords) {
+    const first = await searchPlaceOnce(location, options, city, keywords);
+    if (first.match) return first.match;
+
+    if (
+      first.hadPois &&
+      districtQuery &&
+      normalizeCityName(districtQuery) !== city &&
+      normalizeDistrictName(districtQuery) !== city
+    ) {
+      const constrained = await searchPlaceOnce(
+        location,
+        options,
+        districtQuery,
+        keywords,
+      );
+      if (constrained.match) return constrained.match;
+    }
+  }
+
+  const street = streetTokenFromAddress(location.address, location.province);
+  if (street) {
+    const streetHit = await searchPlaceOnce(
+      location,
+      options,
+      districtQuery || city,
+      street,
+      false,
+    );
+    if (streetHit.match) return streetHit.match;
   }
   return null;
 }
