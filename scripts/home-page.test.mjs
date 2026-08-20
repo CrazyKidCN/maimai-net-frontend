@@ -9,7 +9,7 @@ const homeSource = await readFile(
 
 test("home placeholder keeps the construction title and shortcut buttons", () => {
   assert.match(homeSource, /主页建设中\.\.\./u);
-  assert.match(homeSource, /虽然主页还没有内容，不过你也可以先试下/u);
+  assert.match(homeSource, /虽然主页还没有内容，不过你可以先试下/u);
   assert.match(
     homeSource,
     /<Link to="\/find">查找附近的舞萌<\/Link>/u,

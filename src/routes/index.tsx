@@ -31,7 +31,7 @@ function Home() {
               主页建设中...
             </h1>
             <p className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 text-sm leading-relaxed text-muted">
-              <span>虽然主页还没有内容，不过你也可以先试下</span>
+              <span>虽然主页还没有内容，不过你可以先试下</span>
               <Button asChild size="sm">
                 <Link to="/find">查找附近的舞萌</Link>
               </Button>
