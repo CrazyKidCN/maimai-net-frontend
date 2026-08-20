@@ -21,6 +21,9 @@ import {
   resolveDetectedRegion,
   resolveRegionFromLists,
   detectedRegionFromAmapResult,
+  detectedRegionFromFormattedAddress,
+  provinceFromAdcode,
+  shouldReverseGeocode,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
 
@@ -247,6 +250,126 @@ test("AMap locate payloads map onto split province/city/district lists", () => {
       },
     }),
     { province: "浙江省", city: "杭州市", district: "西湖区" },
+  );
+});
+
+test("locate while browsing another province still maps onto the detected region", () => {
+  const provinces = ["贵州", "广东", "浙江", "北京"];
+  const anshunCities = [["安顺", "安顺市"]];
+  const anshunDistricts = ["西秀区", "平坝区"];
+
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      cities: anshunCities,
+      citiesProvince: "贵州",
+      districts: anshunDistricts,
+      detected: {
+        province: "广东省",
+        city: "广州市",
+        district: "番禺区",
+      },
+    }),
+    { province: "广东", city: "广州", district: "番禺区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      detected: {
+        province: "广东省",
+        city: "广州市",
+        district: "番禺",
+      },
+    }),
+    { province: "广东", city: "广州", district: "番禺" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      detected: {
+        province: null,
+        city: "广州市",
+        district: "番禺区",
+        adcode: "440113",
+      },
+    }),
+    { province: "广东", city: "广州", district: "番禺区" },
+  );
+  assert.equal(provinceFromAdcode(provinces, "440113"), "广东");
+  assert.equal(
+    resolveRegionFromLists({
+      provinces,
+      cities: anshunCities,
+      citiesProvince: "贵州",
+      detected: { province: null, city: "广州市", district: "番禺区" },
+    }),
+    null,
+  );
+});
+
+test("AMap locate falls back to formattedAddress and reverse geocode when city is empty", () => {
+  assert.equal(
+    shouldReverseGeocode({
+      province: "广东省",
+      city: null,
+      district: "番禺区",
+    }),
+    true,
+  );
+  assert.equal(
+    shouldReverseGeocode({
+      province: "广东省",
+      city: "广州市",
+      district: "番禺区",
+    }),
+    false,
+  );
+  assert.equal(
+    shouldReverseGeocode({
+      province: "北京市",
+      city: "北京市",
+      district: "朝阳区",
+    }),
+    false,
+  );
+  assert.equal(
+    shouldReverseGeocode({ province: null, city: null, district: null }),
+    true,
+  );
+
+  assert.deepEqual(
+    detectedRegionFromFormattedAddress(
+      "中国广东省广州市番禺区小谷围街道大学城外环西路",
+    ),
+    { province: "广东省", city: "广州市", district: "番禺区" },
+  );
+  assert.deepEqual(
+    detectedRegionFromFormattedAddress("北京市朝阳区酒仙桥路"),
+    { province: "北京市", city: "北京市", district: "朝阳区" },
+  );
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      formattedAddress: "广东省广州市番禺区大学城外环西路382号",
+      addressComponent: {
+        province: "广东省",
+        city: [],
+        district: [],
+      },
+    }),
+    { province: "广东省", city: "广州市", district: "番禺区" },
+  );
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      regeocode: {
+        formattedAddress: "广东省广州市番禺区小谷围街道",
+        addressComponent: {
+          province: [],
+          city: [],
+          district: [],
+        },
+      },
+    }),
+    { province: "广东省", city: "广州市", district: "番禺区" },
   );
 });
 

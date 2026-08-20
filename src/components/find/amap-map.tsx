@@ -6,6 +6,8 @@ import {
   FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
   detectedRegionFromAmapResult,
+  mergeDetectedRegions,
+  shouldReverseGeocode,
   type DetectedRegion,
   type EnrichedLocation,
 } from "@/lib/locations/model";
@@ -113,6 +115,63 @@ function detachOverlay(ref: { current: any }) {
     // AMap overlays can already be detached when the map or plugin reloads.
   }
   ref.current = null;
+}
+
+function withGeocoder(
+  runtime: AmapRuntime,
+  onReady: (Geocoder: (new (...args: any[]) => any) | null) => void,
+) {
+  if (typeof runtime.Geocoder === "function") {
+    onReady(runtime.Geocoder);
+    return;
+  }
+  if (typeof runtime.plugin !== "function") {
+    onReady(null);
+    return;
+  }
+  try {
+    runtime.plugin(["AMap.Geocoder"], () => {
+      onReady(typeof runtime.Geocoder === "function" ? runtime.Geocoder : null);
+    });
+  } catch {
+    onReady(null);
+  }
+}
+
+function reverseGeocodeRegion(
+  runtime: AmapRuntime,
+  position: Position,
+  onDone: (region: DetectedRegion) => void,
+) {
+  withGeocoder(runtime, (Geocoder) => {
+    if (!Geocoder) {
+      onDone({ province: null, city: null, district: null });
+      return;
+    }
+    try {
+      const geocoder = new Geocoder({
+        city: "全国",
+        radius: 1_000,
+        extensions: "base",
+      });
+      const location =
+        typeof runtime.LngLat === "function"
+          ? new runtime.LngLat(position[0], position[1])
+          : position;
+      geocoder.getAddress(
+        location,
+        (status: string, result: Record<string, any>) => {
+          if (status !== "complete") {
+            onDone({ province: null, city: null, district: null });
+            return;
+          }
+          onDone(detectedRegionFromAmapResult(result ?? {}));
+        },
+      );
+    } catch {
+      onDone({ province: null, city: null, district: null });
+    }
+  });
 }
 
 function detachStoreMarkers(ref: { current: Map<string, any> }) {
@@ -385,28 +444,24 @@ export function AmapMap({
           const position: Position = [lng, lat];
           fitUserViewport(currentMap, runtime, position);
           const fromResult = detectedRegionFromAmapResult(result);
-          if (fromResult.province || fromResult.city) {
-            onLocateSuccessRef.current(position, fromResult);
+          let settled = false;
+          const finish = (region: DetectedRegion) => {
+            if (settled) return;
+            settled = true;
+            onLocateSuccessRef.current(
+              position,
+              mergeDetectedRegions(region, fromResult),
+            );
+          };
+          if (!shouldReverseGeocode(fromResult)) {
+            finish(fromResult);
             return;
           }
-          if (typeof runtime.Geocoder !== "function") {
-            onLocateSuccessRef.current(position, fromResult);
-            return;
-          }
-          const geocoder = new runtime.Geocoder();
-          geocoder.getAddress(
-            [lng, lat],
-            (geoStatus: string, geoResult: Record<string, any>) => {
-              if (geoStatus !== "complete") {
-                onLocateSuccessRef.current(position, fromResult);
-                return;
-              }
-              onLocateSuccessRef.current(
-                position,
-                detectedRegionFromAmapResult(geoResult ?? {}),
-              );
-            },
-          );
+          const timeout = window.setTimeout(() => finish(fromResult), 8_000);
+          reverseGeocodeRegion(runtime, position, (region) => {
+            window.clearTimeout(timeout);
+            finish(region);
+          });
         },
       );
     } catch {
