@@ -52,7 +52,16 @@ test("finder keeps a city selected and fits the map to the chosen region", () =>
   assert.match(finderSource, /resolveCitySelection\(/u);
   assert.match(finderSource, /resolveRegionFromLists\(/u);
   assert.match(mapSource, /detectedRegionFromAmapResult\(/u);
+  assert.match(mapSource, /shouldReverseGeocode\(/u);
   assert.match(mapSource, /AMap\.Geocoder/u);
+  assert.match(mapSource, /city:\s*"全国"/u);
+  assert.match(mapSource, /runtime\.plugin/u);
+  assert.match(finderSource, /provinces:\s*provinces\?\.provinces/u);
+  assert.doesNotMatch(finderSource, /cities:\s*activeCities/u);
+  assert.match(
+    finderSource,
+    /selectedCity &&\s*normalizeCityName\(city\) !== normalizeCityName\(selectedCity\)/u,
+  );
   assert.match(finderSource, /机厅列表/u);
   assert.doesNotMatch(finderSource, /机厅地址/u);
   assert.doesNotMatch(finderSource, /if \(\(!data \|\| !provinces/u);

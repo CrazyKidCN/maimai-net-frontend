@@ -145,7 +145,10 @@ export function LocationFinder() {
     );
     if (!city || city === selectedCity) return;
     setSelectedCity(city);
-    if (normalizeCityName(city) !== normalizeCityName(selectedCity)) {
+    if (
+      selectedCity &&
+      normalizeCityName(city) !== normalizeCityName(selectedCity)
+    ) {
       setSelectedDistrict("");
     }
   }, [cities, citiesScope, selectedCity, selectedProvince]);
@@ -278,21 +281,17 @@ export function LocationFinder() {
     }
   }, [selectedPlaceId, visibleStores]);
 
-  const chooseDetectedRegion = (detected: DetectedRegion) => {
+  const chooseDetectedRegion = (detected: DetectedRegion): boolean => {
     const resolved = resolveRegionFromLists({
       provinces: provinces?.provinces ?? [],
-      cities: activeCities?.cities.map((item) => [item.city, item.label] as const),
-      districts:
-        districtsScope === `${selectedProvince}|${selectedCity}`
-          ? districts?.districts
-          : undefined,
       detected,
     });
-    if (!resolved) return;
+    if (!resolved) return false;
     setSelectedProvince(resolved.province);
     setSelectedCity(resolved.city);
     setSelectedDistrict(resolved.district ?? "");
     setSelectedPlaceId(null);
+    return true;
   };
 
   const handleSelect = (placeId: string, reveal = false) => {
@@ -427,9 +426,13 @@ export function LocationFinder() {
             onSelect={(placeId) => handleSelect(placeId, true)}
             onLocateSuccess={(position, region) => {
               setUserPosition(position);
-              chooseDetectedRegion(region);
+              const applied = chooseDetectedRegion(region);
               setLocateState("success");
-              setLocateMessage("定位成功，已按直线距离由近到远排序");
+              setLocateMessage(
+                applied
+                  ? "定位成功，已按直线距离由近到远排序"
+                  : "定位成功；未能识别省市区，请手动选择后查看附近机厅",
+              );
             }}
             onLocateError={(message) => {
               setUserPosition(null);

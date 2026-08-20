@@ -345,7 +345,14 @@ export type DetectedRegion = {
   province: string | null;
   city: string | null;
   district: string | null;
+  adcode?: string | null;
 };
+
+const municipalityStems = new Set(["北京", "上海", "天津", "重庆"]);
+
+function isMunicipalityName(value: string): boolean {
+  return municipalityStems.has(normalizeProvinceName(value));
+}
 
 export function normalizeDistrictName(value: string): string {
   return value
@@ -366,21 +373,129 @@ function adminText(value: unknown): string | null {
   return null;
 }
 
+export function provinceFromAdcode(
+  provinces: readonly string[],
+  adcode: string | null | undefined,
+): string | null {
+  const prefix = adcode?.trim().slice(0, 2);
+  if (!prefix) return null;
+  const stem = Object.entries(provinceAdcodePrefixes).find(
+    ([, value]) => value === prefix,
+  )?.[0];
+  if (!stem) return null;
+  return (
+    provinces.find((item) => normalizeProvinceName(item) === stem) ?? null
+  );
+}
+
+export function detectedRegionFromFormattedAddress(
+  address: string,
+): DetectedRegion {
+  const normalized = normalizeSourceAddress(address).replace(
+    /^(中华人民共和国|中国)/u,
+    "",
+  );
+  if (!normalized) {
+    return { province: null, city: null, district: null };
+  }
+
+  const province =
+    normalized.match(
+      /^(.+?(?:特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市))/u,
+    )?.[1] ?? null;
+  if (!province) {
+    return { province: null, city: null, district: null };
+  }
+
+  const city = inferCityFromAddress(normalized, province);
+  let remainder = normalized.startsWith(province)
+    ? normalized.slice(province.length)
+    : normalized
+        .slice(normalizeProvinceName(province).length)
+        .replace(
+          /^(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)/u,
+          "",
+        );
+
+  if (city) {
+    if (remainder.startsWith(city)) remainder = remainder.slice(city.length);
+    else {
+      const stem = normalizeCityName(city);
+      if (remainder.startsWith(stem)) {
+        remainder = remainder.slice(stem.length).replace(/^市/u, "");
+      }
+    }
+  }
+
+  const district = city
+    ? remainder.match(
+        /^(.{1,20}?(?:自治县|自治旗|新区|矿区|区|县|旗|镇|市))/u,
+      )?.[1] ?? null
+    : null;
+
+  return { province, city, district };
+}
+
+export function mergeDetectedRegions(
+  primary: DetectedRegion,
+  fallback: DetectedRegion,
+): DetectedRegion {
+  const adcode = primary.adcode ?? fallback.adcode;
+  return {
+    province: primary.province ?? fallback.province,
+    city: primary.city ?? fallback.city,
+    district: primary.district ?? fallback.district,
+    ...(adcode ? { adcode } : {}),
+  };
+}
+
+export function shouldReverseGeocode(detected: DetectedRegion): boolean {
+  const province = detected.province?.trim() ?? "";
+  const city = detected.city?.trim() ?? "";
+  if (!province && !city) return true;
+  if (!city) return !isMunicipalityName(province);
+  if (!province) return !isMunicipalityName(city);
+  return false;
+}
+
 export function detectedRegionFromAmapResult(result: {
   addressComponent?: unknown;
-  regeocode?: { addressComponent?: unknown };
+  formattedAddress?: unknown;
+  address?: unknown;
+  adcode?: unknown;
+  regeocode?: {
+    addressComponent?: unknown;
+    formattedAddress?: unknown;
+  };
 }): DetectedRegion {
   const raw = result.addressComponent ?? result.regeocode?.addressComponent;
   const component =
     raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const province = adminText(component.province);
   const city = adminText(component.city);
-  const provinceIsMunicipality = province != null && /市$/u.test(province);
-  return {
+  const district = adminText(component.district);
+  const adcode = adminText(component.adcode) ?? adminText(result.adcode);
+  const fromComponent: DetectedRegion = {
     province,
-    city: city ?? (provinceIsMunicipality ? province : null),
-    district: adminText(component.district),
+    city:
+      city ??
+      (province != null && isMunicipalityName(province) ? province : null),
+    district,
+    ...(adcode ? { adcode } : {}),
   };
+
+  const formatted =
+    adminText(result.formattedAddress) ??
+    adminText(result.address) ??
+    adminText(result.regeocode?.formattedAddress);
+  if (!shouldReverseGeocode(fromComponent) || !formatted) {
+    return fromComponent;
+  }
+
+  return mergeDetectedRegions(
+    fromComponent,
+    detectedRegionFromFormattedAddress(formatted),
+  );
 }
 
 function matchAdminName(
@@ -396,28 +511,43 @@ function matchAdminName(
 export function resolveRegionFromLists(input: {
   provinces: readonly string[];
   cities?: ReadonlyArray<readonly [string, string]>;
+  citiesProvince?: string | null;
   districts?: readonly string[];
   detected: DetectedRegion;
 }): RegionFilter | null {
-  if (!input.detected.province?.trim() && !input.detected.city?.trim()) {
-    return null;
-  }
-
-  const province = matchAdminName(
-    input.provinces,
-    input.detected.province ?? input.detected.city,
-    normalizeProvinceName,
-  );
+  const province =
+    matchAdminName(
+      input.provinces,
+      input.detected.province,
+      normalizeProvinceName,
+    ) ??
+    (input.detected.city && isMunicipalityName(input.detected.city)
+      ? matchAdminName(
+          input.provinces,
+          input.detected.city,
+          normalizeProvinceName,
+        )
+      : null) ??
+    provinceFromAdcode(input.provinces, input.detected.adcode);
   if (!province) return null;
+
+  const cities =
+    input.cities &&
+    (!input.citiesProvince ||
+      normalizeProvinceName(input.citiesProvince) ===
+        normalizeProvinceName(province))
+      ? input.cities
+      : undefined;
 
   const rawCity = input.detected.city?.trim() ?? "";
   const cityLooksLikeProvince =
     rawCity !== "" &&
     normalizeProvinceName(rawCity) === normalizeProvinceName(province) &&
     normalizeCityName(rawCity) !== normalizeProvinceName(province);
-  const cityNeedle = rawCity && !cityLooksLikeProvince ? normalizeCityName(rawCity) : "";
+  const cityNeedle =
+    rawCity && !cityLooksLikeProvince ? normalizeCityName(rawCity) : "";
   const matchedCity = cityNeedle
-    ? input.cities?.find(
+    ? cities?.find(
         ([key, label]) =>
           normalizeCityName(key) === cityNeedle ||
           normalizeCityName(label) === cityNeedle,
@@ -430,8 +560,11 @@ export function resolveRegionFromLists(input: {
 
   const rawDistrict = input.detected.district?.trim() ?? "";
   const district = rawDistrict
-    ? (matchAdminName(input.districts ?? [], rawDistrict, normalizeDistrictName) ??
-      rawDistrict)
+    ? (matchAdminName(
+        input.districts ?? [],
+        rawDistrict,
+        normalizeDistrictName,
+      ) ?? rawDistrict)
     : "";
 
   return { province, city, district };
