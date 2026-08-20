@@ -285,16 +285,31 @@ export function mergeLiveLocations(
   return live.map((raw) => {
     const hash = addressHash(raw.address);
     const cached = cacheByPlace.get(raw.placeId);
-    if (cached?.addressHash === hash && hasUsableCoordinates(cached)) {
+    const fallback = snapshotByPlace.get(raw.placeId);
+    const snapshotUsable =
+      fallback != null &&
+      fallback.addressHash === hash &&
+      fallback.longitude !== null &&
+      fallback.latitude !== null;
+    const cacheUsable =
+      cached != null &&
+      cached.addressHash === hash &&
+      hasUsableCoordinates(cached);
+
+    if (cached && cacheUsable) {
+      if (
+        snapshotUsable &&
+        fallback &&
+        cached.matchLevel === "未知" &&
+        fallback.matchLevel &&
+        fallback.matchLevel !== "未知"
+      ) {
+        return fromCoordinateSource(raw, hash, fallback);
+      }
       return fromCoordinateSource(raw, hash, cached);
     }
 
-    const fallback = snapshotByPlace.get(raw.placeId);
-    if (
-      fallback?.addressHash === hash &&
-      fallback.longitude !== null &&
-      fallback.latitude !== null
-    ) {
+    if (snapshotUsable) {
       return fromCoordinateSource(raw, hash, fallback);
     }
 
@@ -308,7 +323,7 @@ export function canAttemptGeocode(
   now = new Date(),
 ): boolean {
   if (!cached || cached.addressHash !== currentAddressHash) return true;
-  if (cached.status === "succeeded") return false;
+  if (cached.status === "succeeded") return cached.matchLevel === "未知";
   if (!cached.retryAfter) return true;
   return new Date(cached.retryAfter).getTime() <= now.getTime();
 }
@@ -331,6 +346,96 @@ export type DetectedRegion = {
   city: string | null;
   district: string | null;
 };
+
+export function normalizeDistrictName(value: string): string {
+  return value
+    .trim()
+    .replace(
+      /(特别行政区|自治县|自治旗|新区|矿区|区|县|市|旗|镇)$/u,
+      "",
+    );
+}
+
+function adminText(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (typeof item === "string" && item.trim()) return item.trim();
+    }
+  }
+  return null;
+}
+
+export function detectedRegionFromAmapResult(result: {
+  addressComponent?: unknown;
+  regeocode?: { addressComponent?: unknown };
+}): DetectedRegion {
+  const raw = result.addressComponent ?? result.regeocode?.addressComponent;
+  const component =
+    raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const province = adminText(component.province);
+  const city = adminText(component.city);
+  const provinceIsMunicipality = province != null && /市$/u.test(province);
+  return {
+    province,
+    city: city ?? (provinceIsMunicipality ? province : null),
+    district: adminText(component.district),
+  };
+}
+
+function matchAdminName(
+  options: readonly string[],
+  raw: string | null | undefined,
+  normalize: (value: string) => string,
+): string | null {
+  if (!raw?.trim()) return null;
+  const needle = normalize(raw);
+  return options.find((item) => normalize(item) === needle) ?? null;
+}
+
+export function resolveRegionFromLists(input: {
+  provinces: readonly string[];
+  cities?: ReadonlyArray<readonly [string, string]>;
+  districts?: readonly string[];
+  detected: DetectedRegion;
+}): RegionFilter | null {
+  if (!input.detected.province?.trim() && !input.detected.city?.trim()) {
+    return null;
+  }
+
+  const province = matchAdminName(
+    input.provinces,
+    input.detected.province ?? input.detected.city,
+    normalizeProvinceName,
+  );
+  if (!province) return null;
+
+  const rawCity = input.detected.city?.trim() ?? "";
+  const cityLooksLikeProvince =
+    rawCity !== "" &&
+    normalizeProvinceName(rawCity) === normalizeProvinceName(province) &&
+    normalizeCityName(rawCity) !== normalizeProvinceName(province);
+  const cityNeedle = rawCity && !cityLooksLikeProvince ? normalizeCityName(rawCity) : "";
+  const matchedCity = cityNeedle
+    ? input.cities?.find(
+        ([key, label]) =>
+          normalizeCityName(key) === cityNeedle ||
+          normalizeCityName(label) === cityNeedle,
+      )
+    : undefined;
+  const city =
+    matchedCity?.[0] ||
+    cityNeedle ||
+    (/市$/u.test(input.detected.province?.trim() ?? "") ? province : "");
+
+  const rawDistrict = input.detected.district?.trim() ?? "";
+  const district = rawDistrict
+    ? (matchAdminName(input.districts ?? [], rawDistrict, normalizeDistrictName) ??
+      rawDistrict)
+    : "";
+
+  return { province, city, district };
+}
 
 export function resolveDetectedRegion(
   stores: EnrichedLocation[],
@@ -481,7 +586,15 @@ export function resolveCitySelection(
   selectedCity: string,
   preferredCity: string = FINDER_DEFAULT_REGION.city,
 ): string {
-  if (cities.some(([key]) => key === selectedCity)) return selectedCity;
+  const selected = normalizeCityName(selectedCity);
+  const matched = cities.find(
+    ([key, label]) =>
+      key === selectedCity ||
+      (selected !== "" &&
+        (normalizeCityName(key) === selected ||
+          normalizeCityName(label) === selected)),
+  );
+  if (matched) return matched[0];
   return (
     cities.find(([key]) => key === preferredCity)?.[0] ?? cities[0]?.[0] ?? ""
   );

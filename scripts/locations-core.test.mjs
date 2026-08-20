@@ -19,6 +19,8 @@ import {
   provincesFromStores,
   resolveCitySelection,
   resolveDetectedRegion,
+  resolveRegionFromLists,
+  detectedRegionFromAmapResult,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
 
@@ -164,6 +166,90 @@ test("province change keeps a city selected instead of going through an empty ci
   assert.notEqual(resolveCitySelection(zhejiangCities, ""), "");
 });
 
+test("AMap locate payloads map onto split province/city/district lists", () => {
+  const provinces = ["广东", "浙江", "北京"];
+  const guangzhouCities = [
+    ["广州", "广州市"],
+    ["深圳", "深圳市"],
+  ];
+
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      cities: guangzhouCities,
+      districts: ["番禺区", "天河区"],
+      detected: {
+        province: "广东省",
+        city: "广州市",
+        district: "天河区",
+      },
+    }),
+    { province: "广东", city: "广州", district: "天河区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      cities: guangzhouCities,
+      districts: ["番禺区", "天河区"],
+      detected: { province: "广东省", city: "广州市", district: "天河" },
+    }),
+    { province: "广东", city: "广州", district: "天河区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      detected: { province: "浙江省", city: "杭州市", district: "西湖区" },
+    }),
+    { province: "浙江", city: "杭州", district: "西湖区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      detected: { province: "北京市", city: null, district: "朝阳区" },
+    }),
+    { province: "北京", city: "北京", district: "朝阳区" },
+  );
+  assert.deepEqual(
+    resolveRegionFromLists({
+      provinces,
+      cities: guangzhouCities,
+      detected: { province: "广东省", city: null, district: "南山区" },
+    }),
+    { province: "广东", city: "", district: "南山区" },
+  );
+  assert.equal(
+    resolveRegionFromLists({
+      provinces,
+      detected: { province: null, city: null, district: null },
+    }),
+    null,
+  );
+  assert.equal(resolveCitySelection(guangzhouCities, "广州市"), "广州");
+
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      addressComponent: {
+        province: "广东省",
+        city: [],
+        district: "番禺区",
+      },
+    }),
+    { province: "广东省", city: null, district: "番禺区" },
+  );
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      regeocode: {
+        addressComponent: {
+          province: "浙江省",
+          city: "杭州市",
+          district: "西湖区",
+        },
+      },
+    }),
+    { province: "浙江省", city: "杭州市", district: "西湖区" },
+  );
+});
+
 test("finder defaults to Panyu and precise location resolves all cascade levels", () => {
   assert.deepEqual(FINDER_DEFAULT_REGION, {
     province: "广东",
@@ -221,6 +307,39 @@ test("database coordinate wins over snapshot when both match", () => {
   assert.equal(merged.longitude, 114.1);
 });
 
+test("unknown cache yields to a more precise snapshot pin", () => {
+  const unknownCache = [
+    {
+      placeId: raw.placeId,
+      sourceAddress: raw.address,
+      addressHash: enriched.addressHash,
+      province: raw.province,
+      city: "广州市",
+      adcode: "440113",
+      citycode: "020",
+      district: "番禺区",
+      matchLevel: "未知",
+      longitude: 113.34913,
+      latitude: 23.006183,
+      status: "succeeded",
+      attemptCount: 1,
+      retryAfter: null,
+    },
+  ];
+  const snapshot = [
+    {
+      ...enriched,
+      matchLevel: "兴趣点",
+      longitude: 113.331817,
+      latitude: 22.992772,
+    },
+  ];
+  const [merged] = mergeLiveLocations([raw], unknownCache, snapshot);
+  assert.equal(merged.longitude, 113.331817);
+  assert.equal(merged.latitude, 22.992772);
+  assert.equal(merged.matchLevel, "兴趣点");
+});
+
 test("cross-province geocodes are discarded and the address city remains visible", () => {
   const wrongProvinceCache = [
     {
@@ -272,6 +391,13 @@ test("geocode retry policy reuses success, invalidates changes, and honors coold
   assert.equal(
     canAttemptGeocode({ ...base, status: "succeeded" }, enriched.addressHash),
     false,
+  );
+  assert.equal(
+    canAttemptGeocode(
+      { ...base, status: "succeeded", matchLevel: "未知" },
+      enriched.addressHash,
+    ),
+    true,
   );
   assert.equal(
     canAttemptGeocode(

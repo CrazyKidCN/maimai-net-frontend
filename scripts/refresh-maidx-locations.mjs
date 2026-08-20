@@ -24,9 +24,10 @@ const defaultOutput = resolve(
 );
 const retryDelayMs = 24 * 60 * 60 * 1_000;
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const options = {
     dryRun: false,
+    force: false,
     concurrency: 4,
     limit: Infinity,
     minIntervalMs: 400,
@@ -35,6 +36,7 @@ function parseArgs(argv) {
   };
   for (const arg of argv) {
     if (arg === "--dry-run") options.dryRun = true;
+    else if (arg === "--force") options.force = true;
     else if (arg.startsWith("--concurrency="))
       options.concurrency = Number(arg.slice(14));
     else if (arg.startsWith("--limit=")) options.limit = Number(arg.slice(8));
@@ -228,13 +230,15 @@ async function main() {
     for (const item of databaseCache) cacheByPlace.set(item.placeId, item);
 
     const now = new Date();
-    const pending = live.filter((raw) =>
-      canAttemptGeocode(
-        cacheByPlace.get(raw.placeId),
-        addressHash(raw.address),
-        now,
-      ),
-    );
+    const pending = options.force
+      ? live
+      : live.filter((raw) =>
+          canAttemptGeocode(
+            cacheByPlace.get(raw.placeId),
+            addressHash(raw.address),
+            now,
+          ),
+        );
     const selected = pending.slice(0, options.limit);
     console.log(
       JSON.stringify({
@@ -244,6 +248,7 @@ async function main() {
         selected: selected.length,
         database: Boolean(pool),
         dryRun: options.dryRun,
+        force: options.force,
         transport: upstream.transport,
       }),
     );
@@ -258,6 +263,8 @@ async function main() {
 
     let completed = 0;
     let failed = 0;
+    let poiHits = 0;
+    let addressHits = 0;
     let rateLimitChain = Promise.resolve();
     let nextRequestAt = 0;
     const waitForRateSlot = () => {
@@ -276,12 +283,15 @@ async function main() {
         await waitForRateSlot();
         const geocode = await geocodeWahlapLocation(raw, {
           key,
+          timeoutMs: 15_000,
           requestJson:
             upstream.transport === "curl"
               ? (url, params) =>
                   curlJson(url, params, { sensitiveValues: [key] })
               : undefined,
         });
+        if (geocode.source === "poi") poiHits += 1;
+        else addressHits += 1;
         await saveSuccess(pool, raw, hash, geocode);
         cacheByPlace.set(raw.placeId, {
           placeId: raw.placeId,
@@ -319,7 +329,13 @@ async function main() {
       completed += 1;
       if (completed % 50 === 0 || completed === selected.length) {
         console.log(
-          JSON.stringify({ completed, total: selected.length, failed }),
+          JSON.stringify({
+            completed,
+            total: selected.length,
+            failed,
+            poiHits,
+            addressHits,
+          }),
         );
       }
     });
@@ -343,9 +359,13 @@ async function main() {
     console.log(
       JSON.stringify({
         output: options.output,
+        snapshotAt: output.snapshotAt,
+        stores: locations.length,
         geocoded: locations.filter((item) => item.longitude !== null).length,
         missing: locations.filter((item) => item.longitude === null).length,
         failed,
+        poiHits,
+        addressHits,
       }),
     );
   } finally {
@@ -353,9 +373,14 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(
-    error instanceof Error ? error.message : "Location refresh failed",
-  );
-  process.exitCode = 1;
-});
+const isMain =
+  Boolean(process.argv[1]) &&
+  fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+if (isMain) {
+  main().catch((error) => {
+    console.error(
+      error instanceof Error ? error.message : "Location refresh failed",
+    );
+    process.exitCode = 1;
+  });
+}

@@ -1,6 +1,11 @@
-import { isAdcodeInProvince } from "../src/lib/locations/model.ts";
+import {
+  inferCityFromAddress,
+  isAdcodeInProvince,
+  normalizeCityName,
+} from "../src/lib/locations/model.ts";
 
 const AMAP_GEOCODE_URL = "https://restapi.amap.com/v3/geocode/geo";
+const AMAP_PLACE_URL = "https://restapi.amap.com/v3/place/text";
 
 function asText(value) {
   if (typeof value === "string" && value.trim()) return value.trim();
@@ -11,55 +16,9 @@ function asText(value) {
   return null;
 }
 
-export async function geocodeWahlapLocation(location, options) {
-  const { key, fetchImpl = fetch, requestJson, timeoutMs = 8_000 } = options;
-  if (!key?.trim())
-    throw new Error(
-      "Missing required server environment variable: AMAP_WEB_SERVICE_KEY",
-    );
-
-  const url = new URL(AMAP_GEOCODE_URL);
-  url.searchParams.set("key", key);
-  url.searchParams.set("address", `${location.province}${location.address}`);
-  url.searchParams.set("output", "JSON");
-
-  if (requestJson) {
-    const body = await requestJson(AMAP_GEOCODE_URL, {
-      key,
-      address: `${location.province}${location.address}`,
-      output: "JSON",
-    });
-    return parseGeocodeBody(body, location);
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetchImpl(url, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(
-        `AMap geocoding request failed with HTTP ${response.status}`,
-      );
-    }
-    return parseGeocodeBody(await response.json(), location);
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new Error("AMap geocoding timed out");
-    }
-    throw error;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function parseGeocodeBody(body, location) {
-  const first = Array.isArray(body?.geocodes) ? body.geocodes[0] : undefined;
-  if (body?.status !== "1" || !first || typeof first.location !== "string") {
-    const code = typeof body?.infocode === "string" ? body.infocode : "unknown";
-    throw new Error(`AMap geocoding failed (${code})`);
-  }
-
-  const [longitudeText, latitudeText] = first.location.split(",");
+function parseLngLat(locationText) {
+  if (typeof locationText !== "string") return null;
+  const [longitudeText, latitudeText] = locationText.split(",");
   const longitude = Number(longitudeText);
   const latitude = Number(latitudeText);
   if (
@@ -70,6 +29,156 @@ function parseGeocodeBody(body, location) {
     latitude < -90 ||
     latitude > 90
   ) {
+    return null;
+  }
+  return { longitude, latitude };
+}
+
+function poiMatchesProvince(province, poi) {
+  const adcode = asText(poi?.adcode);
+  if (adcode) return isAdcodeInProvince(province, adcode);
+  const pname = asText(poi?.pname);
+  if (!pname) return true;
+  const stem = province
+    .trim()
+    .replace(/(省|市|壮族自治区|回族自治区|维吾尔自治区|自治区)$/u, "");
+  return !stem || pname.includes(stem);
+}
+
+const RATE_LIMIT_INFOCODES = new Set(["10004", "10021", "10044"]);
+
+function isRateLimited(body) {
+  return body?.status === "0" && RATE_LIMIT_INFOCODES.has(String(body?.infocode));
+}
+
+async function requestAmapJson(url, params, options) {
+  const {
+    fetchImpl = fetch,
+    requestJson,
+    timeoutMs = 8_000,
+    maxRateLimitRetries = 5,
+  } = options;
+
+  for (let attempt = 0; ; attempt += 1) {
+    let body;
+    if (requestJson) {
+      body = await requestJson(url, params);
+    } else {
+      const target = new URL(url);
+      for (const [name, value] of Object.entries(params)) {
+        if (value != null) target.searchParams.set(name, String(value));
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetchImpl(target, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(
+            `AMap geocoding request failed with HTTP ${response.status}`,
+          );
+        }
+        body = await response.json();
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          throw new Error("AMap geocoding timed out");
+        }
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    if (!isRateLimited(body) || attempt >= maxRateLimitRetries) return body;
+    await new Promise((resolve) =>
+      setTimeout(resolve, 2_000 * 2 ** attempt),
+    );
+  }
+}
+
+function parsePlaceBody(body, location) {
+  const pois = Array.isArray(body?.pois) ? body.pois : [];
+  if (body?.status !== "1" || pois.length === 0) return null;
+
+  for (const poi of pois) {
+    const coords = parseLngLat(poi?.location);
+    if (!coords || !poiMatchesProvince(location.province, poi)) continue;
+    const city =
+      asText(poi.cityname) ??
+      inferCityFromAddress(location.address, location.province) ??
+      location.province;
+    return {
+      city,
+      adcode: asText(poi.adcode),
+      citycode: asText(poi.citycode),
+      district: asText(poi.adname),
+      matchLevel: "兴趣点",
+      longitude: coords.longitude,
+      latitude: coords.latitude,
+    };
+  }
+  return null;
+}
+
+async function searchPlace(location, options) {
+  const keywords = asText(location.arcadeName);
+  if (!keywords) return null;
+
+  const city = normalizeCityName(
+    inferCityFromAddress(location.address, location.province) ??
+      location.province,
+  );
+  try {
+    const body = await requestAmapJson(
+      AMAP_PLACE_URL,
+      {
+        key: options.key,
+        keywords,
+        city,
+        citylimit: "true",
+        offset: "5",
+        output: "JSON",
+      },
+      options,
+    );
+    return parsePlaceBody(body, location);
+  } catch {
+    return null;
+  }
+}
+
+export async function geocodeWahlapLocation(location, options) {
+  const { key } = options;
+  if (!key?.trim())
+    throw new Error(
+      "Missing required server environment variable: AMAP_WEB_SERVICE_KEY",
+    );
+
+  const place = await searchPlace(location, options);
+  if (place) return { ...place, source: "poi" };
+
+  const address = `${location.province}${location.address}`;
+  const body = await requestAmapJson(
+    AMAP_GEOCODE_URL,
+    {
+      key,
+      address,
+      output: "JSON",
+    },
+    options,
+  );
+  return { ...parseGeocodeBody(body, location), source: "address" };
+}
+
+function parseGeocodeBody(body, location) {
+  const first = Array.isArray(body?.geocodes) ? body.geocodes[0] : undefined;
+  if (body?.status !== "1" || !first || typeof first.location !== "string") {
+    const code = typeof body?.infocode === "string" ? body.infocode : "unknown";
+    throw new Error(`AMap geocoding failed (${code})`);
+  }
+
+  const coords = parseLngLat(first.location);
+  if (!coords) {
     throw new Error("AMap geocoding returned invalid coordinates");
   }
 
@@ -85,8 +194,8 @@ function parseGeocodeBody(body, location) {
     citycode: asText(first.citycode),
     district: asText(first.district),
     matchLevel: asText(first.level),
-    longitude,
-    latitude,
+    longitude: coords.longitude,
+    latitude: coords.latitude,
   };
 }
 
