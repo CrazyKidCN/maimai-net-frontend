@@ -90,6 +90,20 @@ test("uncached addresses retain an inferred city without inventing coordinates",
     "天河区",
   );
   assert.equal(
+    inferCityFromAddress(
+      "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
+      "广东",
+    ),
+    "广州市",
+  );
+  assert.equal(
+    inferDistrictFromAddress(
+      "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
+      "广东",
+    ),
+    "天河区",
+  );
+  assert.equal(
     inferDistrictFromAddress("北京市朝阳区测试路1号", "北京"),
     "朝阳区",
   );
@@ -604,6 +618,24 @@ test("arcade brand tokens ignore city district suffixes and unmatched law-firm n
     ["stellamellowdy", "星律"].sort(),
   );
   assert.equal(streetTokenFromAddress(jinwanWahlap.address, "广东"), "敏德巷");
+  assert.equal(
+    streetTokenFromAddress(
+      "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
+      "广东",
+    ),
+    "中山大道",
+  );
+  assert.equal(
+    streetTokenFromAddress("广州市番禺区东方白云花园56号铺", "广东"),
+    "东方白云花园",
+  );
+  assert.deepEqual(
+    brandTokensFromArcade("宝贝王广州天河欢乐颂店", {
+      province: "广东",
+      address: "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
+    }).sort(),
+    ["宝贝王", "欢乐颂"].sort(),
+  );
   assert.equal(
     poiNameAgreesWithArcade(
       jinwanWahlap.arcadeName,

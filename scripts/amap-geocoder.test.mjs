@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { geocodeWahlapLocation, mapWithConcurrency } from "./amap-geocoder.mjs";
+import {
+  geocodeAddressQuery,
+  geocodeWahlapLocation,
+  mapWithConcurrency,
+} from "./amap-geocoder.mjs";
 
 const location = {
   province: "广东",
@@ -430,4 +434,159 @@ test("geocoder rejects 星-fuzzy law firms and uses 敏德巷 in 金湾区", asy
   assert.equal(result.district, "金湾区");
   assert.equal(result.longitude, 113.395225);
   assert.equal(result.latitude, 22.043275);
+});
+
+test("geocode address query uses 省 and does not prefix 广东 onto 广州市", () => {
+  assert.equal(
+    geocodeAddressQuery({
+      province: "广东",
+      address: "广州市番禺区东方白云花园56号铺",
+    }),
+    "广东省广州市番禺区东方白云花园56号铺",
+  );
+  assert.equal(
+    geocodeAddressQuery({
+      province: "广东",
+      address: "广东省珠海市金湾区三灶镇敏德巷9号商铺",
+    }),
+    "广东省珠海市金湾区三灶镇敏德巷9号商铺",
+  );
+  assert.equal(
+    geocodeAddressQuery({
+      province: "广东",
+      address: "广东省广州天河区中山大道1116号",
+    }),
+    "广东省广州天河区中山大道1116号",
+  );
+});
+
+test("geocoder searches 广州 not 广东 when the address omits 市", async () => {
+  const cities = [];
+  const result = await geocodeWahlapLocation(
+    {
+      placeId: "4552",
+      province: "广东",
+      arcadeName: "宝贝王广州天河欢乐颂店",
+      address: "广东省广州天河区中山大道1116号欢乐颂三楼宝贝王乐园",
+    },
+    {
+      key: "test",
+      fetchImpl: async (url) => {
+        if (url.pathname.endsWith("/v3/place/text")) {
+          cities.push(url.searchParams.get("city"));
+          return Response.json({
+            status: "1",
+            pois: [
+              {
+                name: "宝贝王乐园",
+                pname: "广东省",
+                cityname: "广州市",
+                adname: "天河区",
+                adcode: "440106",
+                location: "113.420525,23.115825",
+              },
+            ],
+          });
+        }
+        throw new Error("address geocode should not run");
+      },
+    },
+  );
+  assert.deepEqual(cities, ["广州"]);
+  assert.equal(result.source, "poi");
+  assert.equal(result.district, "天河区");
+  assert.equal(result.longitude, 113.420525);
+});
+
+test("geocoder uses 东方白云花园 in 番禺区 instead of a 白云 区县 pin", async () => {
+  const queries = [];
+  const result = await geocodeWahlapLocation(
+    {
+      placeId: "4973",
+      province: "广东",
+      arcadeName: "星界玩家广州番禺白云花园店",
+      address: "广州市番禺区东方白云花园56号铺",
+    },
+    {
+      key: "test",
+      fetchImpl: async (url) => {
+        if (url.pathname.endsWith("/v3/place/text")) {
+          queries.push({
+            city: url.searchParams.get("city"),
+            keywords: url.searchParams.get("keywords"),
+          });
+          const keywords = url.searchParams.get("keywords");
+          if (keywords?.includes("东方白云花园")) {
+            return Response.json({
+              status: "1",
+              pois: [
+                {
+                  name: "东方白云花园",
+                  pname: "广东省",
+                  cityname: "广州市",
+                  adname: "番禺区",
+                  adcode: "440113",
+                  location: "113.389467,22.948761",
+                },
+              ],
+            });
+          }
+          return Response.json({
+            status: "1",
+            pois: [
+              {
+                name: "白云家园",
+                pname: "广东省",
+                cityname: "广州市",
+                adname: "白云区",
+                adcode: "440111",
+                location: "113.323897,23.178478",
+              },
+            ],
+          });
+        }
+        throw new Error("address geocode should not run when 东方白云花园 hits");
+      },
+    },
+  );
+  assert.deepEqual(queries.at(-1), {
+    city: "番禺区",
+    keywords: "东方白云花园",
+  });
+  assert.equal(result.source, "poi");
+  assert.equal(result.district, "番禺区");
+  assert.equal(result.longitude, 113.389467);
+  assert.equal(result.latitude, 22.948761);
+});
+
+test("geocoder rejects a county-level pin in the wrong district", async () => {
+  await assert.rejects(
+    geocodeWahlapLocation(
+      { province: "广东", address: "广州市番禺区市桥测试1号" },
+      {
+        key: "test",
+        fetchImpl: async (url) => {
+          assert.equal(url.pathname.endsWith("/v3/geocode/geo"), true);
+          assert.equal(
+            url.searchParams.get("address"),
+            "广东省广州市番禺区市桥测试1号",
+          );
+          return Response.json({
+            status: "1",
+            geocodes: [
+              {
+                province: "广东省",
+                city: "广州市",
+                district: "白云区",
+                adcode: "440111",
+                location: "113.2732,23.157159",
+                level: "区县",
+              },
+            ],
+          });
+        },
+      },
+    ),
+    /different district/u,
+  );
 });

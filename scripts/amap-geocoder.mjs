@@ -231,7 +231,7 @@ export async function geocodeWahlapLocation(location, options) {
   const place = await searchPlace(location, options);
   if (place) return { ...place, source: "poi" };
 
-  const address = `${location.province}${location.address}`;
+  const address = geocodeAddressQuery(location);
   const body = await requestAmapJson(
     AMAP_GEOCODE_URL,
     {
@@ -241,10 +241,48 @@ export async function geocodeWahlapLocation(location, options) {
     },
     options,
   );
+  const parsed = parseGeocodeBody(body, location);
+  if (
+    geocodeContradictsAddress(location, parsed) &&
+    /^(省|市|区县|城市)$/u.test(parsed.matchLevel ?? "")
+  ) {
+    throw new Error("AMap geocoding returned a different district");
+  }
   return {
-    ...alignGeocodeWithAddress(location, parseGeocodeBody(body, location)),
+    ...alignGeocodeWithAddress(location, parsed),
     source: "address",
   };
+}
+
+export function geocodeAddressQuery(location) {
+  const address = String(location.address ?? "").trim();
+  const province = String(location.province ?? "").trim();
+  const stem = province.replace(
+    /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/u,
+    "",
+  );
+  if (!address) return province;
+  if (!stem) return address;
+  if (
+    address.startsWith(`${stem}省`) ||
+    address.startsWith(`${stem}市`) ||
+    address.startsWith(`${stem}特别行政区`) ||
+    address.startsWith(`${stem}壮族自治区`) ||
+    address.startsWith(`${stem}回族自治区`) ||
+    address.startsWith(`${stem}维吾尔自治区`) ||
+    address.startsWith(`${stem}自治区`)
+  ) {
+    return address;
+  }
+  if (address.startsWith(stem)) {
+    return `${stem}省${address.slice(stem.length)}`;
+  }
+  const prefix = /^(北京|上海|天津|重庆)$/u.test(stem)
+    ? `${stem}市`
+    : /自治区$/u.test(province)
+      ? province
+      : `${stem}省`;
+  return `${prefix}${address}`;
 }
 
 function parseGeocodeBody(body, location) {

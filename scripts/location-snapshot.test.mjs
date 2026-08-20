@@ -74,13 +74,13 @@ test("snapshot keeps Guangzhou stores in the address district instead of a names
     {
       placeId: "4552",
       district: "天河区",
-      box: { minLng: 113.35, maxLng: 113.48, minLat: 23.08, maxLat: 23.18 },
+      box: { minLng: 113.41, maxLng: 113.43, minLat: 23.11, maxLat: 23.13 },
       forbidden: { longitude: 113.422482, latitude: 22.518655 },
     },
     {
       placeId: "4973",
       district: "番禺区",
-      box: { minLng: 113.28, maxLng: 113.45, minLat: 22.9, maxLat: 23.04 },
+      box: { minLng: 113.37, maxLng: 113.41, minLat: 22.93, maxLat: 22.97 },
       forbidden: { longitude: 113.323897, latitude: 23.178478 },
     },
     {

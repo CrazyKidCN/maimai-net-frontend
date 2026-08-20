@@ -284,8 +284,15 @@ export function inferCityFromAddress(
   }
 
   const remainder = remainderAfterProvince(address, province);
-  return remainder?.match(/^(.{2,20}?(?:自治州|地区|盟|市))/u)?.[1] ?? null;
+  if (!remainder) return null;
+  const named = remainder.match(/^(.{2,20}?(?:自治州|地区|盟|市))/u)?.[1];
+  if (named) return named;
+  const implied = remainder.match(IMPLIED_CITY_BEFORE_DISTRICT);
+  return implied ? `${implied[1]}市` : null;
 }
+
+const IMPLIED_CITY_BEFORE_DISTRICT =
+  /^([\u4e00-\u9fff]{2,4})((?:[\u4e00-\u9fff]{2}(?:新区|区)|[\u4e00-\u9fff]{1,2}县))/u;
 
 const ADMIN_DISTRICT_IN_ADDRESS =
   /^([\u4e00-\u9fff]{1,6}?(?:自治县|自治旗|新区|矿区|区|县))/u;
@@ -331,10 +338,8 @@ export function inferDistrictFromAddress(
   if (city && remainder.startsWith(city)) {
     afterCity = remainder.slice(city.length);
   } else {
-    // "南京江宁区" — the city 市 suffix is often omitted before a district.
-    const impliedCity = remainder.match(
-      /^([\u4e00-\u9fff]{2,4})((?:[\u4e00-\u9fff]{2}(?:新区|区)|[\u4e00-\u9fff]{1,2}县))/u,
-    );
+    // "南京江宁区" / "广州天河区" — the city 市 suffix is often omitted.
+    const impliedCity = remainder.match(IMPLIED_CITY_BEFORE_DISTRICT);
     afterCity = impliedCity
       ? remainder.slice(impliedCity[1].length)
       : remainder;
@@ -363,13 +368,21 @@ export function streetTokenFromAddress(
   const city = inferCityFromAddress(address, province);
   const district = inferDistrictFromAddress(address, province);
   let text = remainder;
-  if (city && text.startsWith(city)) text = text.slice(city.length);
+  if (city) {
+    if (text.startsWith(city)) text = text.slice(city.length);
+    else {
+      const stem = normalizeCityName(city);
+      if (stem && text.startsWith(stem)) text = text.slice(stem.length);
+    }
+  }
   if (district && text.startsWith(district)) text = text.slice(district.length);
-  return (
-    [...text.matchAll(/([\u4e00-\u9fff]{2}巷)/gu)].at(-1)?.[1] ??
-    text.match(/([\u4e00-\u9fff]{2,8}(?:弄|路|街|大道))/u)?.[1] ??
-    null
-  );
+  const alley = [...text.matchAll(/([\u4e00-\u9fff]{2}巷)/gu)].at(-1)?.[1];
+  if (alley) return alley;
+  const road = text.match(/([\u4e00-\u9fff]{2,8}(?:大道|路|街|弄))/u)?.[1];
+  if (road) return road;
+  const venues = [...text.matchAll(/([\u4e00-\u9fff]{2,8}(?:花园|广场|中心))/gu)];
+  if (venues.length === 0) return null;
+  return venues.map((match) => match[1]).sort((a, b) => b.length - a.length)[0];
 }
 
 export function brandTokensFromArcade(
