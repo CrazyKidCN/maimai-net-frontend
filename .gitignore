@@ -12,3 +12,9 @@ coverage/
 !.env.example
 .DS_Store
 *.local
+
+# Keep project-owned PWA assets visible even when a global rule ignores public/.
+!public/
+!public/manifest.webmanifest
+!public/icons/
+!public/icons/*.png
