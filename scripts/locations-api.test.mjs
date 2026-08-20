@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getLocationResponse } from "../src/lib/locations/service.server.ts";
+import {
+  getLocationCitiesResponse,
+  getLocationDistrictsResponse,
+  getLocationProvincesResponse,
+  getLocationResponse,
+} from "../src/lib/locations/service.server.ts";
 import { handleAmapServiceProxy } from "../src/lib/locations/amap-proxy.server.ts";
 import { addressHash } from "../src/lib/locations/model.ts";
 
@@ -33,24 +38,36 @@ const snapshot = {
 const noCache = async () => [];
 
 test("valid live data merges snapshot coordinates and exposes uncached stores", async () => {
-  const newStore = { ...raw, id: "2", placeId: "place-2", arcadeName: "新店" };
-  const result = await getLocationResponse({
-    snapshot,
-    listCache: noCache,
-    fetchImpl: async () => Response.json([raw, newStore]),
-  });
+  const newStore = {
+    ...raw,
+    id: "2",
+    placeId: "place-2",
+    arcadeName: "新店",
+    address: "上海市测试路 2 号",
+  };
+  const result = await getLocationResponse(
+    { province: "上海市", city: "上海市" },
+    {
+      snapshot,
+      listCache: noCache,
+      fetchImpl: async () => Response.json([raw, newStore]),
+    },
+  );
   assert.equal(result.source, "live");
   assert.equal(result.locations[0].longitude, 121.47);
   assert.equal(result.locations[1].longitude, null);
 });
 
 test("changed address invalidates snapshot coordinates", async () => {
-  const moved = { ...raw, address: "测试路 2 号" };
-  const result = await getLocationResponse({
-    snapshot,
-    listCache: noCache,
-    fetchImpl: async () => Response.json([moved]),
-  });
+  const moved = { ...raw, address: "上海市测试路 2 号" };
+  const result = await getLocationResponse(
+    { province: "上海市", city: "上海市" },
+    {
+      snapshot,
+      listCache: noCache,
+      fetchImpl: async () => Response.json([moved]),
+    },
+  );
   assert.equal(result.source, "live");
   assert.equal(result.locations[0].longitude, null);
 });
@@ -61,34 +78,117 @@ for (const [name, fetchImpl] of [
   ["upstream error", async () => new Response("no", { status: 503 })],
 ]) {
   test(`${name} live data falls back to snapshot`, async () => {
-    const result = await getLocationResponse({
-      snapshot,
-      listCache: noCache,
-      fetchImpl,
-    });
+    const result = await getLocationResponse(
+      { province: "上海市", city: "上海市" },
+      {
+        snapshot,
+        listCache: noCache,
+        fetchImpl,
+      },
+    );
     assert.equal(result.source, "snapshot");
     assert.deepEqual(result.locations, snapshot.locations);
   });
 }
 
 test("timeout falls back to snapshot", async () => {
-  const result = await getLocationResponse({
-    snapshot,
-    timeoutMs: 5,
-    listCache: noCache,
-    fetchImpl: async (_url, init) =>
-      await new Promise((_resolve, reject) => {
-        const keepAlive = setTimeout(
-          () => reject(new Error("test fetch did not abort")),
-          100,
-        );
-        init.signal.addEventListener("abort", () => {
-          clearTimeout(keepAlive);
-          reject(init.signal.reason);
-        });
-      }),
-  });
+  const result = await getLocationResponse(
+    { province: "上海市", city: "上海市" },
+    {
+      snapshot,
+      timeoutMs: 5,
+      listCache: noCache,
+      fetchImpl: async (_url, init) =>
+        await new Promise((_resolve, reject) => {
+          const keepAlive = setTimeout(
+            () => reject(new Error("test fetch did not abort")),
+            100,
+          );
+          init.signal.addEventListener("abort", () => {
+            clearTimeout(keepAlive);
+            reject(init.signal.reason);
+          });
+        }),
+    },
+  );
   assert.equal(result.source, "snapshot");
+});
+
+test("location responses are restricted to the requested administrative region", async () => {
+  const otherStore = {
+    ...raw,
+    id: "2",
+    placeId: "place-2",
+    province: "广东",
+    address: "广东省广州市测试路 2 号",
+  };
+  const result = await getLocationResponse(
+    { province: "上海市", city: "上海市" },
+    {
+      snapshot: {
+        ...snapshot,
+        locations: [
+          snapshotStore,
+          {
+            ...snapshotStore,
+            ...otherStore,
+            addressHash: addressHash(otherStore.address),
+            city: "广州市",
+            adcode: "440100",
+          },
+        ],
+      },
+      listCache: noCache,
+      fetchImpl: async () => Response.json([raw, otherStore]),
+    },
+  );
+  assert.deepEqual(
+    result.locations.map((store) => store.placeId),
+    ["place-1"],
+  );
+});
+
+test("administrative responses cascade and omit store details", async () => {
+  const guangzhou = {
+    ...raw,
+    id: "2",
+    placeId: "place-2",
+    province: "广东",
+    arcadeName: "广东店",
+    address: "广东省广州市番禺区迎星东路 1 号",
+  };
+  const dependencies = {
+    snapshot: {
+      ...snapshot,
+      locations: [
+        snapshotStore,
+        {
+          ...snapshotStore,
+          ...guangzhou,
+          addressHash: addressHash(guangzhou.address),
+          city: "广州市",
+          adcode: "440100",
+          district: "番禺区",
+        },
+      ],
+    },
+    listCache: noCache,
+    fetchImpl: async () => Response.json([raw, guangzhou]),
+  };
+  const provinces = await getLocationProvincesResponse(dependencies);
+  const cities = await getLocationCitiesResponse("广东", dependencies);
+  const districts = await getLocationDistrictsResponse(
+    { province: "广东", city: "广州" },
+    dependencies,
+  );
+
+  assert.deepEqual(provinces.provinces, ["广东", "上海市"]);
+  assert.deepEqual(cities.cities, [{ city: "广州", label: "广州市" }]);
+  assert.deepEqual(districts.districts, ["番禺区"]);
+  assert.doesNotMatch(
+    JSON.stringify([provinces, cities, districts]),
+    /测试店|测试路|121\.47/u,
+  );
 });
 
 test("AMap proxy only forwards fixed service paths and never returns the security code", async () => {

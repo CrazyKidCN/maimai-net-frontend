@@ -59,10 +59,55 @@ export const locationApiResponseSchema = z.object({
   locations: z.array(enrichedLocationSchema),
 });
 
+const locationApiMetadataSchema = z.object({
+  source: z.enum(["live", "snapshot"]),
+  snapshotAt: z.iso.datetime(),
+});
+
+export const locationCitySchema = z.object({
+  city: requiredText,
+  label: requiredText,
+});
+
+export const locationProvincesApiResponseSchema = locationApiMetadataSchema.extend({
+  provinces: z.array(requiredText),
+});
+
+export const locationCitiesApiResponseSchema = locationApiMetadataSchema.extend({
+  cities: z.array(locationCitySchema),
+});
+
+export const locationDistrictsApiResponseSchema = locationApiMetadataSchema.extend({
+  districts: z.array(requiredText),
+});
+
+export const locationProvinceQuerySchema = z.object({
+  province: requiredText.max(64),
+});
+
+export const locationCityQuerySchema = locationProvinceQuerySchema.extend({
+  province: requiredText.max(64),
+  city: requiredText.max(64),
+});
+
+export const locationRegionQuerySchema = locationCityQuerySchema.extend({
+  district: z.string().trim().max(64).default(""),
+});
+
 export type WahlapLocation = z.infer<typeof wahlapLocationSchema>;
 export type EnrichedLocation = z.infer<typeof enrichedLocationSchema>;
 export type LocationSnapshot = z.infer<typeof locationSnapshotSchema>;
 export type LocationApiResponse = z.infer<typeof locationApiResponseSchema>;
+export type LocationCity = z.infer<typeof locationCitySchema>;
+export type LocationProvincesApiResponse = z.infer<
+  typeof locationProvincesApiResponseSchema
+>;
+export type LocationCitiesApiResponse = z.infer<
+  typeof locationCitiesApiResponseSchema
+>;
+export type LocationDistrictsApiResponse = z.infer<
+  typeof locationDistrictsApiResponseSchema
+>;
 
 export const FINDER_DEFAULT_REGION = {
   province: "广东",
@@ -70,8 +115,9 @@ export const FINDER_DEFAULT_REGION = {
   district: "番禺区",
 } as const;
 
-/** GCJ-02 coordinate for 广州市番禺区东环街迎星东路143号星力动漫产业园I1-I6. */
-export const FINDER_DEFAULT_CENTER = [113.375929, 22.970464] as const;
+/** GCJ-02 coordinate for 华立科技，广州市番禺区东环街迎星东路143号星力动漫产业园I1-I6. */
+export const FINDER_DEFAULT_CENTER = [113.375067, 22.971363] as const;
+export const FINDER_DEFAULT_ZOOM = 18;
 export const FINDER_LOCATION_RADIUS_METERS = 5_000;
 
 export type GeocodeCacheRecord = {
@@ -322,6 +368,43 @@ export type RegionFilter = {
   city: string;
   district?: string;
 };
+
+export function listLocationProvinces(stores: EnrichedLocation[]): string[] {
+  return [...new Set(
+    stores.filter((store) => store.city).map((store) => store.province.trim()),
+  )]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, "zh-CN"));
+}
+
+export function listLocationCities(
+  stores: EnrichedLocation[],
+  province: string,
+): LocationCity[] {
+  const cities = new Map<string, string>();
+  for (const store of stores) {
+    if (store.province.trim() !== province.trim() || !store.city) continue;
+    const city = normalizeCityName(store.city);
+    if (city) cities.set(city, store.city.trim());
+  }
+
+  return [...cities.entries()]
+    .map(([city, label]) => ({ city, label }))
+    .sort((a, b) => a.label.localeCompare(b.label, "zh-CN"));
+}
+
+export function listLocationDistricts(
+  stores: EnrichedLocation[],
+  filter: Pick<RegionFilter, "province" | "city">,
+): string[] {
+  return [
+    ...new Set(
+      filterStoresByRegion(stores, filter)
+        .map((store) => store.district?.trim())
+        .filter((district): district is string => Boolean(district)),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "zh-CN"));
+}
 
 export function filterStoresByRegion(
   stores: EnrichedLocation[],

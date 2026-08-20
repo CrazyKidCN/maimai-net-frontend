@@ -18,6 +18,9 @@ import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SongsRouteImport } from './routes/songs'
 import { Route as AMapServiceSplatRouteImport } from './routes/[_]AMapService/$'
+import { Route as ApiLocationCitiesRouteImport } from './routes/api/location-cities'
+import { Route as ApiLocationDistrictsRouteImport } from './routes/api/location-districts'
+import { Route as ApiLocationProvincesRouteImport } from './routes/api/location-provinces'
 import { Route as ApiLocationsRouteImport } from './routes/api/locations'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -66,6 +69,21 @@ const AMapServiceSplatRoute = AMapServiceSplatRouteImport.update({
   path: '/_AMapService/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLocationCitiesRoute = ApiLocationCitiesRouteImport.update({
+  id: '/api/location-cities',
+  path: '/api/location-cities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLocationDistrictsRoute = ApiLocationDistrictsRouteImport.update({
+  id: '/api/location-districts',
+  path: '/api/location-districts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLocationProvincesRoute = ApiLocationProvincesRouteImport.update({
+  id: '/api/location-provinces',
+  path: '/api/location-provinces',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLocationsRoute = ApiLocationsRouteImport.update({
   id: '/api/locations',
   path: '/api/locations',
@@ -87,6 +105,9 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
   '/_AMapService/$': typeof AMapServiceSplatRoute
+  '/api/location-cities': typeof ApiLocationCitiesRoute
+  '/api/location-districts': typeof ApiLocationDistrictsRoute
+  '/api/location-provinces': typeof ApiLocationProvincesRoute
   '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -100,6 +121,9 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
   '/_AMapService/$': typeof AMapServiceSplatRoute
+  '/api/location-cities': typeof ApiLocationCitiesRoute
+  '/api/location-districts': typeof ApiLocationDistrictsRoute
+  '/api/location-provinces': typeof ApiLocationProvincesRoute
   '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -114,6 +138,9 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRoute
   '/_AMapService/$': typeof AMapServiceSplatRoute
+  '/api/location-cities': typeof ApiLocationCitiesRoute
+  '/api/location-districts': typeof ApiLocationDistrictsRoute
+  '/api/location-provinces': typeof ApiLocationProvincesRoute
   '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -129,6 +156,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/songs'
     | '/_AMapService/$'
+    | '/api/location-cities'
+    | '/api/location-districts'
+    | '/api/location-provinces'
     | '/api/locations'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -142,6 +172,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/songs'
     | '/_AMapService/$'
+    | '/api/location-cities'
+    | '/api/location-districts'
+    | '/api/location-provinces'
     | '/api/locations'
     | '/api/auth/$'
   id:
@@ -155,6 +188,9 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/songs'
     | '/_AMapService/$'
+    | '/api/location-cities'
+    | '/api/location-districts'
+    | '/api/location-provinces'
     | '/api/locations'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -169,6 +205,9 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SongsRoute: typeof SongsRoute
   AMapServiceSplatRoute: typeof AMapServiceSplatRoute
+  ApiLocationCitiesRoute: typeof ApiLocationCitiesRoute
+  ApiLocationDistrictsRoute: typeof ApiLocationDistrictsRoute
+  ApiLocationProvincesRoute: typeof ApiLocationProvincesRoute
   ApiLocationsRoute: typeof ApiLocationsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -238,6 +277,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AMapServiceSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/location-cities': {
+      id: '/api/location-cities'
+      path: '/api/location-cities'
+      fullPath: '/api/location-cities'
+      preLoaderRoute: typeof ApiLocationCitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/location-districts': {
+      id: '/api/location-districts'
+      path: '/api/location-districts'
+      fullPath: '/api/location-districts'
+      preLoaderRoute: typeof ApiLocationDistrictsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/location-provinces': {
+      id: '/api/location-provinces'
+      path: '/api/location-provinces'
+      fullPath: '/api/location-provinces'
+      preLoaderRoute: typeof ApiLocationProvincesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/locations': {
       id: '/api/locations'
       path: '/api/locations'
@@ -265,6 +325,9 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SongsRoute: SongsRoute,
   AMapServiceSplatRoute: AMapServiceSplatRoute,
+  ApiLocationCitiesRoute: ApiLocationCitiesRoute,
+  ApiLocationDistrictsRoute: ApiLocationDistrictsRoute,
+  ApiLocationProvincesRoute: ApiLocationProvincesRoute,
   ApiLocationsRoute: ApiLocationsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

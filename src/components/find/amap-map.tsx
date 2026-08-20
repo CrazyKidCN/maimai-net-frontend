@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   FINDER_DEFAULT_CENTER,
+  FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
   type DetectedRegion,
   type EnrichedLocation,
@@ -10,11 +11,19 @@ import {
 
 type Position = readonly [number, number];
 
+type AdministrativeRegion = {
+  province: string;
+  city: string;
+  district: string;
+};
+
 type AmapMapProps = {
   stores: EnrichedLocation[];
   selectedPlaceId: string | null;
   userPosition: Position | null;
   locateRequest: number;
+  region: AdministrativeRegion;
+  regionFocusRequest: number;
   onSelect: (placeId: string) => void;
   onLocateSuccess: (position: Position, region: DetectedRegion) => void;
   onLocateError: (message: string) => void;
@@ -57,6 +66,44 @@ function fitUserViewport(
   );
 }
 
+function boundaryPosition(value: any): Position | null {
+  const longitude = Number(value?.getLng?.() ?? value?.lng ?? value?.[0]);
+  const latitude = Number(value?.getLat?.() ?? value?.lat ?? value?.[1]);
+  return Number.isFinite(longitude) && Number.isFinite(latitude)
+    ? [longitude, latitude]
+    : null;
+}
+
+function fitAdministrativeBoundaries(
+  map: any,
+  runtime: AmapRuntime,
+  boundaries: unknown,
+): void {
+  const positions: Position[] = [];
+  const visit = (value: any) => {
+    const position = boundaryPosition(value);
+    if (position) positions.push(position);
+    else if (Array.isArray(value)) value.forEach(visit);
+  };
+  visit(boundaries);
+  if (!positions.length) return;
+
+  map.setBounds(
+    new runtime.Bounds(
+      new runtime.LngLat(
+        Math.min(...positions.map(([longitude]) => longitude)),
+        Math.min(...positions.map(([, latitude]) => latitude)),
+      ),
+      new runtime.LngLat(
+        Math.max(...positions.map(([longitude]) => longitude)),
+        Math.max(...positions.map(([, latitude]) => latitude)),
+      ),
+    ),
+    false,
+    [48, 48, 48, 48],
+  );
+}
+
 function detachOverlay(ref: { current: any }) {
   try {
     ref.current?.setMap?.(null);
@@ -82,6 +129,8 @@ export function AmapMap({
   selectedPlaceId,
   userPosition,
   locateRequest,
+  region,
+  regionFocusRequest,
   onSelect,
   onLocateSuccess,
   onLocateError,
@@ -95,6 +144,8 @@ export function AmapMap({
   const onLocateSuccessRef = useRef(onLocateSuccess);
   const onLocateErrorRef = useRef(onLocateError);
   const handledLocateRequest = useRef(0);
+  const handledRegionFocusRequest = useRef(0);
+  const latestRegionFocusRequest = useRef(regionFocusRequest);
   const renderedInitialStoreSet = useRef(false);
   const [runtime, setRuntime] = useState<AmapRuntime | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +154,7 @@ export function AmapMap({
   onSelectRef.current = onSelect;
   onLocateSuccessRef.current = onLocateSuccess;
   onLocateErrorRef.current = onLocateError;
+  latestRegionFocusRequest.current = regionFocusRequest;
 
   useEffect(() => {
     let cancelled = false;
@@ -126,7 +178,12 @@ export function AmapMap({
         return loader.load({
           key,
           version: "2.0",
-          plugins: ["AMap.Scale", "AMap.ToolBar", "AMap.Geolocation"],
+          plugins: [
+            "AMap.Scale",
+            "AMap.ToolBar",
+            "AMap.Geolocation",
+            "AMap.DistrictSearch",
+          ],
         });
       })
       .then((AMap) => {
@@ -134,13 +191,14 @@ export function AmapMap({
         renderedInitialStoreSet.current = false;
         const map = new AMap.Map(containerRef.current, {
           center: FINDER_DEFAULT_CENTER,
-          zoom: 15,
+          zoom: FINDER_DEFAULT_ZOOM,
           viewMode: "2D",
           mapStyle: "amap://styles/whitesmoke",
         });
         map.addControl(new AMap.Scale());
         map.addControl(new AMap.ToolBar({ position: "RB", liteStyle: true }));
         mapRef.current = map;
+        handledRegionFocusRequest.current = 0;
         setRuntime(AMap);
       })
       .catch(() => {
@@ -178,7 +236,10 @@ export function AmapMap({
         }));
 
       if (points.length > 0) {
-        const shouldAdjustViewport = renderedInitialStoreSet.current;
+        const shouldAdjustViewport =
+          renderedInitialStoreSet.current &&
+          regionFocusRequest === 0 &&
+          userPosition === null;
         renderedInitialStoreSet.current = true;
         const bounds =
           points.length > 1
@@ -217,7 +278,7 @@ export function AmapMap({
     } catch {
       setError("地图机厅标记渲染失败，地址列表仍可正常使用");
     }
-  }, [runtime, stores]);
+  }, [regionFocusRequest, runtime, stores, userPosition]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -260,6 +321,40 @@ export function AmapMap({
       setError("地图定位标记显示失败，地址列表仍可正常使用");
     }
   }, [runtime, userPosition]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (
+      !runtime ||
+      !map ||
+      !region.city.trim() ||
+      regionFocusRequest <= handledRegionFocusRequest.current
+    )
+      return;
+
+    handledRegionFocusRequest.current = regionFocusRequest;
+    const level = region.district ? "district" : "city";
+    const keyword = region.district
+      ? `${region.city}${region.district}`
+      : region.city;
+    try {
+      const search = new runtime.DistrictSearch({
+        subdistrict: 0,
+        extensions: "all",
+        level,
+      });
+      search.search(keyword, (status: string, result: Record<string, any>) => {
+        if (
+          status !== "complete" ||
+          latestRegionFocusRequest.current !== regionFocusRequest
+        )
+          return;
+        fitAdministrativeBoundaries(map, runtime, result?.districtList?.[0]?.boundaries);
+      });
+    } catch {
+      // Administrative boundaries are an enhancement; markers and list stay usable.
+    }
+  }, [region, regionFocusRequest, runtime]);
 
   useEffect(() => {
     if (!error || locateRequest <= handledLocateRequest.current) return;
