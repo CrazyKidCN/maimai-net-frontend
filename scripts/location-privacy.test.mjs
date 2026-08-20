@@ -10,6 +10,10 @@ const mapSource = await readFile(
   new URL("../src/components/find/amap-map.tsx", import.meta.url),
   "utf8",
 );
+const routeSource = await readFile(
+  new URL("../src/routes/find.tsx", import.meta.url),
+  "utf8",
+);
 
 test("finder fetches store data with GET and does not persist or upload user coordinates", () => {
   assert.match(
@@ -21,4 +25,14 @@ test("finder fetches store data with GET and does not persist or upload user coo
     /localStorage|sessionStorage|sendBeacon/u,
   );
   assert.doesNotMatch(finderSource, /body:\s*JSON\.stringify/u);
+});
+
+test("finder uses the requested locate copy, bear markers, and five-kilometer viewport", () => {
+  assert.match(finderSource, /"授权定位"/u);
+  assert.match(routeSource, /点击“授权定位”，一键查找距离您最近的机台/u);
+  assert.match(mapSource, /src="\/dila-bear\.png"/u);
+  assert.doesNotMatch(mapSource, /MarkerCluster/u);
+  assert.match(mapSource, /storeMarkersRef\.current = points\.map/u);
+  assert.match(mapSource, /FINDER_LOCATION_RADIUS_METERS/u);
+  assert.match(mapSource, /fitUserViewport\(currentMap, runtime, position\)/u);
 });

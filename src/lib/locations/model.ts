@@ -64,6 +64,16 @@ export type EnrichedLocation = z.infer<typeof enrichedLocationSchema>;
 export type LocationSnapshot = z.infer<typeof locationSnapshotSchema>;
 export type LocationApiResponse = z.infer<typeof locationApiResponseSchema>;
 
+export const FINDER_DEFAULT_REGION = {
+  province: "广东",
+  city: "广州",
+  district: "番禺区",
+} as const;
+
+/** GCJ-02 coordinate for 广州市番禺区东环街迎星东路143号星力动漫产业园I1-I6. */
+export const FINDER_DEFAULT_CENTER = [113.375929, 22.970464] as const;
+export const FINDER_LOCATION_RADIUS_METERS = 5_000;
+
 export type GeocodeCacheRecord = {
   placeId: string;
   sourceAddress: string;
@@ -259,6 +269,52 @@ export function canAttemptGeocode(
 
 export function normalizeCityName(value: string): string {
   return value.trim().replace(/(特别行政区|自治州|地区|盟|市)$/u, "");
+}
+
+export function normalizeProvinceName(value: string): string {
+  return value
+    .trim()
+    .replace(
+      /(特别行政区|壮族自治区|回族自治区|维吾尔自治区|自治区|省|市)$/u,
+      "",
+    );
+}
+
+export type DetectedRegion = {
+  province: string | null;
+  city: string | null;
+  district: string | null;
+};
+
+export function resolveDetectedRegion(
+  stores: EnrichedLocation[],
+  detected: DetectedRegion,
+): RegionFilter | null {
+  const detectedCity = detected.city?.trim() || detected.province?.trim();
+  if (!detectedCity) return null;
+
+  const city = normalizeCityName(detectedCity);
+  const province = detected.province
+    ? normalizeProvinceName(detected.province)
+    : null;
+  const matches = stores.filter(
+    (store) =>
+      store.city !== null &&
+      normalizeCityName(store.city) === city &&
+      (!province || normalizeProvinceName(store.province) === province),
+  );
+  const district = detected.district?.trim() ?? "";
+  const districtMatch = district
+    ? matches.find((store) => store.district?.trim() === district)
+    : undefined;
+  const match = districtMatch ?? matches[0];
+  if (!match || !match.city) return null;
+
+  return {
+    province: match.province.trim(),
+    city: normalizeCityName(match.city),
+    district: districtMatch ? district : "",
+  };
 }
 
 export type RegionFilter = {

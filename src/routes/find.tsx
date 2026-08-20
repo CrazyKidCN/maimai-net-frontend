@@ -10,7 +10,7 @@ export const Route = createFileRoute("/find")({
       {
         name: "description",
         content:
-          "在地图上查看当前城市的舞萌DX官方门店地址，并按直线距离查找附近门店。",
+          "选择省市区筛选可以游玩舞萌DX的机厅，授权定位后快速查找距离最近的机台。",
       },
     ],
   }),
@@ -29,7 +29,7 @@ function FindPage() {
           查找附近的舞萌DX
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          选择省市区即可浏览官方门店；只有点击“定位到我”后才会请求精确位置，坐标只保留在当前页面。
+          点击“授权定位”，一键查找距离您最近的机台
         </p>
         <div className="mt-8">
           <LocationFinder />

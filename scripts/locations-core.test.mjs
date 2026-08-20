@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  FINDER_DEFAULT_CENTER,
+  FINDER_DEFAULT_REGION,
+  FINDER_LOCATION_RADIUS_METERS,
   addressHash,
   canAttemptGeocode,
   filterStoresByRegion,
@@ -10,6 +13,7 @@ import {
   mergeLiveLocations,
   normalizeCityName,
   orderStores,
+  resolveDetectedRegion,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
 
@@ -115,6 +119,37 @@ test("region filtering cascades province, city, and optional district", () => {
   assert.equal(
     filterStoresByRegion(stores, { province: "上海", city: "上海市" }).length,
     1,
+  );
+});
+
+test("finder defaults to Panyu and precise location resolves all cascade levels", () => {
+  assert.deepEqual(FINDER_DEFAULT_REGION, {
+    province: "广东",
+    city: "广州",
+    district: "番禺区",
+  });
+  assert.deepEqual(FINDER_DEFAULT_CENTER, [113.375929, 22.970464]);
+  assert.equal(FINDER_LOCATION_RADIUS_METERS, 5_000);
+
+  const stores = [
+    { ...enriched, placeId: "gz-tianhe", district: "天河区" },
+    { ...enriched, placeId: "gz-panyu", district: "番禺区" },
+  ];
+  assert.deepEqual(
+    resolveDetectedRegion(stores, {
+      province: "广东省",
+      city: "广州市",
+      district: "番禺区",
+    }),
+    { province: "广东", city: "广州", district: "番禺区" },
+  );
+  assert.deepEqual(
+    resolveDetectedRegion(stores, {
+      province: "广东省",
+      city: "广州市",
+      district: "海珠区",
+    }),
+    { province: "广东", city: "广州", district: "" },
   );
 });
 

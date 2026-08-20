@@ -13,11 +13,14 @@ import { AmapMap } from "@/components/find/amap-map";
 import { NavigationMenu } from "@/components/find/navigation-menu";
 import { Button } from "@/components/ui/button";
 import {
+  FINDER_DEFAULT_REGION,
   filterStoresByRegion,
   formatDistance,
   locationApiResponseSchema,
   normalizeCityName,
   orderStores,
+  resolveDetectedRegion,
+  type DetectedRegion,
   type EnrichedLocation,
   type LocationApiResponse,
 } from "@/lib/locations/model";
@@ -37,9 +40,15 @@ export function LocationFinder() {
   const [data, setData] = useState<LocationApiResponse | null>(null);
   const [loadingError, setLoadingError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const [selectedProvince, setSelectedProvince] = useState("");
-  const [selectedCity, setSelectedCity] = useState("");
-  const [selectedDistrict, setSelectedDistrict] = useState("");
+  const [selectedProvince, setSelectedProvince] = useState<string>(
+    FINDER_DEFAULT_REGION.province,
+  );
+  const [selectedCity, setSelectedCity] = useState<string>(
+    FINDER_DEFAULT_REGION.city,
+  );
+  const [selectedDistrict, setSelectedDistrict] = useState<string>(
+    FINDER_DEFAULT_REGION.district,
+  );
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [userPosition, setUserPosition] = useState<UserPosition | null>(null);
   const [locateRequest, setLocateRequest] = useState(0);
@@ -62,7 +71,7 @@ export function LocationFinder() {
       .then(setData)
       .catch((error) => {
         if (error instanceof Error && error.name === "AbortError") return;
-        setLoadingError("门店数据加载失败，请稍后重试");
+        setLoadingError("机厅数据加载失败，请稍后重试");
       });
     return () => controller.abort();
   }, [reload]);
@@ -79,8 +88,15 @@ export function LocationFinder() {
   }, [data]);
 
   useEffect(() => {
+    if (provinces.length === 0) return;
     if (!provinces.some(([key]) => key === selectedProvince)) {
-      setSelectedProvince(provinces[0]?.[0] ?? "");
+      setSelectedProvince(
+        provinces.find(
+          ([key]) => key === FINDER_DEFAULT_REGION.province,
+        )?.[0] ??
+          provinces[0]?.[0] ??
+          "",
+      );
     }
   }, [provinces, selectedProvince]);
 
@@ -97,8 +113,13 @@ export function LocationFinder() {
   }, [data, selectedProvince]);
 
   useEffect(() => {
+    if (cities.length === 0) return;
     if (!cities.some(([key]) => key === selectedCity)) {
-      setSelectedCity(cities[0]?.[0] ?? "");
+      setSelectedCity(
+        cities.find(([key]) => key === FINDER_DEFAULT_REGION.city)?.[0] ??
+          cities[0]?.[0] ??
+          "",
+      );
       setSelectedDistrict("");
     }
   }, [cities, selectedCity]);
@@ -118,10 +139,11 @@ export function LocationFinder() {
   }, [data, selectedCity, selectedProvince]);
 
   useEffect(() => {
+    if (!data) return;
     if (selectedDistrict && !districts.includes(selectedDistrict)) {
       setSelectedDistrict("");
     }
-  }, [districts, selectedDistrict]);
+  }, [data, districts, selectedDistrict]);
 
   const visibleStores = useMemo(
     () =>
@@ -146,13 +168,13 @@ export function LocationFinder() {
     }
   }, [selectedPlaceId, visibleStores]);
 
-  const chooseDetectedCity = (city: string) => {
-    const key = normalizeCityName(city);
-    const match = data?.locations.find((store) => cityKey(store) === key);
-    if (!match) return;
-    setSelectedProvince(provinceKey(match));
-    setSelectedCity(key);
-    setSelectedDistrict("");
+  const chooseDetectedRegion = (detected: DetectedRegion) => {
+    const region = resolveDetectedRegion(data?.locations ?? [], detected);
+    if (!region) return;
+    setSelectedProvince(region.province);
+    setSelectedCity(region.city);
+    setSelectedDistrict(region.district ?? "");
+    setSelectedPlaceId(null);
   };
 
   const handleSelect = (placeId: string, reveal = false) => {
@@ -177,7 +199,7 @@ export function LocationFinder() {
       <div className="glass grid min-h-[420px] place-items-center rounded-3xl shadow-card">
         <div className="text-center text-sm text-muted">
           <LoaderCircle className="mx-auto size-7 animate-spin text-pink" />
-          <p className="mt-3">正在整理官方门店数据…</p>
+          <p className="mt-3">正在整理官方机厅数据…</p>
         </div>
       </div>
     );
@@ -226,10 +248,10 @@ export function LocationFinder() {
               ) : null}
             </div>
             <h2 className="mt-3 font-display text-2xl font-extrabold">
-              {selectedRegionLabel} · {visibleStores.length} 家门店
+              {selectedRegionLabel} · {visibleStores.length} 家机厅
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-muted">
-              门店数据来自华立科技官方接口，仅供参考
+              机厅数据来自华立科技官方接口，仅供参考
             </p>
           </div>
 
@@ -285,7 +307,7 @@ export function LocationFinder() {
               ) : (
                 <Crosshair className="size-4" />
               )}
-              {locateState === "locating" ? "定位中…" : "定位到我"}
+              {locateState === "locating" ? "定位中…" : "授权定位"}
             </Button>
           </div>
         </div>
@@ -313,24 +335,23 @@ export function LocationFinder() {
             userPosition={userPosition}
             locateRequest={locateRequest}
             onSelect={(placeId) => handleSelect(placeId, true)}
-            onIpCity={chooseDetectedCity}
-            onLocateSuccess={(position, city) => {
+            onLocateSuccess={(position, region) => {
               setUserPosition(position);
-              if (city) chooseDetectedCity(city);
+              chooseDetectedRegion(region);
               setLocateState("success");
               setLocateMessage("定位成功，已按直线距离由近到远排序");
             }}
             onLocateError={(message) => {
               setUserPosition(null);
               setLocateState("error");
-              setLocateMessage(`${message}；仍可手动选择省市区查看门店`);
+              setLocateMessage(`${message}；仍可手动选择省市区查看机厅`);
             }}
           />
         </div>
 
         <section className="glass min-w-0 rounded-3xl p-3 shadow-card sm:p-4 lg:h-[646px]">
           <div className="flex items-center justify-between px-1 pb-3">
-            <h3 className="font-display text-base font-bold">门店地址</h3>
+            <h3 className="font-display text-base font-bold">机厅地址</h3>
             <span className="text-xs text-muted">
               {userPosition ? "由近到远" : "按名称排序"}
             </span>
@@ -340,7 +361,7 @@ export function LocationFinder() {
               <div>
                 <Building2 className="mx-auto size-7 text-faint" />
                 <p className="mt-3 text-sm font-medium">
-                  这个地区暂时没有门店记录
+                  这个地区暂时没有机厅记录
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   可以切换其他省市区继续查找

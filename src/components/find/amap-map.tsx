@@ -1,7 +1,12 @@
 import { LocateFixed, MapPin, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { EnrichedLocation } from "@/lib/locations/model";
+import {
+  FINDER_DEFAULT_CENTER,
+  FINDER_LOCATION_RADIUS_METERS,
+  type DetectedRegion,
+  type EnrichedLocation,
+} from "@/lib/locations/model";
 
 type Position = readonly [number, number];
 
@@ -11,8 +16,7 @@ type AmapMapProps = {
   userPosition: Position | null;
   locateRequest: number;
   onSelect: (placeId: string) => void;
-  onIpCity: (city: string) => void;
-  onLocateSuccess: (position: Position, city: string | null) => void;
+  onLocateSuccess: (position: Position, region: DetectedRegion) => void;
   onLocateError: (message: string) => void;
 };
 
@@ -24,12 +28,34 @@ declare global {
   }
 }
 
-const markerContent =
-  '<div style="width:18px;height:18px;border-radius:999px;background:#ff8eb8;border:3px solid white;box-shadow:0 4px 12px rgba(74,53,96,.3)"></div>';
-const selectedMarkerContent =
-  '<div style="width:28px;height:28px;border-radius:999px;background:#f06a9c;border:5px solid white;box-shadow:0 6px 18px rgba(74,53,96,.38)"></div>';
+function bearMarkerContent(size: number, selected = false): string {
+  return `<div style="width:${size}px;height:${size}px;border-radius:999px;overflow:hidden;background:white;border:2px solid white;box-shadow:${selected ? "0 0 0 3px #ff8eb8,0 7px 20px rgba(74,53,96,.42)" : "0 5px 14px rgba(74,53,96,.34)"}"><img src="/dila-bear.png" alt="" style="display:block;width:100%;height:100%;object-fit:cover" /></div>`;
+}
+
+const markerContent = bearMarkerContent(34);
+const selectedMarkerContent = bearMarkerContent(44, true);
 const userMarkerContent =
   '<div style="width:22px;height:22px;border-radius:999px;background:#4ec9c0;border:5px solid white;box-shadow:0 6px 18px rgba(74,53,96,.35)"></div>';
+
+function fitUserViewport(
+  map: any,
+  runtime: AmapRuntime,
+  position: Position,
+): void {
+  const [longitude, latitude] = position;
+  const latitudeDelta = FINDER_LOCATION_RADIUS_METERS / 111_320;
+  const longitudeDelta =
+    FINDER_LOCATION_RADIUS_METERS /
+    (111_320 * Math.cos((latitude * Math.PI) / 180));
+  map.setBounds(
+    new runtime.Bounds(
+      new runtime.LngLat(longitude - longitudeDelta, latitude - latitudeDelta),
+      new runtime.LngLat(longitude + longitudeDelta, latitude + latitudeDelta),
+    ),
+    false,
+    [36, 36, 36, 36],
+  );
+}
 
 function detachOverlay(ref: { current: any }) {
   try {
@@ -40,32 +66,41 @@ function detachOverlay(ref: { current: any }) {
   ref.current = null;
 }
 
+function detachStoreMarkers(ref: { current: any[] }) {
+  for (const marker of ref.current) {
+    try {
+      marker?.setMap?.(null);
+    } catch {
+      // AMap markers can already be detached when the map reloads.
+    }
+  }
+  ref.current = [];
+}
+
 export function AmapMap({
   stores,
   selectedPlaceId,
   userPosition,
   locateRequest,
   onSelect,
-  onIpCity,
   onLocateSuccess,
   onLocateError,
 }: AmapMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
-  const clusterRef = useRef<any>(null);
+  const storeMarkersRef = useRef<any[]>([]);
   const selectedMarkerRef = useRef<any>(null);
   const userMarkerRef = useRef<any>(null);
   const onSelectRef = useRef(onSelect);
-  const onIpCityRef = useRef(onIpCity);
   const onLocateSuccessRef = useRef(onLocateSuccess);
   const onLocateErrorRef = useRef(onLocateError);
   const handledLocateRequest = useRef(0);
+  const renderedInitialStoreSet = useRef(false);
   const [runtime, setRuntime] = useState<AmapRuntime | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
 
   onSelectRef.current = onSelect;
-  onIpCityRef.current = onIpCity;
   onLocateSuccessRef.current = onLocateSuccess;
   onLocateErrorRef.current = onLocateError;
 
@@ -91,20 +126,15 @@ export function AmapMap({
         return loader.load({
           key,
           version: "2.0",
-          plugins: [
-            "AMap.Scale",
-            "AMap.ToolBar",
-            "AMap.CitySearch",
-            "AMap.Geolocation",
-            "AMap.MarkerCluster",
-          ],
+          plugins: ["AMap.Scale", "AMap.ToolBar", "AMap.Geolocation"],
         });
       })
       .then((AMap) => {
         if (cancelled || !containerRef.current || !AMap) return;
+        renderedInitialStoreSet.current = false;
         const map = new AMap.Map(containerRef.current, {
-          center: [104.195397, 35.86166],
-          zoom: 4,
+          center: FINDER_DEFAULT_CENTER,
+          zoom: 15,
           viewMode: "2D",
           mapStyle: "amap://styles/whitesmoke",
         });
@@ -112,22 +142,14 @@ export function AmapMap({
         map.addControl(new AMap.ToolBar({ position: "RB", liteStyle: true }));
         mapRef.current = map;
         setRuntime(AMap);
-
-        new AMap.CitySearch().getLocalCity(
-          (status: string, result: { city?: unknown }) => {
-            if (status === "complete" && typeof result.city === "string") {
-              onIpCityRef.current(result.city);
-            }
-          },
-        );
       })
       .catch(() => {
-        if (!cancelled) setError("地图加载失败，门店列表仍可正常使用");
+        if (!cancelled) setError("地图加载失败，机厅列表仍可正常使用");
       });
 
     return () => {
       cancelled = true;
-      detachOverlay(clusterRef);
+      detachStoreMarkers(storeMarkersRef);
       detachOverlay(selectedMarkerRef);
       detachOverlay(userMarkerRef);
       mapRef.current?.destroy?.();
@@ -139,7 +161,7 @@ export function AmapMap({
     const map = mapRef.current;
     if (!runtime || !map) return;
     try {
-      detachOverlay(clusterRef);
+      detachStoreMarkers(storeMarkersRef);
 
       const points = stores
         .filter(
@@ -156,6 +178,8 @@ export function AmapMap({
         }));
 
       if (points.length > 0) {
+        const shouldAdjustViewport = renderedInitialStoreSet.current;
+        renderedInitialStoreSet.current = true;
         const bounds =
           points.length > 1
             ? new runtime.Bounds(
@@ -169,34 +193,29 @@ export function AmapMap({
                 ),
               )
             : null;
-        const cluster = new runtime.MarkerCluster(map, points, {
-          gridSize: 54,
-          renderMarker: (context: { marker: any }) => {
-            context.marker.setContent(markerContent);
-            context.marker.setOffset(new runtime.Pixel(-9, -9));
-          },
+        storeMarkersRef.current = points.map((point) => {
+          const marker = new runtime.Marker({
+            map,
+            position: point.lnglat,
+            content: markerContent,
+            offset: new runtime.Pixel(-17, -17),
+            zIndex: 100,
+          });
+          marker.on("click", () => onSelectRef.current(point.placeId));
+          return marker;
         });
-        cluster.on(
-          "click",
-          (event: { clusterData?: Array<{ placeId?: string }> }) => {
-            const point =
-              event.clusterData?.length === 1
-                ? event.clusterData[0]
-                : undefined;
-            if (point?.placeId) onSelectRef.current(point.placeId);
-          },
-        );
-        clusterRef.current = cluster;
 
-        if (points.length === 1) {
-          map.setZoomAndCenter(14, points[0].lnglat);
-        } else if (bounds) {
-          map.setBounds(bounds, false, [56, 44, 56, 44]);
+        if (shouldAdjustViewport) {
+          if (points.length === 1) {
+            map.setZoomAndCenter(14, points[0].lnglat);
+          } else if (bounds) {
+            map.setBounds(bounds, false, [56, 44, 56, 44]);
+          }
         }
       }
       setError(null);
     } catch {
-      setError("地图门店标记渲染失败，地址列表仍可正常使用");
+      setError("地图机厅标记渲染失败，地址列表仍可正常使用");
     }
   }, [runtime, stores]);
 
@@ -211,7 +230,7 @@ export function AmapMap({
         map,
         position: [store.longitude, store.latitude],
         content: selectedMarkerContent,
-        offset: new runtime.Pixel(-14, -14),
+        offset: new runtime.Pixel(-22, -22),
         zIndex: 200,
       });
       map.setZoomAndCenter(Math.max(map.getZoom(), 14), [
@@ -219,7 +238,7 @@ export function AmapMap({
         store.latitude,
       ]);
     } catch {
-      setError("地图门店定位失败，地址列表仍可正常使用");
+      setError("地图机厅定位失败，地址列表仍可正常使用");
     }
   }, [runtime, selectedPlaceId, stores]);
 
@@ -236,6 +255,7 @@ export function AmapMap({
         offset: new runtime.Pixel(-11, -11),
         zIndex: 220,
       });
+      fitUserViewport(map, runtime, userPosition);
     } catch {
       setError("地图定位标记显示失败，地址列表仍可正常使用");
     }
@@ -259,6 +279,7 @@ export function AmapMap({
       const geolocation = new runtime.Geolocation({
         enableHighAccuracy: true,
         timeout: 10_000,
+        needAddress: true,
         showMarker: false,
         showCircle: false,
         panToLocation: true,
@@ -276,15 +297,20 @@ export function AmapMap({
             onLocateErrorRef.current("定位结果无效，请稍后重试");
             return;
           }
+          const currentMap = mapRef.current;
+          if (!currentMap) return;
+          const position: Position = [lng, lat];
+          fitUserViewport(currentMap, runtime, position);
           const component = result.addressComponent as
-            { city?: unknown; province?: unknown } | undefined;
-          const city =
-            typeof component?.city === "string" && component.city
-              ? component.city
-              : typeof component?.province === "string"
-                ? component.province
-                : null;
-          onLocateSuccessRef.current([lng, lat], city);
+            | { city?: unknown; province?: unknown; district?: unknown }
+            | undefined;
+          const text = (value: unknown) =>
+            typeof value === "string" && value.trim() ? value.trim() : null;
+          onLocateSuccessRef.current(position, {
+            province: text(component?.province),
+            city: text(component?.city) ?? text(component?.province),
+            district: text(component?.district),
+          });
         },
       );
     } catch {
@@ -297,7 +323,7 @@ export function AmapMap({
       <div
         ref={containerRef}
         className="h-full w-full"
-        aria-label="舞萌DX门店地图"
+        aria-label="舞萌DX机厅地图"
       />
       {!runtime && !error ? (
         <div className="absolute inset-0 grid place-items-center bg-white/80 text-sm text-muted">
