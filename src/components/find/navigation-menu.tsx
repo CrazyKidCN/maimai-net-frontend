@@ -18,6 +18,10 @@ export function NavigationMenu({ store }: NavigationMenuProps) {
         <Route className="size-3.5" />
         去导航
       </summary>
+      <p className="mt-2 min-w-0 max-w-full text-xs font-bold leading-snug break-words text-pink-deep">
+        坐标由高德地图根据华立维护的文字地址自动生成, 仅供参考,
+        请在出发前仔细校验真实位置。
+      </p>
       <div className="mt-2 grid grid-cols-3 gap-2" aria-label="选择地图应用">
         <MapLink
           href={links.amap}
