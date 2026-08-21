@@ -49,10 +49,12 @@ test("finder uses the requested locate copy, bear markers, and five-kilometer vi
 
 test("finder keeps a city selected and fits the map to the chosen region", () => {
   assert.match(finderSource, /regionViewportKey\(/u);
-  assert.match(finderSource, /resolveCitySelection\(/u);
-  assert.match(finderSource, /resolveRegionFromLists\(/u);
+  assert.match(finderSource, /syncFinderCityAfterLocate\(/u);
+  assert.match(finderSource, /regionAfterLocate\(/u);
   assert.match(mapSource, /detectedRegionFromAmapResult\(/u);
-  assert.match(mapSource, /shouldReverseGeocode\(/u);
+  assert.match(mapSource, /preferGpsDetectedRegion\(/u);
+  assert.match(mapSource, /reverseGeocodeRegion\(/u);
+  assert.doesNotMatch(mapSource, /shouldReverseGeocode\(/u);
   assert.match(mapSource, /AMap\.Geocoder/u);
   assert.match(mapSource, /city:\s*"全国"/u);
   assert.match(mapSource, /runtime\.plugin/u);

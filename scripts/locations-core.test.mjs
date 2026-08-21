@@ -25,13 +25,16 @@ import {
   normalizeCityName,
   orderStores,
   provincesFromStores,
+  preferGpsDetectedRegion,
   resolveCitySelection,
   resolveDetectedRegion,
+  regionAfterLocate,
   resolveRegionFromLists,
   detectedRegionFromAmapResult,
   detectedRegionFromFormattedAddress,
   provinceFromAdcode,
   shouldReverseGeocode,
+  syncFinderCityAfterLocate,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
 
@@ -379,6 +382,74 @@ test("locate while browsing another province still maps onto the detected region
     }),
     null,
   );
+});
+
+test("same-province locate switches 珠海/香洲 to 广州/番禺 and city list does not snap back", () => {
+  const provinces = ["广东", "浙江", "北京"];
+  const guangdongCities = [
+    ["广州", "广州市"],
+    ["深圳", "深圳市"],
+    ["珠海", "珠海市"],
+  ];
+
+  assert.equal(
+    shouldReverseGeocode({
+      province: "广东省",
+      city: "珠海市",
+      district: "香洲区",
+    }),
+    false,
+  );
+  assert.deepEqual(
+    preferGpsDetectedRegion(
+      { province: "广东省", city: "广州市", district: "番禺区" },
+      { province: "广东省", city: "珠海市", district: "香洲区" },
+    ),
+    { province: "广东省", city: "广州市", district: "番禺区" },
+  );
+  assert.deepEqual(
+    preferGpsDetectedRegion(
+      { province: "广东省", city: null, district: null },
+      { province: "广东省", city: "珠海市", district: "香洲区" },
+    ),
+    { province: "广东省", city: null, district: null },
+  );
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      formattedAddress: "广东省广州市番禺区小谷围街道大学城外环西路",
+      addressComponent: {
+        province: "广东省",
+        city: "珠海市",
+        district: "香洲区",
+      },
+    }),
+    { province: "广东省", city: "广州市", district: "番禺区" },
+  );
+
+  const located = regionAfterLocate({
+    provinces,
+    cities: guangdongCities,
+    citiesProvince: "广东",
+    detected: {
+      province: "广东省",
+      city: "广州市",
+      district: "番禺区",
+    },
+  });
+  assert.deepEqual(located, {
+    province: "广东",
+    city: "广州",
+    district: "番禺区",
+  });
+  assert.equal(
+    syncFinderCityAfterLocate(guangdongCities, located?.city ?? ""),
+    "广州",
+  );
+  assert.notEqual(
+    syncFinderCityAfterLocate(guangdongCities, located?.city ?? ""),
+    "珠海",
+  );
+  assert.equal(syncFinderCityAfterLocate(guangdongCities, ""), "广州");
 });
 
 test("AMap locate falls back to formattedAddress and reverse geocode when city is empty", () => {
