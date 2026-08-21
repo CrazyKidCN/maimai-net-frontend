@@ -35,6 +35,7 @@ import {
   detectedRegionFromFormattedAddress,
   detectedRegionFromGeocoderCallback,
   listLocationCities,
+  canonicalStoreCity,
   parseAmapPosition,
   provinceFromAdcode,
   reverseGeocodeViaServer,
@@ -856,6 +857,116 @@ test("Guangdong city list folds mall and county-level labels into prefecture cit
       province: "广东",
       city: "深圳",
     }).some((store) => store.city === "中国广东省深圳市"),
+  );
+});
+
+const LIVE_GUANGDONG_JUNK_LABELS = [
+  "佛山顺德区大信新都汇3楼城市",
+  "江门鹤山市",
+  "韶关乐昌市",
+  "中国广东省深圳市",
+];
+
+function cityFixture(city, address, province = "广东") {
+  return {
+    id: `${province}-${city}-${address}`,
+    placeId: `${province}-${city}-${address}`,
+    province,
+    arcadeName: city,
+    address,
+    addressHash: addressHash(address),
+    city,
+    adcode: null,
+    citycode: null,
+    district: null,
+    matchLevel: null,
+    longitude: null,
+    latitude: null,
+  };
+}
+
+test("live Guangdong junk city labels fold onto 佛山/江门/韶关/深圳", () => {
+  const junkStores = [
+    cityFixture(
+      "佛山顺德区大信新都汇3楼城市",
+      "广东佛山顺德区大信新都汇3楼城市英雄",
+    ),
+    cityFixture("江门鹤山市", "广东省江门鹤山市鹤山广场"),
+    cityFixture(
+      "韶关乐昌市",
+      "广东省韶关乐昌市乐城街道盐围街9号悦购时代广场欢乐拾光",
+    ),
+    cityFixture(
+      "中国广东省深圳市",
+      "中国广东省深圳市光明区公明街道公明办事处公明镇长春南路西1号百佳华3楼",
+    ),
+  ];
+  const prefectureStores = [
+    cityFixture("佛山市", "广东省佛山市禅城区测试路1号"),
+    cityFixture("江门市", "广东省江门市蓬江区测试路1号"),
+    cityFixture("韶关市", "广东省韶关市浈江区测试路1号"),
+    cityFixture("深圳市", "广东省深圳市南山区测试路1号"),
+  ];
+
+  for (const stores of [junkStores, [...junkStores, ...prefectureStores]]) {
+    const cities = listLocationCities(stores, "广东");
+    const labels = cities.map((item) => item.label);
+    const keys = cities.map((item) => item.city);
+    for (const junk of LIVE_GUANGDONG_JUNK_LABELS) {
+      assert.equal(labels.includes(junk), false, junk);
+    }
+    assert.equal(keys.includes("佛山顺德区大信新都汇3楼城"), false);
+    assert.equal(keys.includes("江门鹤山"), false);
+    assert.equal(keys.includes("韶关乐昌"), false);
+    assert.equal(keys.includes("中国广东省深圳"), false);
+    assert.deepEqual(
+      ["佛山", "江门", "韶关", "深圳"].every((key) => keys.includes(key)),
+      true,
+    );
+    assert.equal(
+      filterStoresByRegion(stores, { province: "广东", city: "江门" }).some(
+        (store) => store.city === "江门鹤山市",
+      ),
+      true,
+    );
+    assert.equal(
+      filterStoresByRegion(stores, { province: "广东", city: "佛山" }).some(
+        (store) => store.city === "佛山顺德区大信新都汇3楼城市",
+      ),
+      true,
+    );
+    assert.equal(
+      filterStoresByRegion(stores, { province: "广东", city: "韶关" }).some(
+        (store) => store.city === "韶关乐昌市",
+      ),
+      true,
+    );
+    assert.equal(
+      filterStoresByRegion(stores, { province: "广东", city: "深圳" }).some(
+        (store) => store.city === "中国广东省深圳市",
+      ),
+      true,
+    );
+  }
+
+  const hulunbuir = cityFixture(
+    "呼伦贝尔市",
+    "内蒙古自治区呼伦贝尔市海拉尔区河西步森百货新玩家潮玩",
+    "内蒙古",
+  );
+  const hulunbuirManzhouli = cityFixture(
+    "呼伦贝尔市",
+    "内蒙古自治区呼伦贝尔市满洲里市兴华街道五道街友谊北方商厦三楼酷熊电玩",
+    "内蒙古",
+  );
+  const innerMongolia = listLocationCities(
+    [hulunbuir, hulunbuirManzhouli],
+    "内蒙古",
+  );
+  assert.deepEqual(innerMongolia, [{ city: "呼伦贝尔", label: "呼伦贝尔市" }]);
+  assert.equal(
+    canonicalStoreCity(hulunbuirManzhouli, ["呼伦贝尔"]),
+    "呼伦贝尔",
   );
 });
 
