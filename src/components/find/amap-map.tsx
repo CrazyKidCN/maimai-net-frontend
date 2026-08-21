@@ -11,7 +11,7 @@ import {
   detectedRegionHasProvinceCity,
   parseAmapPosition,
   resolveLocateDetectedRegion,
-  reverseGeocodeViaAmapProxy,
+  reverseGeocodeViaServer,
   type DetectedRegion,
   type EnrichedLocation,
 } from "@/lib/locations/model";
@@ -158,12 +158,8 @@ function reverseGeocodeRegion(
         radius: 1_000,
         extensions: "base",
       });
-      const location =
-        typeof runtime.LngLat === "function"
-          ? new runtime.LngLat(position[0], position[1])
-          : position;
       geocoder.getAddress(
-        location,
+        position,
         (status: string, result: Record<string, any>) => {
           onDone(detectedRegionFromGeocoderCallback(status, result));
         },
@@ -459,9 +455,7 @@ export function AmapMap({
             void (async () => {
               const serverReverse = detectedRegionHasProvinceCity(gpsReverse)
                 ? EMPTY_DETECTED_REGION
-                : await reverseGeocodeViaAmapProxy(position, {
-                    key: import.meta.env.VITE_AMAP_KEY?.trim() ?? "",
-                  });
+                : await reverseGeocodeViaServer(position);
               finish(
                 resolveLocateDetectedRegion({
                   gpsReverse,

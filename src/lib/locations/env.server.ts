@@ -18,3 +18,7 @@ export function readAmapWebServiceKey(env: Environment = process.env): string {
 export function hasAmapSecurityJsCode(env: Environment = process.env): boolean {
   return Boolean(env.AMAP_SECURITY_JSCODE?.trim());
 }
+
+export function hasAmapWebServiceKey(env: Environment = process.env): boolean {
+  return Boolean(env.AMAP_WEB_SERVICE_KEY?.trim());
+}

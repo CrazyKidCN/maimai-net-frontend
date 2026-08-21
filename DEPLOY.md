@@ -31,7 +31,8 @@ export VITE_TENCENT_MAP_KEY=你的腾讯位置服务_浏览器_Key
 # 仅服务端使用，负责 JS API 的同源安全代理
 export AMAP_SECURITY_JSCODE=你的_JS_API_安全密钥
 
-# 仅刷新门店坐标时使用，不会进入浏览器或常规接口响应
+# 仅服务端使用：刷新门店坐标，以及 /find 定位时 GET /api/location-regeo 回退
+# 不会进入浏览器或接口响应
 export AMAP_WEB_SERVICE_KEY=你的高德_Web服务_Key
 ```
 

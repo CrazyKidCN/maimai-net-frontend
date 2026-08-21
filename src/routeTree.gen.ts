@@ -21,6 +21,7 @@ import { Route as AMapServiceSplatRouteImport } from './routes/[_]AMapService/$'
 import { Route as ApiLocationCitiesRouteImport } from './routes/api/location-cities'
 import { Route as ApiLocationDistrictsRouteImport } from './routes/api/location-districts'
 import { Route as ApiLocationProvincesRouteImport } from './routes/api/location-provinces'
+import { Route as ApiLocationRegeoRouteImport } from './routes/api/location-regeo'
 import { Route as ApiLocationsRouteImport } from './routes/api/locations'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -84,6 +85,11 @@ const ApiLocationProvincesRoute = ApiLocationProvincesRouteImport.update({
   path: '/api/location-provinces',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLocationRegeoRoute = ApiLocationRegeoRouteImport.update({
+  id: '/api/location-regeo',
+  path: '/api/location-regeo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLocationsRoute = ApiLocationsRouteImport.update({
   id: '/api/locations',
   path: '/api/locations',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/api/location-cities': typeof ApiLocationCitiesRoute
   '/api/location-districts': typeof ApiLocationDistrictsRoute
   '/api/location-provinces': typeof ApiLocationProvincesRoute
+  '/api/location-regeo': typeof ApiLocationRegeoRoute
   '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/api/location-cities': typeof ApiLocationCitiesRoute
   '/api/location-districts': typeof ApiLocationDistrictsRoute
   '/api/location-provinces': typeof ApiLocationProvincesRoute
+  '/api/location-regeo': typeof ApiLocationRegeoRoute
   '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/api/location-cities': typeof ApiLocationCitiesRoute
   '/api/location-districts': typeof ApiLocationDistrictsRoute
   '/api/location-provinces': typeof ApiLocationProvincesRoute
+  '/api/location-regeo': typeof ApiLocationRegeoRoute
   '/api/locations': typeof ApiLocationsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/api/location-cities'
     | '/api/location-districts'
     | '/api/location-provinces'
+    | '/api/location-regeo'
     | '/api/locations'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/api/location-cities'
     | '/api/location-districts'
     | '/api/location-provinces'
+    | '/api/location-regeo'
     | '/api/locations'
     | '/api/auth/$'
   id:
@@ -191,6 +202,7 @@ export interface FileRouteTypes {
     | '/api/location-cities'
     | '/api/location-districts'
     | '/api/location-provinces'
+    | '/api/location-regeo'
     | '/api/locations'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -208,6 +220,7 @@ export interface RootRouteChildren {
   ApiLocationCitiesRoute: typeof ApiLocationCitiesRoute
   ApiLocationDistrictsRoute: typeof ApiLocationDistrictsRoute
   ApiLocationProvincesRoute: typeof ApiLocationProvincesRoute
+  ApiLocationRegeoRoute: typeof ApiLocationRegeoRoute
   ApiLocationsRoute: typeof ApiLocationsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLocationProvincesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/location-regeo': {
+      id: '/api/location-regeo'
+      path: '/api/location-regeo'
+      fullPath: '/api/location-regeo'
+      preLoaderRoute: typeof ApiLocationRegeoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/locations': {
       id: '/api/locations'
       path: '/api/locations'
@@ -328,6 +348,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLocationCitiesRoute: ApiLocationCitiesRoute,
   ApiLocationDistrictsRoute: ApiLocationDistrictsRoute,
   ApiLocationProvincesRoute: ApiLocationProvincesRoute,
+  ApiLocationRegeoRoute: ApiLocationRegeoRoute,
   ApiLocationsRoute: ApiLocationsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }

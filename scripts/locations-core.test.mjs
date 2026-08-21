@@ -37,8 +37,8 @@ import {
   listLocationCities,
   parseAmapPosition,
   provinceFromAdcode,
-  reverseGeocodeViaAmapProxy,
-  amapRegeoProxyPath,
+  reverseGeocodeViaServer,
+  locationRegeoUrl,
   shouldReverseGeocode,
   syncFinderCityAfterLocate,
   wahlapLocationsSchema,
@@ -485,6 +485,17 @@ const PANYU_GPS = Object.freeze({
   },
 });
 
+const PANYU_CHROME_GPS = Object.freeze({
+  lng: 113.384,
+  lat: 22.937,
+  getLng() {
+    return 113.384;
+  },
+  getLat() {
+    return 22.937;
+  },
+});
+
 const PANYU_REGEO = Object.freeze({
   info: "OK",
   regeocode: {
@@ -696,29 +707,83 @@ test("simulated locate fills 广东/广州/番禺 from GPS even when filters are
   });
   assert.deepEqual(caseServer.applied, panyuFilters);
 
-  const proxyPath = amapRegeoProxyPath([113.38, 22.94], "test-key");
-  assert.match(proxyPath, /^\/_AMapService\/v3\/geocode\/regeo\?/u);
-  assert.match(proxyPath, /location=113\.38(%2C|,)22\.94/u);
-  const proxied = await reverseGeocodeViaAmapProxy([113.38, 22.94], {
-    key: "test-key",
-    fetchImpl: async (url) => {
-      assert.equal(String(url), proxyPath);
-      return Response.json({
-        status: "1",
-        regeocode: {
-          formatted_address: "广东省广州市番禺区小谷围街道",
-          addressComponent: {
-            province: "广东省",
-            city: "广州市",
-            district: "番禺区",
-            adcode: "440113",
-          },
+  const chromeGeolocation = {
+    status: "complete",
+    result: {
+      position: PANYU_CHROME_GPS,
+      info: "SUCCESS",
+      message: "Get address fail",
+    },
+  };
+  const chromeGeocoder = {
+    status: "error",
+    result: { info: "UNKNOWN_ERROR" },
+  };
+  const chromeWithoutServer = simulateFinderLocate({
+    current: hainanCurrent,
+    provinces,
+    cities: hainanCities,
+    geolocation: chromeGeolocation,
+    geocoder: chromeGeocoder,
+  });
+  assert.deepEqual(chromeWithoutServer.position, [113.384, 22.937]);
+  assert.equal(chromeWithoutServer.applied, null);
+  assert.deepEqual(
+    detectedRegionFromAmapResult({
+      info: "SUCCESS",
+      message: "Get address fail",
+    }),
+    { province: null, city: null, district: null },
+  );
+
+  const chromeWithServer = simulateFinderLocate({
+    current: hainanCurrent,
+    provinces,
+    cities: hainanCities,
+    geolocation: chromeGeolocation,
+    geocoder: chromeGeocoder,
+    serverRegeo: {
+      status: "1",
+      regeocode: {
+        formatted_address: "广东省广州市番禺区南村镇",
+        addressComponent: {
+          province: "广东省",
+          city: "广州市",
+          district: "番禺区",
+          adcode: "440113",
         },
+      },
+    },
+  });
+  assert.deepEqual(chromeWithServer.position, [113.384, 22.937]);
+  assert.deepEqual(chromeWithServer.applied, panyuFilters);
+  assert.notEqual(chromeWithServer.applied?.city, "昌江黎族自治县");
+
+  const regeoUrl = locationRegeoUrl([113.384, 22.937]);
+  assert.equal(
+    regeoUrl,
+    "/api/location-regeo?longitude=113.384&latitude=22.937",
+  );
+  assert.doesNotMatch(regeoUrl, /key=/u);
+  const fromServer = await reverseGeocodeViaServer([113.384, 22.937], {
+    fetchImpl: async (url, init) => {
+      assert.equal(String(url), regeoUrl);
+      assert.equal(init?.method, "GET");
+      assert.equal(init?.body, undefined);
+      return Response.json({
+        province: "广东省",
+        city: "广州市",
+        district: "番禺区",
+        adcode: "440113",
       });
     },
   });
   assert.deepEqual(
-    { province: proxied.province, city: proxied.city, district: proxied.district },
+    {
+      province: fromServer.province,
+      city: fromServer.city,
+      district: fromServer.district,
+    },
     { province: "广东省", city: "广州市", district: "番禺区" },
   );
 });

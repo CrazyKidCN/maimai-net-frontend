@@ -725,9 +725,9 @@ export function detectedRegionHasProvinceCity(region: DetectedRegion): boolean {
 }
 
 /**
- * Client GPS reverse first, then a reverse-geocode of the same point
- * (server proxy), then Geolocation `needAddress`. Geolocation can name 珠海
- * while the pin is in 番禺, so it is last.
+ * Client GPS reverse first, then GET /api/location-regeo for the same
+ * point (Web 服务 Key, server-only), then Geolocation `needAddress`.
+ * Geolocation can name 珠海 while the pin is in 番禺, so it is last.
  */
 export function resolveLocateDetectedRegion(input: {
   gpsReverse: DetectedRegion;
@@ -776,32 +776,44 @@ export function detectedRegionFromGeocoderCallback(
   return detectedRegionFromAmapResult(record);
 }
 
-export function amapRegeoProxyPath(
+export function locationRegeoUrl(
   position: readonly [number, number],
-  key: string,
 ): string {
   const query = new URLSearchParams({
-    location: `${position[0]},${position[1]}`,
-    extensions: "base",
-    output: "json",
-    key,
+    longitude: String(position[0]),
+    latitude: String(position[1]),
   });
-  return `/_AMapService/v3/geocode/regeo?${query}`;
+  return `/api/location-regeo?${query}`;
 }
 
-export async function reverseGeocodeViaAmapProxy(
+export function detectedRegionFromLocateRegeoResponse(
+  payload: unknown,
+): DetectedRegion {
+  const record = asAdminRecord(payload);
+  if (!record) return EMPTY_DETECTED_REGION;
+  const province = adminText(record.province);
+  const city = adminText(record.city);
+  const district = adminText(record.district);
+  const adcode = adminText(record.adcode);
+  if (!province && !city) return EMPTY_DETECTED_REGION;
+  return {
+    province,
+    city,
+    district,
+    ...(adcode ? { adcode } : {}),
+  };
+}
+
+export async function reverseGeocodeViaServer(
   position: readonly [number, number],
   dependencies: {
-    key: string;
     fetchImpl?: typeof fetch;
     timeoutMs?: number;
-  },
+  } = {},
 ): Promise<DetectedRegion> {
-  const key = dependencies.key.trim();
-  if (!key) return EMPTY_DETECTED_REGION;
   try {
     const response = await (dependencies.fetchImpl ?? fetch)(
-      amapRegeoProxyPath(position, key),
+      locationRegeoUrl(position),
       {
         method: "GET",
         headers: { accept: "application/json" },
@@ -809,12 +821,7 @@ export async function reverseGeocodeViaAmapProxy(
       },
     );
     if (!response.ok) return EMPTY_DETECTED_REGION;
-    const payload: unknown = await response.json();
-    const record = asAdminRecord(payload);
-    if (!record) return EMPTY_DETECTED_REGION;
-    const status = adminText(record.status);
-    if (status && status !== "1") return EMPTY_DETECTED_REGION;
-    return detectedRegionFromAmapResult(record);
+    return detectedRegionFromLocateRegeoResponse(await response.json());
   } catch {
     return EMPTY_DETECTED_REGION;
   }
