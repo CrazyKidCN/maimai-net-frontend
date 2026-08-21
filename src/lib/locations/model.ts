@@ -1046,6 +1046,64 @@ export function listLocationProvinces(stores: EnrichedLocation[]): string[] {
 
 const PREFECTURE_CITY_LABEL =
   /^[\u4e00-\u9fff]{2,4}(?:市|自治州|地区|盟)$/u;
+const CONCATENATED_COUNTY_CITY =
+  /^([\u4e00-\u9fff]{2})([\u4e00-\u9fff]{2})市$/u;
+const ADMIN_TAIL_AFTER_CITY =
+  /^(?:[\u4e00-\u9fff]{0,10}?(?:经济技术开发区|高新技术开发区|开发区|自治县|自治旗|新区|矿区|区|县|旗)|[\u4e00-\u9fff]{2,3}市)/u;
+
+function remainderAfterNamedCity(
+  remainder: string,
+  city: string,
+): string | null {
+  if (remainder.startsWith(city)) return remainder.slice(city.length);
+  const stem = normalizeCityName(city);
+  if (remainder.startsWith(stem)) {
+    return remainder.slice(stem.length).replace(/^市/u, "");
+  }
+  return null;
+}
+
+/**
+ * `江门鹤山市` / `韶关乐昌市` match `{2,4}市` but are prefecture+county.
+ * Real 4-hanzi prefectures (呼伦贝尔、乌鲁木齐) are followed by 区/县/旗
+ * or a county-level 市 in the address.
+ */
+function splitConcatenatedCountyCity(
+  city: string | null | undefined,
+  address: string,
+  province: string,
+): string | null {
+  const trimmed = city?.trim() ?? "";
+  const match = trimmed.match(CONCATENATED_COUNTY_CITY);
+  if (!match) return null;
+  const remainder = remainderAfterProvince(address, province);
+  const after =
+    remainder != null ? remainderAfterNamedCity(remainder, trimmed) : null;
+  if (after != null && ADMIN_TAIL_AFTER_CITY.test(after)) return null;
+  return `${match[1]}市`;
+}
+
+function prefectureLabelForStore(
+  store: Pick<EnrichedLocation, "province" | "city" | "address">,
+): string | null {
+  const rawCity = store.city?.trim() ?? "";
+  const splitRaw = splitConcatenatedCountyCity(
+    rawCity,
+    store.address,
+    store.province,
+  );
+  if (splitRaw) return splitRaw;
+  if (rawCity && PREFECTURE_CITY_LABEL.test(rawCity)) return rawCity;
+
+  const inferred =
+    inferSearchCityFromAddress(store.address, store.province) ??
+    inferCityFromAddress(store.address, store.province);
+  return (
+    splitConcatenatedCountyCity(inferred, store.address, store.province) ??
+    inferred ??
+    (rawCity || null)
+  );
+}
 
 function prefectureDisplayLabel(stem: string, raw?: string | null): string {
   const trimmed = raw?.trim() ?? "";
@@ -1068,15 +1126,9 @@ function prefectureStemsInProvince(
   const provinceKey = province.trim();
   for (const store of stores) {
     if (store.province.trim() !== provinceKey) continue;
-    const fromField = store.city?.trim() ?? "";
-    if (PREFECTURE_CITY_LABEL.test(fromField)) {
-      stems.add(normalizeCityName(fromField));
-    }
-    const inferred =
-      inferSearchCityFromAddress(store.address, store.province) ??
-      inferCityFromAddress(store.address, store.province);
-    if (inferred && PREFECTURE_CITY_LABEL.test(inferred)) {
-      stems.add(normalizeCityName(inferred));
+    const label = prefectureLabelForStore(store);
+    if (label && PREFECTURE_CITY_LABEL.test(label)) {
+      stems.add(normalizeCityName(label));
     }
   }
   return [...stems]
@@ -1109,25 +1161,45 @@ export function canonicalStoreCity(
   prefectureStems: readonly string[],
 ): string | null {
   const rawCity = store.city?.trim() ?? "";
-  const rawStem = rawCity ? normalizeCityName(rawCity) : "";
-  if (
-    rawCity &&
-    PREFECTURE_CITY_LABEL.test(rawCity) &&
-    prefectureStems.includes(rawStem)
-  ) {
-    return rawStem;
-  }
-
   const inferred =
     inferSearchCityFromAddress(store.address, store.province) ??
     inferCityFromAddress(store.address, store.province);
-  return (
-    foldCityOntoPrefecture(rawCity, prefectureStems) ??
-    foldCityOntoPrefecture(inferred, prefectureStems) ??
-    foldCityOntoPrefecture(store.address, prefectureStems) ??
-    (inferred ? normalizeCityName(inferred) : null) ??
-    (rawStem || null)
+  const splitRaw = splitConcatenatedCountyCity(
+    rawCity,
+    store.address,
+    store.province,
   );
+  const splitInferred = splitConcatenatedCountyCity(
+    inferred,
+    store.address,
+    store.province,
+  );
+  const folded =
+    foldCityOntoPrefecture(splitRaw, prefectureStems) ??
+    foldCityOntoPrefecture(rawCity, prefectureStems) ??
+    foldCityOntoPrefecture(splitInferred, prefectureStems) ??
+    foldCityOntoPrefecture(inferred, prefectureStems) ??
+    (rawCity && PREFECTURE_CITY_LABEL.test(rawCity)
+      ? null
+      : foldCityOntoPrefecture(store.address, prefectureStems));
+  if (folded) return folded;
+
+  const leftover =
+    splitRaw ??
+    (rawCity && PREFECTURE_CITY_LABEL.test(rawCity) ? rawCity : null) ??
+    splitInferred ??
+    inferred;
+  if (leftover && PREFECTURE_CITY_LABEL.test(leftover)) {
+    const stem = normalizeCityName(leftover);
+    if (
+      !prefectureStems.some(
+        (parent) => parent !== stem && stem.startsWith(parent),
+      )
+    ) {
+      return stem;
+    }
+  }
+  return null;
 }
 
 export function listLocationCities(
