@@ -2,11 +2,16 @@ import { LocateFixed, MapPin, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  EMPTY_DETECTED_REGION,
   FINDER_DEFAULT_CENTER,
   FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
   detectedRegionFromAmapResult,
-  preferGpsDetectedRegion,
+  detectedRegionFromGeocoderCallback,
+  detectedRegionHasProvinceCity,
+  parseAmapPosition,
+  resolveLocateDetectedRegion,
+  reverseGeocodeViaAmapProxy,
   type DetectedRegion,
   type EnrichedLocation,
 } from "@/lib/locations/model";
@@ -144,7 +149,7 @@ function reverseGeocodeRegion(
 ) {
   withGeocoder(runtime, (Geocoder) => {
     if (!Geocoder) {
-      onDone({ province: null, city: null, district: null });
+      onDone(EMPTY_DETECTED_REGION);
       return;
     }
     try {
@@ -160,15 +165,11 @@ function reverseGeocodeRegion(
       geocoder.getAddress(
         location,
         (status: string, result: Record<string, any>) => {
-          if (status !== "complete") {
-            onDone({ province: null, city: null, district: null });
-            return;
-          }
-          onDone(detectedRegionFromAmapResult(result ?? {}));
+          onDone(detectedRegionFromGeocoderCallback(status, result));
         },
       );
     } catch {
-      onDone({ province: null, city: null, district: null });
+      onDone(EMPTY_DETECTED_REGION);
     }
   });
 }
@@ -432,33 +433,49 @@ export function AmapMap({
             onLocateErrorRef.current("定位失败，请检查浏览器权限或稍后重试");
             return;
           }
-          const lng = Number(result.position.getLng?.() ?? result.position.lng);
-          const lat = Number(result.position.getLat?.() ?? result.position.lat);
-          if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
+          const position = parseAmapPosition(result.position);
+          if (!position) {
             onLocateErrorRef.current("定位结果无效，请稍后重试");
             return;
           }
           const currentMap = mapRef.current;
           if (!currentMap) return;
-          const position: Position = [lng, lat];
           fitUserViewport(currentMap, runtime, position);
           const fromResult = detectedRegionFromAmapResult(result);
           let settled = false;
+          let finishing = false;
           const finish = (region: DetectedRegion) => {
             if (settled) return;
             settled = true;
-            onLocateSuccessRef.current(
-              position,
-              preferGpsDetectedRegion(region, fromResult),
-            );
+            onLocateSuccessRef.current(position, region);
           };
           // Always reverse-geocode the GPS point. Geolocation `needAddress`
           // can report another city in the same province (珠海 vs 番禺).
-          const timeout = window.setTimeout(() => finish(fromResult), 8_000);
-          reverseGeocodeRegion(runtime, position, (region) => {
+          let timeout = 0;
+          const finishFromGpsReverse = (gpsReverse: DetectedRegion) => {
+            if (finishing || settled) return;
+            finishing = true;
             window.clearTimeout(timeout);
-            finish(region);
-          });
+            void (async () => {
+              const serverReverse = detectedRegionHasProvinceCity(gpsReverse)
+                ? EMPTY_DETECTED_REGION
+                : await reverseGeocodeViaAmapProxy(position, {
+                    key: import.meta.env.VITE_AMAP_KEY?.trim() ?? "",
+                  });
+              finish(
+                resolveLocateDetectedRegion({
+                  gpsReverse,
+                  geolocation: fromResult,
+                  serverReverse,
+                }),
+              );
+            })();
+          };
+          timeout = window.setTimeout(
+            () => finishFromGpsReverse(EMPTY_DETECTED_REGION),
+            8_000,
+          );
+          reverseGeocodeRegion(runtime, position, finishFromGpsReverse);
         },
       );
     } catch {

@@ -28,15 +28,22 @@ import {
   preferGpsDetectedRegion,
   resolveCitySelection,
   resolveDetectedRegion,
+  resolveLocateDetectedRegion,
   regionAfterLocate,
   resolveRegionFromLists,
   detectedRegionFromAmapResult,
   detectedRegionFromFormattedAddress,
+  detectedRegionFromGeocoderCallback,
+  listLocationCities,
+  parseAmapPosition,
   provinceFromAdcode,
+  reverseGeocodeViaAmapProxy,
+  amapRegeoProxyPath,
   shouldReverseGeocode,
   syncFinderCityAfterLocate,
   wahlapLocationsSchema,
 } from "../src/lib/locations/model.ts";
+import { readFile } from "node:fs/promises";
 
 const raw = {
   id: "1",
@@ -109,6 +116,21 @@ test("uncached addresses retain an inferred city without inventing coordinates",
       "广东",
     ),
     "广州市",
+  );
+  assert.equal(
+    inferCityFromAddress(
+      "中国广东省深圳市光明区公明街道公明办事处公明镇长春南路西1号百佳华3楼",
+      "广东",
+    ),
+    "深圳市",
+  );
+  assert.equal(
+    inferCityFromAddress("广东佛山顺德区大信新都汇3楼城市英雄", "广东"),
+    null,
+  );
+  assert.equal(
+    inferSearchCityFromAddress("广东佛山顺德区大信新都汇3楼城市英雄", "广东"),
+    "佛山市",
   );
   assert.equal(
     inferDistrictFromAddress(
@@ -450,6 +472,326 @@ test("same-province locate switches 珠海/香洲 to 广州/番禺 and city list
     "珠海",
   );
   assert.equal(syncFinderCityAfterLocate(guangdongCities, ""), "广州");
+});
+
+const PANYU_GPS = Object.freeze({
+  lng: 113.38,
+  lat: 22.94,
+  getLng() {
+    return 113.38;
+  },
+  getLat() {
+    return 22.94;
+  },
+});
+
+const PANYU_REGEO = Object.freeze({
+  info: "OK",
+  regeocode: {
+    formattedAddress: "广东省广州市番禺区小谷围街道大学城外环西路",
+    addressComponent: {
+      province: "广东省",
+      city: "广州市",
+      district: "番禺区",
+      adcode: "440113",
+    },
+  },
+});
+
+const PANYU_GEOLOCATION_ADDRESS = Object.freeze({
+  formattedAddress: "广东省广州市番禺区大学城",
+  addressComponent: {
+    province: "广东省",
+    city: "广州市",
+    district: "番禺区",
+  },
+});
+
+const ZHUHAI_GEOLOCATION_ADDRESS = Object.freeze({
+  formattedAddress: "广东省珠海市香洲区",
+  addressComponent: {
+    province: "广东省",
+    city: "珠海市",
+    district: "香洲区",
+  },
+});
+
+function mockAmapLocateSources(input) {
+  const sources = {
+    geolocationStatus: "",
+    geolocationResult: {},
+    geocoderStatus: null,
+    geocoderResult: null,
+  };
+  class Geolocation {
+    getCurrentPosition(callback) {
+      callback(input.geolocation.status, input.geolocation.result);
+    }
+  }
+  const Geocoder = input.geocoder.pluginMissing
+    ? undefined
+    : class {
+        getAddress(_location, callback) {
+          callback(input.geocoder.status, input.geocoder.result);
+        }
+      };
+  new Geolocation().getCurrentPosition((status, result) => {
+    sources.geolocationStatus = status;
+    sources.geolocationResult = result;
+    if (typeof Geocoder !== "function") return;
+    new Geocoder().getAddress(result.position, (geocoderStatus, geocoderResult) => {
+      sources.geocoderStatus = geocoderStatus;
+      sources.geocoderResult = geocoderResult;
+    });
+  });
+  return sources;
+}
+
+function simulateFinderLocate(input) {
+  const sources = mockAmapLocateSources(input);
+  const detected = resolveLocateDetectedRegion({
+    gpsReverse: detectedRegionFromGeocoderCallback(
+      sources.geocoderStatus ?? "",
+      sources.geocoderResult,
+    ),
+    geolocation: detectedRegionFromAmapResult(sources.geolocationResult),
+    serverReverse: input.serverRegeo
+      ? detectedRegionFromAmapResult(input.serverRegeo)
+      : undefined,
+  });
+  return {
+    position: parseAmapPosition(sources.geolocationResult.position),
+    applied: regionAfterLocate({
+      provinces: input.provinces,
+      cities: input.cities,
+      citiesProvince: input.current.province,
+      detected,
+    }),
+  };
+}
+
+test("simulated locate fills 广东/广州/番禺 from GPS even when filters are 海南/昌江", async () => {
+  const provinces = ["海南", "广东", "浙江", "北京"];
+  const hainanCities = [
+    ["海口", "海口市"],
+    ["昌江黎族自治县", "昌江黎族自治县"],
+  ];
+  const zhuhaiCities = [
+    ["广州", "广州市"],
+    ["珠海", "珠海市"],
+    ["深圳", "深圳市"],
+  ];
+  const hainanCurrent = {
+    province: "海南",
+    city: "昌江黎族自治县",
+    district: "",
+  };
+  const zhuhaiCurrent = {
+    province: "广东",
+    city: "珠海",
+    district: "香洲区",
+  };
+  const panyuFilters = {
+    province: "广东",
+    city: "广州",
+    district: "番禺区",
+  };
+
+  const caseA = simulateFinderLocate({
+    current: hainanCurrent,
+    provinces,
+    cities: hainanCities,
+    geolocation: {
+      status: "complete",
+      result: { position: PANYU_GPS },
+    },
+    geocoder: { status: "complete", result: PANYU_REGEO },
+  });
+  assert.deepEqual(caseA.position, [113.38, 22.94]);
+  assert.deepEqual(caseA.applied, panyuFilters);
+  assert.notEqual(caseA.applied?.city, "昌江黎族自治县");
+
+  const caseAZhuhai = simulateFinderLocate({
+    current: zhuhaiCurrent,
+    provinces,
+    cities: zhuhaiCities,
+    geolocation: {
+      status: "complete",
+      result: {
+        position: PANYU_GPS,
+        ...ZHUHAI_GEOLOCATION_ADDRESS,
+      },
+    },
+    geocoder: { status: "complete", result: PANYU_REGEO },
+  });
+  assert.deepEqual(caseAZhuhai.applied, panyuFilters);
+
+  const caseB = simulateFinderLocate({
+    current: hainanCurrent,
+    provinces,
+    cities: hainanCities,
+    geolocation: {
+      status: "complete",
+      result: {
+        position: PANYU_GPS,
+        ...PANYU_GEOLOCATION_ADDRESS,
+      },
+    },
+    geocoder: { pluginMissing: true },
+  });
+  assert.deepEqual(caseB.applied, panyuFilters);
+
+  const caseBEmptyGeocoder = simulateFinderLocate({
+    current: hainanCurrent,
+    provinces,
+    cities: hainanCities,
+    geolocation: {
+      status: "complete",
+      result: {
+        position: PANYU_GPS,
+        address: "广东省广州市番禺区小谷围街道",
+      },
+    },
+    geocoder: { status: "error", result: { info: "UNKNOWN_ERROR" } },
+  });
+  assert.deepEqual(caseBEmptyGeocoder.applied, panyuFilters);
+
+  const caseC = simulateFinderLocate({
+    current: zhuhaiCurrent,
+    provinces,
+    cities: zhuhaiCities,
+    geolocation: {
+      status: "complete",
+      result: {
+        position: PANYU_GPS,
+        ...ZHUHAI_GEOLOCATION_ADDRESS,
+      },
+    },
+    geocoder: { status: "complete", result: PANYU_REGEO },
+  });
+  assert.deepEqual(caseC.applied, panyuFilters);
+  assert.notEqual(caseC.applied?.city, "珠海");
+
+  const caseServer = simulateFinderLocate({
+    current: hainanCurrent,
+    provinces,
+    cities: hainanCities,
+    geolocation: {
+      status: "complete",
+      result: { position: PANYU_GPS },
+    },
+    geocoder: { status: "error", result: {} },
+    serverRegeo: {
+      status: "1",
+      regeocode: {
+        formatted_address: "广东省广州市番禺区小谷围街道",
+        addressComponent: {
+          province: "广东省",
+          city: "广州市",
+          district: "番禺区",
+          adcode: "440113",
+        },
+      },
+    },
+  });
+  assert.deepEqual(caseServer.applied, panyuFilters);
+
+  const proxyPath = amapRegeoProxyPath([113.38, 22.94], "test-key");
+  assert.match(proxyPath, /^\/_AMapService\/v3\/geocode\/regeo\?/u);
+  assert.match(proxyPath, /location=113\.38(%2C|,)22\.94/u);
+  const proxied = await reverseGeocodeViaAmapProxy([113.38, 22.94], {
+    key: "test-key",
+    fetchImpl: async (url) => {
+      assert.equal(String(url), proxyPath);
+      return Response.json({
+        status: "1",
+        regeocode: {
+          formatted_address: "广东省广州市番禺区小谷围街道",
+          addressComponent: {
+            province: "广东省",
+            city: "广州市",
+            district: "番禺区",
+            adcode: "440113",
+          },
+        },
+      });
+    },
+  });
+  assert.deepEqual(
+    { province: proxied.province, city: proxied.city, district: proxied.district },
+    { province: "广东省", city: "广州市", district: "番禺区" },
+  );
+});
+
+test("Guangdong city list folds mall and county-level labels into prefecture cities", async () => {
+  const snapshot = JSON.parse(
+    await readFile(
+      new URL("../src/data/maidx-locations.snapshot.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const cities = listLocationCities(snapshot.locations, "广东");
+  const labels = cities.map((item) => item.label);
+  const keys = cities.map((item) => item.city);
+
+  for (const junk of [
+    "佛山顺德区大信新都汇3楼城市",
+    "江门鹤山市",
+    "韶关乐昌市",
+    "中国广东省深圳市",
+  ]) {
+    assert.equal(labels.includes(junk), false, junk);
+  }
+  assert.equal(keys.includes("佛山顺德区大信新都汇3楼城"), false);
+  assert.equal(keys.includes("江门鹤山"), false);
+  assert.equal(keys.includes("韶关乐昌"), false);
+  assert.equal(keys.includes("中国广东省深圳"), false);
+
+  assert.deepEqual(
+    cities.find((item) => item.city === "佛山"),
+    { city: "佛山", label: "佛山市" },
+  );
+  assert.deepEqual(
+    cities.find((item) => item.city === "江门"),
+    { city: "江门", label: "江门市" },
+  );
+  assert.deepEqual(
+    cities.find((item) => item.city === "韶关"),
+    { city: "韶关", label: "韶关市" },
+  );
+  assert.deepEqual(
+    cities.find((item) => item.city === "深圳"),
+    { city: "深圳", label: "深圳市" },
+  );
+
+  const jiangmenStores = filterStoresByRegion(snapshot.locations, {
+    province: "广东",
+    city: "江门",
+  });
+  assert.ok(
+    jiangmenStores.some(
+      (store) =>
+        store.address.includes("鹤山") || store.city === "江门鹤山市",
+    ),
+  );
+  assert.ok(
+    filterStoresByRegion(snapshot.locations, {
+      province: "广东",
+      city: "佛山",
+    }).some((store) => store.city === "佛山顺德区大信新都汇3楼城市"),
+  );
+  assert.ok(
+    filterStoresByRegion(snapshot.locations, {
+      province: "广东",
+      city: "韶关",
+    }).some((store) => store.city === "韶关乐昌市"),
+  );
+  assert.ok(
+    filterStoresByRegion(snapshot.locations, {
+      province: "广东",
+      city: "深圳",
+    }).some((store) => store.city === "中国广东省深圳市"),
+  );
 });
 
 test("AMap locate falls back to formattedAddress and reverse geocode when city is empty", () => {

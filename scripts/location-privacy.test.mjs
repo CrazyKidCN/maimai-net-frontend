@@ -14,6 +14,10 @@ const routeSource = await readFile(
   new URL("../src/routes/find.tsx", import.meta.url),
   "utf8",
 );
+const modelSource = await readFile(
+  new URL("../src/lib/locations/model.ts", import.meta.url),
+  "utf8",
+);
 
 test("finder fetches store data with GET and does not persist or upload user coordinates", () => {
   assert.match(
@@ -31,10 +35,12 @@ test("finder fetches store data with GET and does not persist or upload user coo
   );
   assert.doesNotMatch(finderSource, /\/api\/location-regions/u);
   assert.doesNotMatch(
-    `${finderSource}\n${mapSource}`,
+    `${finderSource}\n${mapSource}\n${modelSource}`,
     /localStorage|sessionStorage|sendBeacon/u,
   );
   assert.doesNotMatch(finderSource, /body:\s*JSON\.stringify/u);
+  assert.match(modelSource, /method:\s*"GET"/u);
+  assert.doesNotMatch(modelSource, /body:\s*JSON\.stringify/u);
 });
 
 test("finder uses the requested locate copy, bear markers, and five-kilometer viewport", () => {
@@ -52,8 +58,10 @@ test("finder keeps a city selected and fits the map to the chosen region", () =>
   assert.match(finderSource, /syncFinderCityAfterLocate\(/u);
   assert.match(finderSource, /regionAfterLocate\(/u);
   assert.match(mapSource, /detectedRegionFromAmapResult\(/u);
-  assert.match(mapSource, /preferGpsDetectedRegion\(/u);
+  assert.match(mapSource, /resolveLocateDetectedRegion\(/u);
+  assert.match(mapSource, /reverseGeocodeViaAmapProxy\(/u);
   assert.match(mapSource, /reverseGeocodeRegion\(/u);
+  assert.match(modelSource, /\/_AMapService\/v3\/geocode\/regeo/u);
   assert.doesNotMatch(mapSource, /shouldReverseGeocode\(/u);
   assert.match(mapSource, /AMap\.Geocoder/u);
   assert.match(mapSource, /city:\s*"全国"/u);
