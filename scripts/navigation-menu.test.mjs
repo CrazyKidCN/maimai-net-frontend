@@ -8,7 +8,7 @@ const navSource = await readFile(
 );
 
 const DISCLAIMER =
-  /坐标由高德地图根据华立维护的文字地址自动生成,\s*仅供参考,\s*请在出发前仔细校验真实位置。/u;
+  /\* 坐标由高德地图根据华立维护的文字地址自动生成,\s*仅供参考,\s*请在出发前仔细校验真实位置。/u;
 
 test("expanded navigation menu shows the coordinate disclaimer before map icons", () => {
   const summaryIndex = navSource.indexOf("去导航");
@@ -21,6 +21,7 @@ test("expanded navigation menu shows the coordinate disclaimer before map icons"
   assert.ok(disclaimerIndex > summaryIndex);
   assert.ok(gridIndex > disclaimerIndex);
   assert.match(navSource, DISCLAIMER);
+  assert.match(navSource, /\* 坐标由高德地图根据华立维护的文字地址自动生成/u);
 
   const disclaimerBlock = navSource.slice(
     disclaimerIndex - 200,
