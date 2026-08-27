@@ -2,9 +2,16 @@ import { LocateFixed, MapPin, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  EMPTY_DETECTED_REGION,
   FINDER_DEFAULT_CENTER,
   FINDER_DEFAULT_ZOOM,
   FINDER_LOCATION_RADIUS_METERS,
+  detectedRegionFromAmapResult,
+  detectedRegionFromGeocoderCallback,
+  detectedRegionHasProvinceCity,
+  parseAmapPosition,
+  resolveLocateDetectedRegion,
+  reverseGeocodeViaServer,
   type DetectedRegion,
   type EnrichedLocation,
 } from "@/lib/locations/model";
@@ -114,6 +121,55 @@ function detachOverlay(ref: { current: any }) {
   ref.current = null;
 }
 
+function withGeocoder(
+  runtime: AmapRuntime,
+  onReady: (Geocoder: (new (...args: any[]) => any) | null) => void,
+) {
+  if (typeof runtime.Geocoder === "function") {
+    onReady(runtime.Geocoder);
+    return;
+  }
+  if (typeof runtime.plugin !== "function") {
+    onReady(null);
+    return;
+  }
+  try {
+    runtime.plugin(["AMap.Geocoder"], () => {
+      onReady(typeof runtime.Geocoder === "function" ? runtime.Geocoder : null);
+    });
+  } catch {
+    onReady(null);
+  }
+}
+
+function reverseGeocodeRegion(
+  runtime: AmapRuntime,
+  position: Position,
+  onDone: (region: DetectedRegion) => void,
+) {
+  withGeocoder(runtime, (Geocoder) => {
+    if (!Geocoder) {
+      onDone(EMPTY_DETECTED_REGION);
+      return;
+    }
+    try {
+      const geocoder = new Geocoder({
+        city: "全国",
+        radius: 1_000,
+        extensions: "base",
+      });
+      geocoder.getAddress(
+        position,
+        (status: string, result: Record<string, any>) => {
+          onDone(detectedRegionFromGeocoderCallback(status, result));
+        },
+      );
+    } catch {
+      onDone(EMPTY_DETECTED_REGION);
+    }
+  });
+}
+
 function detachStoreMarkers(ref: { current: Map<string, any> }) {
   for (const marker of ref.current.values()) {
     try {
@@ -212,7 +268,12 @@ export function AmapMap({
         return loader.load({
           key,
           version: "2.0",
-          plugins: ["AMap.Scale", "AMap.ToolBar", "AMap.Geolocation"],
+          plugins: [
+            "AMap.Scale",
+            "AMap.ToolBar",
+            "AMap.Geolocation",
+            "AMap.Geocoder",
+          ],
         });
       })
       .then((AMap) => {
@@ -368,26 +429,47 @@ export function AmapMap({
             onLocateErrorRef.current("定位失败，请检查浏览器权限或稍后重试");
             return;
           }
-          const lng = Number(result.position.getLng?.() ?? result.position.lng);
-          const lat = Number(result.position.getLat?.() ?? result.position.lat);
-          if (!Number.isFinite(lng) || !Number.isFinite(lat)) {
+          const position = parseAmapPosition(result.position);
+          if (!position) {
             onLocateErrorRef.current("定位结果无效，请稍后重试");
             return;
           }
           const currentMap = mapRef.current;
           if (!currentMap) return;
-          const position: Position = [lng, lat];
           fitUserViewport(currentMap, runtime, position);
-          const component = result.addressComponent as
-            | { city?: unknown; province?: unknown; district?: unknown }
-            | undefined;
-          const text = (value: unknown) =>
-            typeof value === "string" && value.trim() ? value.trim() : null;
-          onLocateSuccessRef.current(position, {
-            province: text(component?.province),
-            city: text(component?.city) ?? text(component?.province),
-            district: text(component?.district),
-          });
+          const fromResult = detectedRegionFromAmapResult(result);
+          let settled = false;
+          let finishing = false;
+          const finish = (region: DetectedRegion) => {
+            if (settled) return;
+            settled = true;
+            onLocateSuccessRef.current(position, region);
+          };
+          // Always reverse-geocode the GPS point. Geolocation `needAddress`
+          // can report another city in the same province (珠海 vs 番禺).
+          let timeout = 0;
+          const finishFromGpsReverse = (gpsReverse: DetectedRegion) => {
+            if (finishing || settled) return;
+            finishing = true;
+            window.clearTimeout(timeout);
+            void (async () => {
+              const serverReverse = detectedRegionHasProvinceCity(gpsReverse)
+                ? EMPTY_DETECTED_REGION
+                : await reverseGeocodeViaServer(position);
+              finish(
+                resolveLocateDetectedRegion({
+                  gpsReverse,
+                  geolocation: fromResult,
+                  serverReverse,
+                }),
+              );
+            })();
+          };
+          timeout = window.setTimeout(
+            () => finishFromGpsReverse(EMPTY_DETECTED_REGION),
+            8_000,
+          );
+          reverseGeocodeRegion(runtime, position, finishFromGpsReverse);
         },
       );
     } catch {

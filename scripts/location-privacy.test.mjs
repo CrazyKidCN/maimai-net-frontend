@@ -14,6 +14,14 @@ const routeSource = await readFile(
   new URL("../src/routes/find.tsx", import.meta.url),
   "utf8",
 );
+const modelSource = await readFile(
+  new URL("../src/lib/locations/model.ts", import.meta.url),
+  "utf8",
+);
+const regeoSource = await readFile(
+  new URL("../src/lib/locations/regeo.server.ts", import.meta.url),
+  "utf8",
+);
 
 test("finder fetches store data with GET and does not persist or upload user coordinates", () => {
   assert.match(
@@ -31,10 +39,13 @@ test("finder fetches store data with GET and does not persist or upload user coo
   );
   assert.doesNotMatch(finderSource, /\/api\/location-regions/u);
   assert.doesNotMatch(
-    `${finderSource}\n${mapSource}`,
+    `${finderSource}\n${mapSource}\n${modelSource}\n${regeoSource}`,
     /localStorage|sessionStorage|sendBeacon/u,
   );
   assert.doesNotMatch(finderSource, /body:\s*JSON\.stringify/u);
+  assert.match(modelSource, /method:\s*"GET"/u);
+  assert.doesNotMatch(modelSource, /body:\s*JSON\.stringify/u);
+  assert.doesNotMatch(regeoSource, /body:\s*JSON\.stringify/u);
 });
 
 test("finder uses the requested locate copy, bear markers, and five-kilometer viewport", () => {
@@ -49,7 +60,28 @@ test("finder uses the requested locate copy, bear markers, and five-kilometer vi
 
 test("finder keeps a city selected and fits the map to the chosen region", () => {
   assert.match(finderSource, /regionViewportKey\(/u);
-  assert.match(finderSource, /resolveCitySelection\(/u);
+  assert.match(finderSource, /syncFinderCityAfterLocate\(/u);
+  assert.match(finderSource, /regionAfterLocate\(/u);
+  assert.match(mapSource, /detectedRegionFromAmapResult\(/u);
+  assert.match(mapSource, /resolveLocateDetectedRegion\(/u);
+  assert.match(mapSource, /reverseGeocodeViaServer\(/u);
+  assert.match(mapSource, /reverseGeocodeRegion\(/u);
+  assert.match(modelSource, /\/api\/location-regeo/u);
+  assert.doesNotMatch(modelSource, /\/_AMapService\/v3\/geocode\/regeo/u);
+  assert.doesNotMatch(mapSource, /VITE_AMAP_KEY[\s\S]{0,80}location-regeo/u);
+  assert.match(regeoSource, /cache-control": "no-store"/u);
+  assert.match(regeoSource, /https:\/\/restapi\.amap\.com\/v3\/geocode\/regeo/u);
+  assert.match(mapSource, /geocoder\.getAddress\(\s*position,/u);
+  assert.doesNotMatch(mapSource, /shouldReverseGeocode\(/u);
+  assert.match(mapSource, /AMap\.Geocoder/u);
+  assert.match(mapSource, /city:\s*"全国"/u);
+  assert.match(mapSource, /runtime\.plugin/u);
+  assert.match(finderSource, /provinces:\s*provinces\?\.provinces/u);
+  assert.doesNotMatch(finderSource, /cities:\s*activeCities/u);
+  assert.match(
+    finderSource,
+    /selectedCity &&\s*normalizeCityName\(city\) !== normalizeCityName\(selectedCity\)/u,
+  );
   assert.match(finderSource, /机厅列表/u);
   assert.doesNotMatch(finderSource, /机厅地址/u);
   assert.doesNotMatch(finderSource, /if \(\(!data \|\| !provinces/u);

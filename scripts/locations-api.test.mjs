@@ -8,6 +8,7 @@ import {
   getLocationResponse,
 } from "../src/lib/locations/service.server.ts";
 import { handleAmapServiceProxy } from "../src/lib/locations/amap-proxy.server.ts";
+import { handleLocationRegeo } from "../src/lib/locations/regeo.server.ts";
 import { addressHash } from "../src/lib/locations/model.ts";
 
 const raw = {
@@ -213,4 +214,94 @@ test("AMap proxy only forwards fixed service paths and never returns the securit
     { securityCode, fetchImpl: async () => Response.json({}) },
   );
   assert.equal(rejected.status, 404);
+});
+
+test("location regeo uses the web service key and returns only 省市区", async () => {
+  const secret = "web-service-test-key";
+  let forwardedUrl = "";
+  const response = await handleLocationRegeo(
+    new Request(
+      "https://example.com/api/location-regeo?longitude=113.384&latitude=22.937",
+    ),
+    {
+      webServiceKey: secret,
+      fetchImpl: async (input) => {
+        forwardedUrl = String(input);
+        return Response.json({
+          status: "1",
+          info: "OK",
+          regeocode: {
+            formatted_address: "广东省广州市番禺区南村镇",
+            addressComponent: {
+              province: "广东省",
+              city: "广州市",
+              district: "番禺区",
+              adcode: "440113",
+            },
+          },
+        });
+      },
+    },
+  );
+  const upstream = new URL(forwardedUrl);
+  assert.equal(upstream.origin + upstream.pathname, "https://restapi.amap.com/v3/geocode/regeo");
+  assert.equal(upstream.searchParams.get("location"), "113.384,22.937");
+  assert.equal(upstream.searchParams.get("key"), secret);
+  assert.equal(upstream.searchParams.get("extensions"), "base");
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const body = await response.json();
+  assert.deepEqual(
+    {
+      province: body.province,
+      city: body.city,
+      district: body.district,
+    },
+    { province: "广东省", city: "广州市", district: "番禺区" },
+  );
+  assert.doesNotMatch(JSON.stringify(body), new RegExp(secret, "u"));
+
+  const missingKey = await handleLocationRegeo(
+    new Request(
+      "https://example.com/api/location-regeo?longitude=113.384&latitude=22.937",
+    ),
+    {
+      webServiceKey: "",
+      fetchImpl: async () => {
+        throw new Error("must not call AMap without a key");
+      },
+    },
+  );
+  assert.equal(missingKey.status, 200);
+  assert.deepEqual(await missingKey.json(), {
+    province: null,
+    city: null,
+    district: null,
+  });
+
+  const invalid = await handleLocationRegeo(
+    new Request("https://example.com/api/location-regeo?longitude=113.384"),
+    { webServiceKey: secret, fetchImpl: async () => Response.json({}) },
+  );
+  assert.equal(invalid.status, 400);
+  assert.doesNotMatch(await invalid.text(), new RegExp(secret, "u"));
+
+  const failedUpstream = await handleLocationRegeo(
+    new Request(
+      "https://example.com/api/location-regeo?longitude=113.384&latitude=22.937",
+    ),
+    {
+      webServiceKey: secret,
+      fetchImpl: async () =>
+        Response.json({
+          status: "0",
+          info: "INVALID_USER_KEY",
+          infocode: "10001",
+          key: secret,
+        }),
+    },
+  );
+  assert.equal(failedUpstream.status, 200);
+  const failedBody = await failedUpstream.text();
+  assert.doesNotMatch(failedBody, new RegExp(secret, "u"));
+  assert.doesNotMatch(failedBody, /INVALID_USER_KEY/u);
 });

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   hasAmapSecurityJsCode,
+  hasAmapWebServiceKey,
   readAmapSecurityJsCode,
   readAmapWebServiceKey,
 } from "../src/lib/locations/env.server.ts";
@@ -15,6 +16,8 @@ test("server AMap environment readers require values without echoing secrets", (
   );
   assert.equal(readAmapWebServiceKey({ AMAP_WEB_SERVICE_KEY: secret }), secret);
   assert.equal(hasAmapSecurityJsCode({ AMAP_SECURITY_JSCODE: " " }), false);
+  assert.equal(hasAmapWebServiceKey({ AMAP_WEB_SERVICE_KEY: " " }), false);
+  assert.equal(hasAmapWebServiceKey({ AMAP_WEB_SERVICE_KEY: secret }), true);
 
   assert.throws(
     () => readAmapWebServiceKey({}),

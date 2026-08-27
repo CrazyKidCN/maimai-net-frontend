@@ -21,9 +21,10 @@ import {
   locationDistrictsApiResponseSchema,
   locationProvincesApiResponseSchema,
   normalizeCityName,
-  normalizeProvinceName,
+  normalizeDistrictName,
   orderStores,
-  resolveCitySelection,
+  regionAfterLocate,
+  syncFinderCityAfterLocate,
   type DetectedRegion,
   type LocationApiResponse,
   type LocationCitiesApiResponse,
@@ -138,13 +139,18 @@ export function LocationFinder() {
 
   useEffect(() => {
     if (!cities || citiesScope !== selectedProvince) return;
-    const city = resolveCitySelection(
+    const city = syncFinderCityAfterLocate(
       cities.cities.map((item) => [item.city, item.label] as const),
       selectedCity,
     );
     if (!city || city === selectedCity) return;
     setSelectedCity(city);
-    setSelectedDistrict("");
+    if (
+      selectedCity &&
+      normalizeCityName(city) !== normalizeCityName(selectedCity)
+    ) {
+      setSelectedDistrict("");
+    }
   }, [cities, citiesScope, selectedCity, selectedProvince]);
 
   useEffect(() => {
@@ -176,14 +182,30 @@ export function LocationFinder() {
   useEffect(() => {
     if (!districts || !selectedDistrict) return;
     if (districtsScope !== `${selectedProvince}|${selectedCity}`) return;
-    if (districts.districts.includes(selectedDistrict)) return;
+    const matched = districts.districts.find(
+      (item) =>
+        item === selectedDistrict ||
+        normalizeDistrictName(item) === normalizeDistrictName(selectedDistrict),
+    );
+    if (matched) {
+      if (matched !== selectedDistrict) setSelectedDistrict(matched);
+      return;
+    }
     setSelectedDistrict("");
   }, [districts, districtsScope, selectedCity, selectedDistrict, selectedProvince]);
 
   useEffect(() => {
     if (!districts || !selectedProvince || !selectedCity) return;
     if (districtsScope !== `${selectedProvince}|${selectedCity}`) return;
-    if (selectedDistrict && !districts.districts.includes(selectedDistrict)) {
+    if (
+      selectedDistrict &&
+      !districts.districts.some(
+        (item) =>
+          item === selectedDistrict ||
+          normalizeDistrictName(item) ===
+            normalizeDistrictName(selectedDistrict),
+      )
+    ) {
       return;
     }
     const requestKey = regionViewportKey({
@@ -259,22 +281,19 @@ export function LocationFinder() {
     }
   }, [selectedPlaceId, visibleStores]);
 
-  const chooseDetectedRegion = (detected: DetectedRegion) => {
-    const detectedCity = detected.city?.trim() || detected.province?.trim();
-    if (!detectedCity) return;
-    const normalizedProvince = detected.province
-      ? normalizeProvinceName(detected.province)
-      : null;
-    const province = provinces?.provinces.find(
-      (item) =>
-        !normalizedProvince ||
-        normalizeProvinceName(item) === normalizedProvince,
-    );
-    if (!province) return;
-    setSelectedProvince(province);
-    setSelectedCity(normalizeCityName(detectedCity));
-    setSelectedDistrict(detected.district?.trim() ?? "");
+  const chooseDetectedRegion = (detected: DetectedRegion): boolean => {
+    const resolved = regionAfterLocate({
+      provinces: provinces?.provinces ?? [],
+      cities: cities?.cities.map((item) => [item.city, item.label] as const),
+      citiesProvince: citiesScope,
+      detected,
+    });
+    if (!resolved) return false;
+    setSelectedProvince(resolved.province);
+    setSelectedCity(resolved.city);
+    setSelectedDistrict(resolved.district ?? "");
     setSelectedPlaceId(null);
+    return true;
   };
 
   const handleSelect = (placeId: string, reveal = false) => {
@@ -409,9 +428,13 @@ export function LocationFinder() {
             onSelect={(placeId) => handleSelect(placeId, true)}
             onLocateSuccess={(position, region) => {
               setUserPosition(position);
-              chooseDetectedRegion(region);
+              const applied = chooseDetectedRegion(region);
               setLocateState("success");
-              setLocateMessage("定位成功，已按直线距离由近到远排序");
+              setLocateMessage(
+                applied
+                  ? "定位成功，已按直线距离由近到远排序"
+                  : "定位成功；未能识别省市区，请手动选择后查看附近机厅",
+              );
             }}
             onLocateError={(message) => {
               setUserPosition(null);
