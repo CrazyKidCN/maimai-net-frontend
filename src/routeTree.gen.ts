@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DatabaseRouteImport } from './routes/database'
 import { Route as FindRouteImport } from './routes/find'
+import { Route as KaleidxscopeRouteImport } from './routes/kaleidxscope'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RandomRouteImport } from './routes/random'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -38,6 +39,11 @@ const DatabaseRoute = DatabaseRouteImport.update({
 const FindRoute = FindRouteImport.update({
   id: '/find',
   path: '/find',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KaleidxscopeRoute = KaleidxscopeRouteImport.update({
+  id: '/kaleidxscope',
+  path: '/kaleidxscope',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/database': typeof DatabaseRoute
   '/find': typeof FindRoute
+  '/kaleidxscope': typeof KaleidxscopeRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -122,6 +129,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/database': typeof DatabaseRoute
   '/find': typeof FindRoute
+  '/kaleidxscope': typeof KaleidxscopeRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -140,6 +148,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/database': typeof DatabaseRoute
   '/find': typeof FindRoute
+  '/kaleidxscope': typeof KaleidxscopeRoute
   '/login': typeof LoginRoute
   '/random': typeof RandomRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/'
     | '/database'
     | '/find'
+    | '/kaleidxscope'
     | '/login'
     | '/random'
     | '/robots.txt'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/database'
     | '/find'
+    | '/kaleidxscope'
     | '/login'
     | '/random'
     | '/robots.txt'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/database'
     | '/find'
+    | '/kaleidxscope'
     | '/login'
     | '/random'
     | '/robots.txt'
@@ -211,6 +223,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DatabaseRoute: typeof DatabaseRoute
   FindRoute: typeof FindRoute
+  KaleidxscopeRoute: typeof KaleidxscopeRoute
   LoginRoute: typeof LoginRoute
   RandomRoute: typeof RandomRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -246,6 +259,13 @@ declare module '@tanstack/react-router' {
       path: '/find'
       fullPath: '/find'
       preLoaderRoute: typeof FindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kaleidxscope': {
+      id: '/kaleidxscope'
+      path: '/kaleidxscope'
+      fullPath: '/kaleidxscope'
+      preLoaderRoute: typeof KaleidxscopeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -339,6 +359,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DatabaseRoute: DatabaseRoute,
   FindRoute: FindRoute,
+  KaleidxscopeRoute: KaleidxscopeRoute,
   LoginRoute: LoginRoute,
   RandomRoute: RandomRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
