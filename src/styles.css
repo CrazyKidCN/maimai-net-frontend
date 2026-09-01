@@ -460,8 +460,8 @@
   align-items: center;
   gap: 8px;
   border: 0;
-  background: rgba(255, 255, 255, 0.62);
-  color: var(--muted);
+  background: color-mix(in oklab, var(--accent) 26%, rgba(255, 255, 255, 0.78));
+  color: var(--ink);
   font-size: 13px;
   font-weight: 800;
   font-family: var(--font-display);

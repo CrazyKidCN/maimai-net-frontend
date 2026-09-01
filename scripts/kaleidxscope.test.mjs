@@ -42,16 +42,29 @@ test("route and nav use /kaleidxscope and 万花筒攻略", () => {
   assert.doesNotMatch(header, /万花筒(?!攻略)/u);
 });
 
-test("official tall gates and circular emblems are on disk", async () => {
-  const { stat } = await import("node:fs/promises");
+test("compact vector gates and capsule emblems are on disk", async () => {
+  const { readFile, stat } = await import("node:fs/promises");
   const ids = ["blue", "white", "purple", "black", "yellow", "red"];
   for (const id of ids) {
-    const gate = await stat(new URL(`../public/kaleidxscope/gates/${id}.png`, import.meta.url));
-    const emblem = await stat(
-      new URL(`../public/kaleidxscope/emblems/${id}.png`, import.meta.url),
+    const gatePath = new URL(`../public/kaleidxscope/gates/${id}.png`, import.meta.url);
+    const emblemPath = new URL(
+      `../public/kaleidxscope/emblems/${id}.png`,
+      import.meta.url,
     );
-    assert.ok(gate.size > 80_000, `${id} gate too small`);
-    assert.ok(emblem.size > 20_000, `${id} emblem too small`);
+    const gate = await stat(gatePath);
+    const emblem = await stat(emblemPath);
+    assert.ok(gate.size > 20_000 && gate.size < 200_000, `${id} gate size ${gate.size}`);
+    assert.ok(emblem.size > 8_000 && emblem.size < 120_000, `${id} emblem size ${emblem.size}`);
+    const gh = await readFile(gatePath);
+    const eh = await readFile(emblemPath);
+    const gw = gh.readUInt32BE(16);
+    const ght = gh.readUInt32BE(20);
+    const ew = eh.readUInt32BE(16);
+    const eht = eh.readUInt32BE(20);
+    assert.equal(gw, 612, `${id} gate width`);
+    assert.equal(ght, 656, `${id} gate height`);
+    assert.equal(ew, 344, `${id} emblem width`);
+    assert.equal(eht, 344, `${id} emblem height`);
   }
 });
 
