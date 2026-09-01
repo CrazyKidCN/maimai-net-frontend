@@ -32,7 +32,14 @@ async function head(path) {
 const all = (src, re) => [...src.matchAll(re)].map((m) => m[1]);
 const one = (src, re) => all(src, new RegExp(re.source, re.flags + "g"));
 
-const INDEXABLE = ["/", "/database", "/songs", `/songs?cat=${CAT}`, "/random"];
+const INDEXABLE = [
+  "/",
+  "/database",
+  "/songs",
+  `/songs?cat=${CAT}`,
+  "/random",
+  "/kaleidxscope",
+];
 const NOINDEX = ["/login", "/songs?q=hot", "/songs?cat=nonsense"];
 
 for (const path of INDEXABLE) {
@@ -44,7 +51,11 @@ for (const path of INDEXABLE) {
 
   check(`${path} 标题唯一且非空`, titles.length === 1 && titles[0].length > 0);
   check(`${path} 描述唯一且非空`, descs.length === 1 && descs[0].length > 0);
-  check(`${path} robots 允许收录`, robots.length === 1 && robots[0].startsWith("index"), robots[0]);
+  check(
+    `${path} robots 允许收录`,
+    robots.length === 1 && robots[0].startsWith("index"),
+    robots[0],
+  );
   check(
     `${path} canonical 唯一且绝对`,
     canon.length === 1 && canon[0].startsWith(`${ORIGIN}/`),
@@ -72,7 +83,10 @@ for (const path of INDEXABLE) {
     `card=${card.length} og:image=${ogImage.length} twitter:image=${twImage.length} ${w[0]}x${hgt[0]}`,
   );
 
-  const ld = one(h, /<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  const ld = one(
+    h,
+    /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+  );
   let types = [];
   let ldOk = ld.length === 1;
   try {
@@ -86,9 +100,15 @@ for (const path of INDEXABLE) {
 }
 
 const titles = await Promise.all(
-  INDEXABLE.map(async (p) => one((await head(p)).head, /<title>([^<]*)<\/title>/)[0]),
+  INDEXABLE.map(
+    async (p) => one((await head(p)).head, /<title>([^<]*)<\/title>/)[0],
+  ),
 );
-check("可收录页面标题互不相同", new Set(titles).size === titles.length, titles.join(" / "));
+check(
+  "可收录页面标题互不相同",
+  new Set(titles).size === titles.length,
+  titles.join(" / "),
+);
 
 for (const path of NOINDEX) {
   const { head: h } = await head(path);
@@ -103,61 +123,95 @@ for (const path of NOINDEX) {
 
 // Baidu-specific and search-console tags live on every page via the root head.
 const home = (await head("/")).head;
-check("百度移动适配 meta", home.includes('name="applicable-device" content="pc,mobile"'));
-check("keywords meta 含主关键词", /<meta name="keywords" content="[^"]*舞萌DX/.test(home));
-check("og:site_name 唯一", one(home, /<meta property="og:site_name" content="([^"]*)"/).length === 1);
-check("og:locale 唯一", one(home, /<meta property="og:locale" content="([^"]*)"/).length === 1);
+check(
+  "百度移动适配 meta",
+  home.includes('name="applicable-device" content="pc,mobile"'),
+);
+check(
+  "keywords meta 含主关键词",
+  /<meta name="keywords" content="[^"]*舞萌DX/.test(home),
+);
+check(
+  "og:site_name 唯一",
+  one(home, /<meta property="og:site_name" content="([^"]*)"/).length === 1,
+);
+check(
+  "og:locale 唯一",
+  one(home, /<meta property="og:locale" content="([^"]*)"/).length === 1,
+);
 
 const robotsRes = await fetch(`${BASE}/robots.txt`);
 const robotsTxt = await robotsRes.text();
 check(
   "robots.txt 返回 text/plain",
-  robotsRes.status === 200 && robotsRes.headers.get("content-type").includes("text/plain"),
+  robotsRes.status === 200 &&
+    robotsRes.headers.get("content-type").includes("text/plain"),
 );
 check("robots.txt 开放抓取", /User-agent: \*\s*\nAllow: \//.test(robotsTxt));
-check("robots.txt 声明 sitemap", robotsTxt.includes(`Sitemap: ${ORIGIN}/sitemap.xml`));
+check(
+  "robots.txt 声明 sitemap",
+  robotsTxt.includes(`Sitemap: ${ORIGIN}/sitemap.xml`),
+);
 
 const sitemapRes = await fetch(`${BASE}/sitemap.xml`);
 const sitemap = await sitemapRes.text();
 const locs = all(sitemap, /<loc>([^<]*)<\/loc>/g);
 check(
   "sitemap.xml 返回 xml",
-  sitemapRes.status === 200 && sitemapRes.headers.get("content-type").includes("xml"),
+  sitemapRes.status === 200 &&
+    sitemapRes.headers.get("content-type").includes("xml"),
 );
 check("sitemap 至少含四个主页面", locs.length >= 4, `${locs.length} 条`);
-check("sitemap URL 全为绝对地址", locs.every((u) => u.startsWith(`${ORIGIN}/`)));
-check("sitemap 含分类落地页", locs.some((u) => u.includes("?cat=")));
+check(
+  "sitemap URL 全为绝对地址",
+  locs.every((u) => u.startsWith(`${ORIGIN}/`)),
+);
+check(
+  "sitemap 含分类落地页",
+  locs.some((u) => u.includes("?cat=")),
+);
 check("sitemap 无未转义 &", !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(sitemap));
 
 // X refuses the large card when the image is not close to 1.91:1.
 const imgRes = await fetch(`${BASE}/og.jpg`);
 const buf = Buffer.from(await imgRes.arrayBuffer());
 let dims = "unknown";
-for (let i = 2; i < buf.length; ) {
+for (let i = 2; i < buf.length;) {
   if (buf[i] !== 0xff) {
     i += 1;
     continue;
   }
   const marker = buf[i + 1];
-  if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+  if (
+    marker >= 0xc0 &&
+    marker <= 0xcf &&
+    ![0xc4, 0xc8, 0xcc].includes(marker)
+  ) {
     dims = `${buf.readUInt16BE(i + 7)}x${buf.readUInt16BE(i + 5)}`;
     break;
   }
   i += 2 + buf.readUInt16BE(i + 2);
 }
 check("og.jpg 为 1200x630", imgRes.status === 200 && dims === "1200x630", dims);
-check("og.jpg 小于抓取器 600KB 上限", buf.length < 600 * 1024, `${Math.round(buf.length / 1024)}KB`);
+check(
+  "og.jpg 小于抓取器 600KB 上限",
+  buf.length < 600 * 1024,
+  `${Math.round(buf.length / 1024)}KB`,
+);
 
 // Crawlers that do not run JS must still receive the rendered song list.
 const CRAWLERS = {
   Twitterbot: "Twitterbot/1.0",
-  Googlebot: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+  Googlebot:
+    "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
   Baiduspider:
     "Mozilla/5.0 (compatible; Baiduspider/2.0; +http://www.baidu.com/search/spider.html)",
 };
 for (const [name, ua] of Object.entries(CRAWLERS)) {
   for (const path of ["/database", "/songs"]) {
-    const html = await (await fetch(BASE + path, { headers: { "user-agent": ua } })).text();
+    const html = await (
+      await fetch(BASE + path, { headers: { "user-agent": ua } })
+    ).text();
     const text = html
       .slice(html.indexOf("<body"))
       .replace(/<script[\s\S]*?<\/script>/g, "")

@@ -23,6 +23,8 @@ export const SITE_KEYWORDS = [
   "谱面等级",
   "定数查询",
   "随机抽歌",
+  "万花筒",
+  "KALEIDXSCOPE",
 ];
 
 const ROBOTS_INDEX =
@@ -114,6 +116,7 @@ export const WEBSITE_NODE = {
 export const SITEMAP_ROUTES: { path: string; priority: string }[] = [
   { path: "/database", priority: "1.0" },
   { path: "/songs", priority: "0.9" },
+  { path: "/kaleidxscope", priority: "0.85" },
   { path: "/", priority: "0.8" },
   { path: "/random", priority: "0.7" },
 ];

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { BrandMark } from "@/components/site-header";
+import { SITE_PAGES, SITE_TOOLS } from "@/lib/site-nav";
 
 export function SiteFooter() {
   return (
@@ -19,26 +20,20 @@ export function SiteFooter() {
         <div>
           <p className="font-display text-sm font-bold">页面</p>
           <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li>
-              <Link to="/" className="hover:text-ink">
-                主页
-              </Link>
-            </li>
-            <li>
-              <Link to="/find" className="hover:text-ink">
-                附近mai
-              </Link>
-            </li>
-            <li>
-              <Link to="/database" className="hover:text-ink">
-                歌曲数据库
-              </Link>
-            </li>
-            <li>
-              <Link to="/random" className="hover:text-ink">
-                随机抽歌
-              </Link>
-            </li>
+            {SITE_PAGES.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="hover:text-ink">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+            {SITE_TOOLS.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="hover:text-ink">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
         <div>
