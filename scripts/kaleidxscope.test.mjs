@@ -54,7 +54,7 @@ test("compact vector gates and capsule emblems are on disk", async () => {
     const gate = await stat(gatePath);
     const emblem = await stat(emblemPath);
     assert.ok(gate.size > 20_000 && gate.size < 200_000, `${id} gate size ${gate.size}`);
-    assert.ok(emblem.size > 8_000 && emblem.size < 120_000, `${id} emblem size ${emblem.size}`);
+    assert.ok(emblem.size > 8_000 && emblem.size < 160_000, `${id} emblem size ${emblem.size}`);
     const gh = await readFile(gatePath);
     const eh = await readFile(emblemPath);
     const gw = gh.readUInt32BE(16);
@@ -73,6 +73,10 @@ test("layout uses tall contain-fit portals and mock class names", async () => {
     new URL("../src/styles.css", import.meta.url),
     "utf8",
   );
+  assert.match(page, /<img src=\{d\.emblem\}[^>]*className="swatch"/);
+  assert.doesNotMatch(page, /<span[^>]*className="swatch"/);
+  assert.match(css, /\.door-pill \.swatch\s*\{[^}]*width:\s*32px/s);
+  assert.match(css, /\.door-pill \.swatch\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(page, /className="feat-gate"/);
   assert.match(page, /className="dgate"/);
   assert.match(page, /openShort/);

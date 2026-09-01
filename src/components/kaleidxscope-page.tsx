@@ -72,7 +72,7 @@ export function KaleidxscopePage() {
               className={cn("door-pill", on && "is-on")}
               aria-pressed={on}
             >
-              <img src={d.emblem} alt="" className="swatch" />
+              <img src={d.emblem} alt="" className="swatch" width={32} height={32} />
               {d.pill}
             </button>
           );

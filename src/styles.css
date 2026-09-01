@@ -453,8 +453,8 @@
 }
 
 .kaleid-page .door-pill {
-  height: 44px;
-  padding: 0 18px 0 14px;
+  height: 46px;
+  padding: 0 18px 0 12px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -478,10 +478,12 @@
 }
 
 .kaleid-page .door-pill .swatch {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: transparent;
   outline: none;
 }
 
@@ -876,7 +878,7 @@
   .kaleid-page .door-pill {
     width: 100%;
     justify-content: center;
-    height: 40px;
+    height: 44px;
   }
 }
 
