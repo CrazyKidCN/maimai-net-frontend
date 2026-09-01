@@ -42,6 +42,19 @@ test("route and nav use /kaleidxscope and 万花筒攻略", () => {
   assert.doesNotMatch(header, /万花筒(?!攻略)/u);
 });
 
+test("official tall gates and circular emblems are on disk", async () => {
+  const { stat } = await import("node:fs/promises");
+  const ids = ["blue", "white", "purple", "black", "yellow", "red"];
+  for (const id of ids) {
+    const gate = await stat(new URL(`../public/kaleidxscope/gates/${id}.png`, import.meta.url));
+    const emblem = await stat(
+      new URL(`../public/kaleidxscope/emblems/${id}.png`, import.meta.url),
+    );
+    assert.ok(gate.size > 80_000, `${id} gate too small`);
+    assert.ok(emblem.size > 20_000, `${id} emblem too small`);
+  }
+});
+
 test("layout uses tall contain-fit portals and mock class names", async () => {
   const css = await readFile(
     new URL("../src/styles.css", import.meta.url),

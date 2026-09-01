@@ -139,7 +139,7 @@ function Featured({
           </button>
           <p className="feat-title">{song.title}</p>
           <p className="feat-artist">{song.artist}</p>
-          {mas ? <span className="mas-pill">{mas}</span> : null}
+          {mas ? <span className="mas-pill">MASTER</span> : null}
         </div>
       </div>
 
