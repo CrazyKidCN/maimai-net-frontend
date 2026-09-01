@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { KaleidDiffPills } from "@/components/kaleidx-diff-pills";
 import { KaleidJacket } from "@/components/kaleidx-jacket";
 import { KaleidSongModal } from "@/components/kaleidx-song-modal";
 import { StreamIn } from "@/components/stream-in";
@@ -11,7 +12,7 @@ import {
   type DoorDef,
   type DoorId,
 } from "@/data/kaleidxscope";
-import { masLabel, type GuideSong } from "@/lib/kaleidxscope";
+import { type GuideSong } from "@/lib/kaleidxscope";
 import { cn } from "@/lib/utils";
 
 export function KaleidxscopePage() {
@@ -113,7 +114,6 @@ function Featured({
   keys: GuideSong[];
   onOpen: (song: GuideSong) => void;
 }) {
-  const mas = masLabel(song.levels);
   return (
     <section
       id="kaleid-featured"
@@ -139,7 +139,7 @@ function Featured({
           </button>
           <p className="feat-title">{song.title}</p>
           <p className="feat-artist">{song.artist}</p>
-          {mas ? <span className="mas-pill">MASTER</span> : null}
+          <KaleidDiffPills song={song} />
         </div>
       </div>
 
@@ -209,23 +209,23 @@ function DoorCard({
         <p className="d-jp">{door.title}</p>
         <p className="d-cn">{door.area}</p>
       </button>
-      <button type="button" onClick={onSelect} className="dgate-wrap">
-        <img src={door.gate} alt="" className="dgate" />
-      </button>
       <div className="dbody">
-        <button
-          type="button"
-          onClick={() => onOpenSong(song)}
-          className="jk"
-        >
-          <KaleidJacket song={song} className="size-full" />
-        </button>
-        <div>
-          <p className="d-song">{song.title}</p>
-          <p className="d-meta">
-            {door.openShort} ・ {door.keyShort}
-          </p>
+        <div className="d-songrow">
+          <button
+            type="button"
+            onClick={() => onOpenSong(song)}
+            className="jk"
+          >
+            <KaleidJacket song={song} className="size-full" />
+          </button>
+          <div>
+            <p className="d-song">{song.title}</p>
+            <p className="d-meta">
+              {door.openShort} ・ {door.keyShort}
+            </p>
+          </div>
         </div>
+        <KaleidDiffPills song={song} />
       </div>
     </article>
   );

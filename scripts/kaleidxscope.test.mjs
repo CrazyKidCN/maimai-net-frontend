@@ -73,18 +73,41 @@ test("layout uses tall contain-fit portals and mock class names", async () => {
     new URL("../src/styles.css", import.meta.url),
     "utf8",
   );
+  const modal = await readFile(
+    new URL("../src/components/kaleidx-song-modal.tsx", import.meta.url),
+    "utf8",
+  );
+  const pills = await readFile(
+    new URL("../src/components/kaleidx-diff-pills.tsx", import.meta.url),
+    "utf8",
+  );
   assert.match(page, /<img src=\{d\.emblem\}[^>]*className="swatch"/);
   assert.doesNotMatch(page, /<span[^>]*className="swatch"/);
   assert.match(css, /\.door-pill \.swatch\s*\{[^}]*width:\s*32px/s);
   assert.match(css, /\.door-pill \.swatch\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(page, /className="feat-gate"/);
-  assert.match(page, /className="dgate"/);
+  assert.doesNotMatch(page, /className="dgate"/);
+  assert.doesNotMatch(page, /dgate-wrap/);
+  assert.doesNotMatch(page, /mas-pill/);
+  assert.match(page, /KaleidDiffPills/);
+  assert.match(page, /d-songrow/);
   assert.match(page, /openShort/);
   assert.match(page, /keyShort/);
   assert.match(css, /\.feat-gate\s*\{[^}]*object-fit:\s*contain/s);
-  assert.match(css, /\.dgate\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(css, /max-height:\s*176px/);
-  assert.match(css, /height:\s*148px/);
+  assert.doesNotMatch(css, /\.dgate\b/);
+  assert.doesNotMatch(css, /dgate-wrap/);
+  assert.doesNotMatch(css, /"gate body"/);
+  assert.doesNotMatch(css, /mas-pill/);
+  assert.match(pills, /DIFF_FULL/);
+  assert.match(pills, /d\.label/);
+  assert.match(modal, /KaleidDiffPills/);
+  const lib = await readFile(
+    new URL("../src/lib/kaleidxscope.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(lib, /label: "BASIC"/);
+  assert.match(lib, /label: "Re:MASTER"/);
   assert.doesNotMatch(page, /预览稿/);
 });
 

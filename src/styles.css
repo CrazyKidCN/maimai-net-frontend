@@ -549,17 +549,12 @@
   color: var(--muted);
 }
 
-.kaleid-page .mas-pill {
-  display: inline-flex;
-  margin-top: 8px;
-  height: 20px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--mas);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  align-items: center;
+.kaleid-page .diff-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
 }
 
 .kaleid-page .jk-grid {
@@ -647,7 +642,7 @@
   display: block;
   width: 100%;
   text-align: center;
-  padding: 12px 12px 2px;
+  padding: 12px 12px 8px;
   border: 0;
   background: linear-gradient(
     180deg,
@@ -688,38 +683,28 @@
   color: var(--muted);
 }
 
-.kaleid-page .dgate-wrap {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 4px 12px 0;
-  border: 0;
-  width: 100%;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--accent) 10%, white),
-    rgba(255, 255, 255, 0.15)
-  );
-}
-
-.kaleid-page .dgate {
-  height: 148px;
-  width: auto;
-  max-width: 92%;
-  object-fit: contain;
-  outline: none;
-}
-
 .kaleid-page .dbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 14px 16px;
+}
+
+.kaleid-page .d-songrow {
   display: grid;
-  grid-template-columns: 72px 1fr;
+  grid-template-columns: 72px minmax(0, 1fr);
   gap: 12px;
-  padding: 12px 14px 16px;
+  align-items: center;
 }
 
 .kaleid-page .dbody .jk {
   width: 64px;
   height: 64px;
+}
+
+.kaleid-page .dbody .diff-pills {
+  justify-content: flex-start;
+  margin-top: 0;
 }
 
 .kaleid-page .d-song {
@@ -835,7 +820,7 @@
   color: var(--muted);
 }
 
-.kaleid-modal-card .modal-diffs {
+.kaleid-modal-card .diff-pills {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -898,34 +883,10 @@
   .kaleid-page .life-cell:nth-child(4) {
     border-left: 0;
   }
-  .kaleid-page .dcard {
-    display: grid;
-    grid-template-columns: 92px minmax(0, 1fr);
-    grid-template-areas:
-      "head head"
-      "gate body";
-  }
   .kaleid-page .dhead {
-    grid-area: head;
     text-align: left;
   }
-  .kaleid-page .dgate-wrap {
-    grid-area: gate;
-    background: transparent;
-    padding: 8px 8px 12px 12px;
-    align-items: center;
-  }
   .kaleid-page .dbody {
-    grid-area: body;
-    background: transparent;
-    grid-template-columns: 52px minmax(0, 1fr);
-    padding: 8px 12px 12px 0;
-  }
-  .kaleid-page .dbody .jk {
-    width: 52px;
-    height: 52px;
-  }
-  .kaleid-page .dgate {
-    height: 108px;
+    padding: 4px 12px 14px;
   }
 }

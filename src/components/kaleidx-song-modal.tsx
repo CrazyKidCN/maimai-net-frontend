@@ -1,16 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { KaleidDiffPills } from "@/components/kaleidx-diff-pills";
 import { KaleidJacket } from "@/components/kaleidx-jacket";
 import { DIFF_FULL, type GuideSong } from "@/lib/kaleidxscope";
-import { cn } from "@/lib/utils";
-
-const TAG: Record<string, string> = {
-  bas: "bas",
-  adv: "adv",
-  exp: "exp",
-  mas: "mas",
-  remas: "rem",
-};
 
 export function KaleidSongModal({
   song,
@@ -41,13 +33,7 @@ export function KaleidSongModal({
               </Dialog.Description>
 
               {present.length > 0 ? (
-                <div className="modal-diffs">
-                  {present.map((d) => (
-                    <span key={d.key} className={cn("diff-tag", TAG[d.key])}>
-                      {d.label} {song.levels[d.key]}
-                    </span>
-                  ))}
-                </div>
+                <KaleidDiffPills song={song} />
               ) : (
                 <p className="modal-artist mt-4">谱面数据暂缺，未编造定数。</p>
               )}
