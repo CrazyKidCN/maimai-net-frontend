@@ -42,6 +42,22 @@ test("route and nav use /kaleidxscope and 万花筒攻略", () => {
   assert.doesNotMatch(header, /万花筒(?!攻略)/u);
 });
 
+test("layout uses tall contain-fit portals and mock class names", async () => {
+  const css = await readFile(
+    new URL("../src/styles.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(page, /className="feat-gate"/);
+  assert.match(page, /className="dgate"/);
+  assert.match(page, /openShort/);
+  assert.match(page, /keyShort/);
+  assert.match(css, /\.feat-gate\s*\{[^}]*object-fit:\s*contain/s);
+  assert.match(css, /\.dgate\s*\{[^}]*object-fit:\s*contain/s);
+  assert.match(css, /max-height:\s*176px/);
+  assert.match(css, /height:\s*148px/);
+  assert.doesNotMatch(page, /预览稿/);
+});
+
 test("page copy is Stage-1 only with CN LIFE-by-day", () => {
   assert.match(page, /万花筒攻略/);
   assert.match(page, /KALEIDXSCOPE/);

@@ -30,77 +30,49 @@ export function KaleidxscopePage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
+    <main className="kaleid-page page">
       <StreamIn>
-        <p className="font-display text-xs font-bold tracking-[0.22em] text-pink">
-          KALEIDXSCOPE
+        <p className="eyebrow">
+          <span className="k">KALEIDXSCOPE</span>
         </p>
-        <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-          万花筒攻略
-        </h1>
+        <h1 className="page-title">万花筒攻略</h1>
       </StreamIn>
 
-      <section className="mt-5 flex flex-wrap gap-2">
-        {RULES.map((rule) => (
-          <p
-            key={rule}
-            className="w-fit max-w-full rounded-full bg-white/70 px-3 py-1.5 text-xs leading-relaxed text-ink shadow-card backdrop-blur-md sm:text-sm"
-          >
+      <section className="rules">
+        {RULES.map((rule, i) => (
+          <p key={rule} className="rule">
+            <span className={`rule-dot d${i}`} />
             {rule}
           </p>
         ))}
       </section>
 
-      <section className="mt-4">
-        <div className="flex flex-wrap gap-2">
+      <section className="life">
+        <p className="life-head">国服 LIFE / 指定难度</p>
+        <div className="life-row">
           {LIFE_STEPS.map((step) => (
-            <div
-              key={step.day}
-              className="inline-flex w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-white/70 px-3 py-1.5 text-xs shadow-card backdrop-blur-md"
-            >
-              <span className="font-display font-bold text-ink">
-                第{step.day}天
-              </span>
-              <span className="tabular-nums text-pink-deep">
-                LIFE {step.life}
-              </span>
-              <span className="text-muted">{step.cap}</span>
+            <div key={step.day} className="life-cell">
+              <p className="life-day">第{step.day}天</p>
+              <p className="life-val">LIFE {step.life}</p>
+              <span className={cn("diff-tag", step.tag)}>{step.cap}</span>
             </div>
           ))}
         </div>
       </section>
 
-      <nav
-        aria-label="选择门"
-        className="mt-5 grid grid-cols-3 gap-2 min-[901px]:grid-cols-6"
-      >
+      <nav className="switcher" aria-label="选择门">
         {DOORS.map((d) => {
           const on = d.id === door.id;
           return (
             <button
               key={d.id}
               type="button"
+              data-door={d.id}
               onClick={() => selectDoor(d.id)}
-              className={cn(
-                "flex items-center justify-center gap-1.5 rounded-full px-2 py-2 text-xs font-bold shadow-card backdrop-blur-md transition-[transform,box-shadow,background-color] duration-150 sm:gap-2 sm:px-3 sm:text-sm",
-                on
-                  ? "bg-white text-ink"
-                  : "bg-white/60 text-muted hover:bg-white/80 hover:text-ink",
-              )}
-              style={
-                on
-                  ? {
-                      boxShadow: `0 0 0 2px ${d.accent}, 0 10px 28px -16px color-mix(in oklab, ${d.accent} 50%, transparent)`,
-                    }
-                  : undefined
-              }
+              className={cn("door-pill", on && "is-on")}
               aria-pressed={on}
             >
-              <img
-                src={d.emblem}
-                alt=""
-                className="size-7 shrink-0 rounded-full object-cover outline-none sm:size-8"
-              />
+              <img src={d.emblem} alt="" className="swatch" />
               {d.pill}
             </button>
           );
@@ -109,12 +81,10 @@ export function KaleidxscopePage() {
 
       <Featured door={door} song={featured} keys={keys} onOpen={setActive} />
 
-      <section className="mt-12">
-        <p className="font-display text-xs font-bold tracking-[0.22em] text-pink">
-          DOOR SONGS
-        </p>
-        <h2 className="mt-2 font-display text-2xl font-extrabold">门曲一览</h2>
-        <div className="mt-5 grid grid-cols-1 gap-3 min-[901px]:grid-cols-3">
+      <section className="doors-sec">
+        <p className="lbl">DOOR SONGS</p>
+        <h2>门曲一览</h2>
+        <div className="doors">
           {DOORS.map((d) => (
             <DoorCard
               key={d.id}
@@ -147,64 +117,43 @@ function Featured({
   return (
     <section
       id="kaleid-featured"
-      className="mt-6 grid scroll-mt-24 gap-3 min-[901px]:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]"
+      className="featured"
+      data-door={door.id}
     >
-      <div className="flex flex-col gap-3">
-        <div
-          className="overflow-hidden rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md sm:p-5"
-          style={{
-            background: `linear-gradient(180deg, ${door.wash}, color-mix(in oklab, white 78%, transparent))`,
-          }}
-        >
-          <p className="text-center font-display text-lg font-extrabold">
-            {door.title}
-          </p>
-          <img
-            src={door.gate}
-            alt=""
-            className="mx-auto mt-3 w-full max-w-[420px] object-contain outline-none"
-          />
-          <p className="mt-3 text-center font-display text-[11px] font-bold tracking-[0.28em] text-muted">
-            jp · cn
+      <div className="feat-left">
+        <div className="feat-pane">
+          <p className="lbl feat-door-lbl">{door.pill}</p>
+          <img src={door.gate} alt="" className="feat-gate" />
+          <p className="feat-kicker">
+            {door.title} ・ {door.area}
           </p>
         </div>
-
-        <div className="rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md sm:p-5">
-          <p className="font-display text-xs font-bold tracking-[0.18em] text-pink">
-            门曲
-          </p>
-          <div className="mt-3 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => onOpen(song)}
-              className="size-[72px] shrink-0 overflow-hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink"
-            >
-              <KaleidJacket song={song} eager className="size-full" />
-            </button>
-            <div className="min-w-0">
-              <p className="font-sans text-base font-bold leading-snug">
-                {song.title}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-muted">
-                {song.artist}
-              </p>
-              {mas ? <MasPill className="mt-2">{mas}</MasPill> : null}
-            </div>
-          </div>
+        <div className="feat-pane">
+          <p className="lbl">门曲</p>
+          <button
+            type="button"
+            onClick={() => onOpen(song)}
+            className="mt-3 w-full border-0 bg-transparent p-0"
+          >
+            <KaleidJacket song={song} eager className="jacket-lg" />
+          </button>
+          <p className="feat-title">{song.title}</p>
+          <p className="feat-artist">{song.artist}</p>
+          {mas ? <span className="mas-pill">{mas}</span> : null}
         </div>
       </div>
 
-      <div className="rounded-2xl bg-white/70 p-4 shadow-card backdrop-blur-md sm:p-6">
+      <div className="feat-right">
         <Fact label="发现门的条件" body={door.discover} />
         <Fact label="获取钥匙的条件" body={door.key}>
-          <div className="mt-3 grid grid-cols-5 gap-1.5 sm:grid-cols-6 md:grid-cols-7">
+          <div className="jk-grid">
             {keys.map((s) => (
               <button
                 key={`${s.id}-${s.title}`}
                 type="button"
                 title={s.title}
                 onClick={() => onOpen(s)}
-                className="aspect-square overflow-hidden rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink"
+                className="jk"
               >
                 <KaleidJacket song={s} className="size-full" />
               </button>
@@ -214,7 +163,7 @@ function Featured({
         <Fact label="第1曲" body={door.track1} />
         <Fact label="第2曲" body={door.track2} />
         <Fact label="第3曲" body={`门曲固定 · ${song.title}`} />
-        <Fact label="通关奖励" body={door.reward} last />
+        <Fact label="通关奖励" body={door.reward} />
       </div>
     </section>
   );
@@ -223,21 +172,17 @@ function Featured({
 function Fact({
   label,
   body,
-  last = false,
   children,
 }: {
   label: string;
   body: string;
-  last?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div className={cn(!last && "mb-4 border-b border-line/70 pb-4")}>
-      <p className="font-display text-xs font-bold tracking-[0.16em] text-pink">
-        {label}
-      </p>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink">{body}</p>
-      {children}
+    <div className="feat-block">
+      <p className="lbl">{label}</p>
+      <p className="feat-body">{body}</p>
+      {children ? <div className="mt-3">{children}</div> : null}
     </div>
   );
 }
@@ -254,73 +199,34 @@ function DoorCard({
   onOpenSong: (song: GuideSong) => void;
 }) {
   const song = doorSong(door);
-  const mas = masLabel(song.levels);
 
   return (
     <article
-      className={cn(
-        "overflow-hidden rounded-2xl bg-white/70 shadow-card backdrop-blur-md transition-[box-shadow,transform] duration-150",
-        active && "shadow-card-hover",
-      )}
-      style={
-        active
-          ? {
-              boxShadow: `0 0 0 2px ${door.accent}, 0 14px 32px -14px color-mix(in oklab, ${door.accent} 40%, transparent)`,
-            }
-          : undefined
-      }
+      className={cn("dcard", active && "is-on")}
+      data-door={door.id}
     >
-      <button
-        type="button"
-        onClick={onSelect}
-        className="w-full px-4 pt-4 text-left max-[900px]:px-3 min-[901px]:text-center"
-      >
-        <p className="font-display text-lg font-extrabold">{door.title}</p>
-        <p className="mt-0.5 text-xs text-muted">{door.area}</p>
+      <button type="button" onClick={onSelect} className="dhead">
+        <p className="d-jp">{door.title}</p>
+        <p className="d-cn">{door.area}</p>
       </button>
-
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 px-3 pb-4 pt-2 min-[901px]:grid-cols-1 min-[901px]:px-5">
-        <button type="button" onClick={onSelect} className="min-w-0">
-          <img
-            src={door.gate}
-            alt=""
-            className="mx-auto w-full object-contain outline-none"
-          />
+      <button type="button" onClick={onSelect} className="dgate-wrap">
+        <img src={door.gate} alt="" className="dgate" />
+      </button>
+      <div className="dbody">
+        <button
+          type="button"
+          onClick={() => onOpenSong(song)}
+          className="jk"
+        >
+          <KaleidJacket song={song} className="size-full" />
         </button>
-        <div className="flex min-w-0 items-center gap-2.5 min-[901px]:pt-1">
-          <button
-            type="button"
-            onClick={() => onOpenSong(song)}
-            className="size-14 shrink-0 overflow-hidden rounded-md bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink min-[901px]:size-16"
-          >
-            <KaleidJacket song={song} className="size-full" />
-          </button>
-          <div className="min-w-0">
-            <p className="truncate font-sans text-sm font-bold">{song.title}</p>
-            <p className="truncate text-xs text-muted">{song.artist}</p>
-            {mas ? <MasPill className="mt-1.5">{mas}</MasPill> : null}
-          </div>
+        <div>
+          <p className="d-song">{song.title}</p>
+          <p className="d-meta">
+            {door.openShort} ・ {door.keyShort}
+          </p>
         </div>
       </div>
     </article>
-  );
-}
-
-function MasPill({
-  children,
-  className,
-}: {
-  children: string;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex w-fit rounded-full bg-diff-mas px-2 py-0.5 font-display text-[10px] font-bold tracking-wide text-white",
-        className,
-      )}
-    >
-      {children}
-    </span>
   );
 }

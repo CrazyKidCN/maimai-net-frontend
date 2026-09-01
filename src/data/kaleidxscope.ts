@@ -18,6 +18,8 @@ export type DoorDef = {
   emblem: string;
   discover: string;
   key: string;
+  openShort: string;
+  keyShort: string;
   track1: string;
   track2: string;
   reward: string;
@@ -29,12 +31,12 @@ export type DoorDef = {
 const REWARD = "解禁该曲至通常模式，并获得该门碎片";
 
 export const LIFE_STEPS = [
-  { day: 1, life: 1, cap: "MASTER 或以上" },
-  { day: 4, life: 10, cap: "MASTER 或以上" },
-  { day: 7, life: 30, cap: "MASTER 或以上" },
-  { day: 10, life: 50, cap: "MASTER 或以上" },
-  { day: 14, life: 100, cap: "EXPERT 或以上" },
-  { day: 21, life: 999, cap: "BASIC 或以上" },
+  { day: 1, life: 1, cap: "MASTER 或以上", tag: "mas" },
+  { day: 4, life: 10, cap: "MASTER 或以上", tag: "mas" },
+  { day: 7, life: 30, cap: "MASTER 或以上", tag: "mas" },
+  { day: 10, life: 50, cap: "MASTER 或以上", tag: "mas" },
+  { day: 14, life: 100, cap: "EXPERT 或以上", tag: "exp" },
+  { day: 21, life: 999, cap: "BASIC 或以上", tag: "bas" },
 ] as const;
 
 export const RULES = [
@@ -110,12 +112,14 @@ export const DOORS: DoorDef[] = [
     pill: "青门",
     title: "青の扉",
     area: "青春エリア",
-    accent: "#3d8fd4",
+    accent: "#4d8bff",
     wash: "color-mix(in oklab, #7ec8f0 28%, white)",
     gate: "/kaleidxscope/gates/blue.png",
     emblem: "/kaleidxscope/emblems/blue.png",
     discover: "完走 スカイストリートちほー6",
     key: "2026.1.23 后，将青春エリア至スカイストリートちほー6 的 29 首曲目各游玩一次（不限难度；TRACK SKIP / Perfect Challenge 失败也算；段位认定不算）。单人游玩大约需要 10 pc，双人游玩大约需要 8 pc。",
+    openShort: "完走 スカイストリートちほー6",
+    keyShort: "钥匙 29 首各打一遍",
     track1: "青春エリア随机",
     track2: "青春エリア Perfect Challenge 随机",
     reward: REWARD,
@@ -158,12 +162,14 @@ export const DOORS: DoorDef[] = [
     pill: "白门",
     title: "白の扉",
     area: "神様エリア",
-    accent: "#c4a35a",
+    accent: "#e8e4f8",
     wash: "color-mix(in oklab, #f0e6c4 42%, white)",
     gate: "/kaleidxscope/gates/white.png",
     emblem: "/kaleidxscope/emblems/white.png",
     discover: "完走 天界ちほー8",
     key: "装备名牌框「Latent Kingdom」（NET 商店 1500 mai mile），并在同一 credit 内只游玩大国奏音曲目且不重复。",
+    openShort: "完走 天界ちほー8",
+    keyShort: "钥匙 Latent Kingdom 框 + 一 cred 大国奏音曲",
     track1: "神様エリア随机",
     track2: "神様エリア Perfect Challenge，以及 TEmPTaTiON、封焔の135秒",
     reward: REWARD,
@@ -189,6 +195,8 @@ export const DOORS: DoorDef[] = [
     emblem: "/kaleidxscope/emblems/purple.png",
     discover: "完走 BLACK ROSEちほー10",
     key: "将任意 アウル 设为旅行伙伴，并在同一 credit 内只游玩言ノ葉 Project（任一季）且不重复。",
+    openShort: "完走 BLACK ROSEちほー10",
+    keyShort: "钥匙 アウル队长 + 言ノ葉曲 (国服)",
     track1: "言ノ葉 Project S1 随机",
     track2: "言ノ葉 Project S2（BLACK ROSE）随机",
     reward: REWARD,
@@ -215,12 +223,14 @@ export const DOORS: DoorDef[] = [
     pill: "黒门",
     title: "黒の扉",
     area: "終末エリア",
-    accent: "#3d5a73",
+    accent: "#3a3050",
     wash: "color-mix(in oklab, #9eb4c8 28%, white)",
     gate: "/kaleidxscope/gates/black.png",
     emblem: "/kaleidxscope/emblems/black.png",
     discover: "完走 メトロポリスちほー9",
     key: "2026.4.28 后，将下列 11 首 KING of Performai 曲目各游玩一次。",
+    openShort: "完走 メトロポリスちほー9",
+    keyShort: "钥匙 KoP 相关曲各打一遍",
     track1: "終末エリア随机",
     track2:
       "終末エリア Perfect Challenge，以及 Blows Up Everything、STEEL TRANSONIC",
@@ -246,12 +256,14 @@ export const DOORS: DoorDef[] = [
     pill: "黄门",
     title: "黄の扉",
     area: "はじまりエリア",
-    accent: "#d4a017",
+    accent: "#ffd23c",
     wash: "color-mix(in oklab, #f3d56a 34%, white)",
     gate: "/kaleidxscope/gates/yellow.png",
     emblem: "/kaleidxscope/emblems/yellow.png",
     discover: "完走 なないろちほー",
     key: "使用随机选曲命中任意一世代主题曲（下列 12 首）。",
+    openShort: "完走 なないろちほー",
+    keyShort: "钥匙 随机选曲打中版本主题曲",
     track1: "はじまりエリア随机",
     track2: "はじまりエリア Perfect Challenge 随机",
     reward: REWARD,
@@ -277,12 +289,14 @@ export const DOORS: DoorDef[] = [
     pill: "赤门",
     title: "赤の扉",
     area: "世界樹エリア",
-    accent: "#d6456a",
+    accent: "#ff4d6d",
     wash: "color-mix(in oklab, #f4b0c0 32%, white)",
     gate: "/kaleidxscope/gates/red.png",
     emblem: "/kaleidxscope/emblems/red.png",
     discover: "完走 ドラゴンちほー4",
     key: "2026.8.5 后，将下列 10 首龙 / 如龙曲目各游玩一次。",
+    openShort: "完走 ドラゴンちほー4",
+    keyShort: "钥匙 龙曲 + 如龙曲各打一遍",
     track1: "世界樹エリア随机",
     track2: "世界樹エリア Perfect Challenge，以及 一か罰",
     reward: REWARD,

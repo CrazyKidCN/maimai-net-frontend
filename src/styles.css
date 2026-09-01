@@ -273,3 +273,657 @@
     transparent
   );
 }
+
+/* Signed-off 万花筒攻略 mock tokens and layout. */
+.kaleid-page {
+  --pink: #ff8eb8;
+  --pink-deep: #f06a9c;
+  --lilac: #c4b0f2;
+  --cyan: #7ee0d6;
+  --ink: #4a3560;
+  --muted: #7a648c;
+  --line: #edd8ef;
+  --mas: #8b4fd1;
+  --door-blue: #4d8bff;
+  --door-white: #e8e4f8;
+  --door-purple: #8b4fd1;
+  --door-black: #3a3050;
+  --door-yellow: #ffd23c;
+  --door-red: #ff4d6d;
+  --font-display: "M PLUS Rounded 1c", "Noto Sans SC", sans-serif;
+  --radius-xl: 28px;
+  --accent: var(--door-blue);
+  color: var(--ink);
+}
+
+.kaleid-page [data-door="blue"] {
+  --accent: var(--door-blue);
+}
+.kaleid-page [data-door="white"] {
+  --accent: var(--door-white);
+}
+.kaleid-page [data-door="purple"] {
+  --accent: var(--door-purple);
+}
+.kaleid-page [data-door="black"] {
+  --accent: var(--door-black);
+}
+.kaleid-page [data-door="yellow"] {
+  --accent: var(--door-yellow);
+}
+.kaleid-page [data-door="red"] {
+  --accent: var(--door-red);
+}
+
+.kaleid-page img,
+.kaleid-modal-card img {
+  outline: none;
+}
+
+.kaleid-page.page {
+  max-width: 1152px;
+  padding: 22px 24px 64px;
+  margin: 0 auto;
+}
+
+.kaleid-page .eyebrow .k {
+  letter-spacing: 0.18em;
+  color: var(--pink);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.kaleid-page h1.page-title {
+  margin-top: 6px;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.kaleid-page .rules {
+  display: grid;
+  grid-template-columns: 1.15fr 1.35fr 1.1fr;
+  gap: 8px;
+  align-items: start;
+  margin-top: 18px;
+}
+
+.kaleid-page .rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+  font-size: 12.5px;
+}
+
+.kaleid-page .rule-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.kaleid-page .rule-dot.d0 {
+  background: var(--pink);
+}
+.kaleid-page .rule-dot.d1 {
+  background: var(--door-yellow);
+}
+.kaleid-page .rule-dot.d2 {
+  background: var(--cyan);
+}
+
+.kaleid-page .life {
+  margin-top: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.7);
+  overflow: hidden;
+}
+
+.kaleid-page .life-head {
+  padding: 10px 14px 4px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.kaleid-page .life-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.kaleid-page .life-cell {
+  text-align: center;
+  padding: 6px 2px 10px;
+  border-left: 1px solid var(--line);
+}
+.kaleid-page .life-cell:first-child {
+  border-left: 0;
+}
+
+.kaleid-page .life-day {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.kaleid-page .life-val {
+  margin: 2px 0 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--pink-deep);
+}
+
+.kaleid-page .diff-tag {
+  display: inline-flex;
+  width: auto;
+  max-width: max-content;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  align-items: center;
+}
+
+.kaleid-page .diff-tag.mas {
+  background: #9b4fd4;
+}
+.kaleid-page .diff-tag.exp {
+  background: #e84b5a;
+}
+.kaleid-page .diff-tag.bas {
+  background: #3cb85a;
+}
+.kaleid-page .diff-tag.adv {
+  background: #e0a21a;
+}
+.kaleid-page .diff-tag.rem {
+  background: #f2f0f8;
+  color: var(--ink);
+}
+
+.kaleid-page .switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.kaleid-page .door-pill {
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  font-family: var(--font-display);
+}
+
+.kaleid-page .door-pill.is-on {
+  background: var(--accent);
+  color: #fff;
+}
+
+.kaleid-page .door-pill.is-on[data-door="white"],
+.kaleid-page .door-pill.is-on[data-door="yellow"] {
+  color: var(--ink);
+}
+
+.kaleid-page .door-pill .swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  outline: none;
+}
+
+.kaleid-page .featured {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 22px;
+  padding: 18px;
+  margin-top: 16px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.7);
+  border-top: 4px solid var(--accent);
+}
+
+.kaleid-page .feat-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kaleid-page .feat-pane {
+  padding: 12px 12px 14px;
+  border-radius: 18px;
+  text-align: center;
+  background: color-mix(in oklab, var(--accent) 8%, rgba(255, 255, 255, 0.55));
+}
+
+.kaleid-page .feat-gate {
+  width: min(100%, 200px);
+  max-height: 176px;
+  object-fit: contain;
+  margin: 4px auto 6px;
+  display: block;
+  outline: none;
+}
+
+.kaleid-page .feat-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.kaleid-page .jacket-lg {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  object-fit: cover;
+  outline: none;
+}
+
+.kaleid-page .feat-title {
+  margin: 10px 0 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.kaleid-page .feat-artist {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kaleid-page .mas-pill {
+  display: inline-flex;
+  margin-top: 8px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--mas);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  align-items: center;
+}
+
+.kaleid-page .jk-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kaleid-page .jk {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.kaleid-page .jk img,
+.kaleid-page .jacket-lg img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  outline: none;
+}
+
+.kaleid-page .lbl {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--pink);
+  font-weight: 800;
+}
+
+.kaleid-page .feat-block {
+  padding: 0 0 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.kaleid-page .feat-block:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.kaleid-page .feat-body {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.kaleid-page .doors-sec {
+  margin-top: 36px;
+}
+
+.kaleid-page .doors-sec h2 {
+  margin: 6px 0 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.kaleid-page .doors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.kaleid-page .dcard {
+  overflow: hidden;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.7);
+  text-align: left;
+  border: 0;
+  width: 100%;
+}
+
+.kaleid-page .dcard.is-on {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.kaleid-page .dhead {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 12px 12px 2px;
+  border: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 18%, white),
+    color-mix(in oklab, var(--accent) 10%, white)
+  );
+}
+
+.kaleid-page .d-jp {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  font-family: var(--font-display);
+}
+
+.kaleid-page .dcard[data-door="blue"] .d-jp {
+  color: var(--door-blue);
+}
+.kaleid-page .dcard[data-door="white"] .d-jp {
+  color: #9a8848;
+}
+.kaleid-page .dcard[data-door="purple"] .d-jp {
+  color: var(--door-purple);
+}
+.kaleid-page .dcard[data-door="black"] .d-jp {
+  color: var(--door-black);
+}
+.kaleid-page .dcard[data-door="yellow"] .d-jp {
+  color: #c49a10;
+}
+.kaleid-page .dcard[data-door="red"] .d-jp {
+  color: var(--door-red);
+}
+
+.kaleid-page .d-cn {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kaleid-page .dgate-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 4px 12px 0;
+  border: 0;
+  width: 100%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent) 10%, white),
+    rgba(255, 255, 255, 0.15)
+  );
+}
+
+.kaleid-page .dgate {
+  height: 148px;
+  width: auto;
+  max-width: 92%;
+  object-fit: contain;
+  outline: none;
+}
+
+.kaleid-page .dbody {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  padding: 12px 14px 16px;
+}
+
+.kaleid-page .dbody .jk {
+  width: 72px;
+  height: 72px;
+}
+
+.kaleid-page .d-song {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.kaleid-page .d-meta {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.kaleid-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: color-mix(in oklab, #5a4a82 45%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+.kaleid-modal-card {
+  --ink: #4a3560;
+  --muted: #7a648c;
+  --lilac: #c4b0f2;
+  --pink: #ff8eb8;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 81;
+  width: min(420px, calc(100% - 24px));
+  padding: 22px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--shadow-card);
+  outline: none;
+  color: var(--ink);
+}
+
+.kaleid-modal-card .diff-tag {
+  display: inline-flex;
+  width: auto;
+  max-width: max-content;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  align-items: center;
+}
+.kaleid-modal-card .diff-tag.mas {
+  background: #9b4fd4;
+}
+.kaleid-modal-card .diff-tag.exp {
+  background: #e84b5a;
+}
+.kaleid-modal-card .diff-tag.bas {
+  background: #3cb85a;
+}
+.kaleid-modal-card .diff-tag.adv {
+  background: #e0a21a;
+}
+.kaleid-modal-card .diff-tag.rem {
+  background: #f2f0f8;
+  color: var(--ink);
+}
+
+.kaleid-modal-card .modal-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: color-mix(in oklab, var(--lilac) 35%, white);
+  color: var(--ink);
+}
+
+.kaleid-modal-card .modal-jk {
+  width: min(200px, 56%);
+  aspect-ratio: 1;
+  margin: 8px auto 0;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.kaleid-modal-card .modal-jk img {
+  outline: none;
+}
+
+.kaleid-modal-card .modal-title {
+  margin: 14px 0 0;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.kaleid-modal-card .modal-artist {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kaleid-modal-card .modal-diffs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.kaleid-modal-card .modal-meta {
+  margin-top: 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.kaleid-modal-card .modal-meta-row {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.kaleid-modal-card .modal-meta-row dt {
+  color: var(--muted);
+}
+
+@media (max-width: 900px) {
+  .kaleid-page .rules {
+    grid-template-columns: 1fr;
+  }
+  .kaleid-page .featured {
+    grid-template-columns: 1fr;
+  }
+  .kaleid-page .doors {
+    grid-template-columns: 1fr 1fr;
+  }
+  .kaleid-page .switcher {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kaleid-page .door-pill {
+    width: 100%;
+    justify-content: center;
+    height: 40px;
+  }
+}
+
+@media (max-width: 520px) {
+  .kaleid-page.page {
+    padding: 16px 14px 48px;
+  }
+  .kaleid-page h1.page-title {
+    font-size: 32px;
+  }
+  .kaleid-page .doors {
+    grid-template-columns: 1fr;
+  }
+  .kaleid-page .life-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kaleid-page .life-cell:nth-child(4) {
+    border-left: 0;
+  }
+  .kaleid-page .dcard {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-areas:
+      "head head"
+      "gate body";
+  }
+  .kaleid-page .dhead {
+    grid-area: head;
+    text-align: left;
+  }
+  .kaleid-page .dgate-wrap {
+    grid-area: gate;
+    background: transparent;
+    padding: 8px 8px 12px 12px;
+    align-items: center;
+  }
+  .kaleid-page .dbody {
+    grid-area: body;
+    background: transparent;
+    grid-template-columns: 52px minmax(0, 1fr);
+    padding: 8px 12px 12px 0;
+  }
+  .kaleid-page .dbody .jk {
+    width: 52px;
+    height: 52px;
+  }
+  .kaleid-page .dgate {
+    height: 108px;
+  }
+}
