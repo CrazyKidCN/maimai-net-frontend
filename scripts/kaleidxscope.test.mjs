@@ -172,3 +172,86 @@ test("key-song titles exist in maidata (extras excluded)", () => {
   assert.ok(!titles.has("封焜の135秒"));
   assert.ok(!titles.has("好きな焼菜発表ドラゴン"));
 });
+
+test("kaleidx jackets are same-origin; extras are vendored on disk", async () => {
+  const { readdir, stat } = await import("node:fs/promises");
+  const { join } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+
+  async function walk(dir) {
+    const out = [];
+    for (const ent of await readdir(dir, { withFileTypes: true })) {
+      const p = join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...(await walk(p)));
+      else if (/\.(ts|tsx|js|css|html)$/.test(ent.name)) out.push(p);
+    }
+    return out;
+  }
+
+  const srcRoot = fileURLToPath(new URL("../src", import.meta.url));
+  for (const file of await walk(srcRoot)) {
+    const src = await readFile(file, "utf8");
+    assert.doesNotMatch(src, /assets2\.lxns\.net/, file);
+    assert.doesNotMatch(src, /LXNS_JACKET/, file);
+    assert.doesNotMatch(src, /diving-fish\.com\/(?:covers|maimai)/, file);
+  }
+
+  const jacket = await readFile(
+    new URL("../src/components/kaleidx-jacket.tsx", import.meta.url),
+    "utf8",
+  );
+  const lib = await readFile(
+    new URL("../src/lib/kaleidxscope.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(lib, /export function guideJacketSrc/);
+  assert.match(lib, /\/covers\//);
+  assert.match(lib, /\/kaleidxscope\/jackets\//);
+  assert.match(jacket, /guideJacketSrc\(song\)/);
+  assert.doesNotMatch(jacket, /https?:\/\//);
+  assert.doesNotMatch(jacket, /lxns/i);
+  assert.doesNotMatch(route, /assets2\.lxns\.net/);
+  assert.doesNotMatch(route, /preconnect/);
+
+  const extras = [
+    [1753, "宙天"],
+    [1809, "Åntinomiε"],
+    [1814, "FLΛME/FRΦST"],
+  ];
+  for (const [id, title] of extras) {
+    assert.match(
+      data,
+      new RegExp(`imageFile: "/kaleidxscope/jackets/${id}\\.png"`),
+      title,
+    );
+    const jacketPath = new URL(
+      `../public/kaleidxscope/jackets/${id}.png`,
+      import.meta.url,
+    );
+    const st = await stat(jacketPath);
+    assert.ok(st.size > 10_000, `${title} jacket size ${st.size}`);
+    const buf = await readFile(jacketPath);
+    assert.equal(buf.readUInt32BE(0), 0x89504e47, `${title} not png`);
+  }
+
+  const extraTitles = new Set(extras.map(([, title]) => title));
+  const listed = new Set();
+  for (const m of data.matchAll(/doorSongTitle:\s*"([^"]+)"/g)) {
+    listed.add(m[1]);
+  }
+  for (const m of data.matchAll(
+    /\{\s*id:\s*\d+,\s*title:\s*"((?:\\.|[^"\\])*)"/g,
+  )) {
+    listed.add(m[1].replaceAll('\\"', '"'));
+  }
+  for (const m of data.matchAll(/title:\s*'((?:\\.|[^'\\])*)'/g)) {
+    listed.add(m[1]);
+  }
+
+  assert.ok(listed.size >= 80, `expected full jacket set, got ${listed.size}`);
+  for (const title of listed) {
+    if (extraTitles.has(title)) continue;
+    const song = maidata.find((s) => s.title === title);
+    assert.ok(song?.image_file, `no image_file for ${title}`);
+  }
+});

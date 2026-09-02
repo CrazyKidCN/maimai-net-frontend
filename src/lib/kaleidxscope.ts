@@ -1,15 +1,11 @@
 import {
+  COVER_URL,
   dxLevel,
   hasDx,
   stdLevel,
   type DiffKey,
   type Song,
 } from "@/data/songs";
-
-export const LXNS_JACKET = (id: number) => {
-  const jacketId = id >= 10000 ? id - 10000 : id;
-  return `https://assets2.lxns.net/maimai/jacket/${jacketId}.png`;
-};
 
 export const DIFF_FULL: { key: DiffKey; label: string }[] = [
   { key: "bas", label: "BASIC" },
@@ -57,6 +53,20 @@ export type GuideSong = {
   chart: "dx" | "std";
   levels: GuideLevels;
 };
+
+/** Same-origin jacket URL: song-DB covers, or vendored kaleidx extras. */
+export function guideJacketSrc(song: Pick<GuideSong, "imageFile">): string {
+  const file = song.imageFile?.trim() ?? "";
+  if (!file) return "";
+  if (
+    file.startsWith("/covers/") ||
+    file.startsWith("/kaleidxscope/jackets/")
+  ) {
+    return file;
+  }
+  if (file.startsWith("/") || file.includes("://")) return "";
+  return COVER_URL(file);
+}
 
 export function levelsFromSong(song: Song): {
   chart: "dx" | "std";
