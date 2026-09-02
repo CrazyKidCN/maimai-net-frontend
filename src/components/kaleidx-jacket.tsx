@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { JacketFallback } from "@/components/cover-art";
-import type { GuideSong } from "@/lib/kaleidxscope";
-import { LXNS_JACKET } from "@/lib/kaleidxscope";
+import { guideJacketSrc, type GuideSong } from "@/lib/kaleidxscope";
 import { cn } from "@/lib/utils";
 
 export function KaleidJacket({
@@ -13,15 +12,12 @@ export function KaleidJacket({
   className?: string;
   eager?: boolean;
 }) {
-  const remote = song.id ? LXNS_JACKET(song.id) : "";
-  const local = song.imageFile ? `/covers/${song.imageFile}` : "";
-  const [src, setSrc] = useState(remote || local);
+  const src = guideJacketSrc(song);
   const [failed, setFailed] = useState(!src);
 
   useEffect(() => {
-    setSrc(remote || local);
-    setFailed(!(remote || local));
-  }, [remote, local]);
+    setFailed(!src);
+  }, [src]);
 
   const placeholder = {
     title: song.title || "?",
@@ -42,13 +38,7 @@ export function KaleidJacket({
         alt=""
         decoding="async"
         loading={eager ? "eager" : "lazy"}
-        onError={() => {
-          if (src === remote && local) {
-            setSrc(local);
-            return;
-          }
-          setFailed(true);
-        }}
+        onError={() => setFailed(true)}
         className="absolute inset-0 size-full object-cover"
       />
     </div>

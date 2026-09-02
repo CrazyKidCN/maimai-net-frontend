@@ -5,8 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SITE_KEYWORDS, breadcrumbs, seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/kaleidxscope")({
-  head: () => {
-    const base = seo({
+  head: () =>
+    seo({
       title: "万花筒攻略 - 舞萌DX国服 KALEIDXSCOPE | maimai-net.cn",
       description:
         "舞萌DX 国服万花筒（KALEIDXSCOPE）Stage 1 攻略：青／白／紫／黒／黄／赤六扇门的发现条件、钥匙条件、LIFE 日程与门曲一览。",
@@ -26,15 +26,7 @@ export const Route = createFileRoute("/kaleidxscope")({
           { name: "万花筒攻略", path: "/kaleidxscope" },
         ]),
       ],
-    });
-    return {
-      ...base,
-      links: [
-        ...base.links,
-        { rel: "preconnect", href: "https://assets2.lxns.net" },
-      ],
-    };
-  },
+    }),
   component: KaleidxRoute,
 });
 
