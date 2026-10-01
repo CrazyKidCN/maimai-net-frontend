@@ -5,7 +5,14 @@ import {
   type GuideSong,
 } from "@/lib/kaleidxscope";
 
-export type DoorId = "blue" | "white" | "purple" | "black" | "yellow" | "red";
+export type DoorId =
+  | "blue"
+  | "white"
+  | "purple"
+  | "black"
+  | "yellow"
+  | "red"
+  | "prism";
 
 export type DoorDef = {
   id: DoorId;
@@ -26,6 +33,11 @@ export type DoorDef = {
   doorSongId: number;
   doorSongTitle: string;
   keySongs: { id: number; title: string }[];
+  /** Nav pill / featured timing, e.g. 10月4号后(预计) */
+  timing?: string;
+  /** Caption under key jackets (e.g. Master Key fragments, not replay list). */
+  keyNote?: string;
+  keyIcon?: string;
 };
 
 const REWARD = "解禁该曲至通常模式，并获得该门碎片";
@@ -40,7 +52,7 @@ export const LIFE_STEPS = [
 ] as const;
 
 export const RULES = [
-  "需要先发现门和获取对应的钥匙才能开始挑战",
+  "需要先发现对应入口并取得钥匙才能开始挑战",
   "国服 LIFE 随着开放时间逐渐放宽",
   "第1～2曲通常随机，第3曲固定门曲",
 ] as const;
@@ -76,6 +88,16 @@ const EXTRA_SONGS: Record<string, GuideSong> = {
     imageFile: "/kaleidxscope/jackets/1814.png",
     chart: "dx",
     levels: { bas: "5", adv: "8", exp: "12+", mas: "14+" },
+  },
+  "World's end BLACKBOX": {
+    id: 11818,
+    title: "World's end BLACKBOX",
+    artist: "打打だいず",
+    category: "舞萌",
+    version: cnVersionFromJp("maimai でらっくす PRiSM PLUS"),
+    imageFile: "/kaleidxscope/jackets/11818.png",
+    chart: "dx",
+    levels: { bas: "7+", adv: "10", exp: "13", mas: "14+" },
   },
 };
 
@@ -316,6 +338,38 @@ export const DOORS: DoorDef[] = [
       { id: 337, title: "鼓動" },
       { id: 212, title: "神室雪月花" },
       { id: 1504, title: "ばかみたい【Taxi Driver Edition】" },
+    ],
+  },
+  {
+    id: "prism",
+    pill: "棱镜塔",
+    title: "プリズムタワー",
+    area: "プリズムエリア",
+    accent: "#5ec4dc",
+    wash: "color-mix(in oklab, #c4b0f2 18%, #7ee0d6 16%, white)",
+    gate: "/kaleidxscope/gates/prism.png",
+    emblem: "/kaleidxscope/emblems/prism.png",
+    discover: "完走 7sRefちほー4",
+    key: "通关青・白・紫・黒・黄・赤六扇门，收集碎片后获得マスターキー（万能钥匙）。发现棱镜塔与万能钥匙都齐了，才能在 KALEIDXSCOPE 中选择プリズムタワー。",
+    openShort: "完走 7sRefちほー4",
+    keyShort: "通关前面六扇门",
+    track1: "7sRefちほー 解禁/课题曲随机（ヨミビトシラズ 不出现）",
+    track2: "7sRefちほー Perfect Challenge 随机",
+    reward:
+      "解禁 World's end BLACKBOX 至通常模式。通关棱镜塔后，会开放下一场 KALEIDXSCOPE 挑战。",
+    doorSongId: 11818,
+    doorSongTitle: "World's end BLACKBOX",
+    timing: "10月4号后(预计)",
+    keyNote:
+      "下列为六扇 Stage-1 门曲（碎片来源）。通关对应的门即可，不必把这些曲再当钥匙曲打一遍。",
+    keyIcon: "/kaleidxscope/key-master.png",
+    keySongs: [
+      { id: 1740, title: "果ての空、僕らが見た光。" },
+      { id: 1745, title: "氷滅の135小節" },
+      { id: 1749, title: "有明/Ariake" },
+      { id: 1753, title: "宙天" },
+      { id: 1809, title: "Åntinomiε" },
+      { id: 1814, title: "FLΛME/FRΦST" },
     ],
   },
 ];

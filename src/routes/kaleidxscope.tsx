@@ -9,7 +9,7 @@ export const Route = createFileRoute("/kaleidxscope")({
     seo({
       title: "万花筒攻略 - 舞萌DX国服 KALEIDXSCOPE | maimai-net.cn",
       description:
-        "舞萌DX 国服万花筒（KALEIDXSCOPE）Stage 1 攻略：青／白／紫／黒／黄／赤六扇门的发现条件、钥匙条件、LIFE 日程与门曲一览。",
+        "舞萌DX 国服万花筒（KALEIDXSCOPE）攻略：青／白／紫／黒／黄／赤六扇门与棱镜塔的发现条件、钥匙条件、LIFE 日程与门曲一览。",
       path: "/kaleidxscope",
       keywords: [
         "万花筒",
@@ -17,6 +17,8 @@ export const Route = createFileRoute("/kaleidxscope")({
         "KALEIDXSCOPE",
         "青の扉",
         "黒の扉",
+        "棱镜塔",
+        "プリズムタワー",
         "舞萌DX万花筒",
         ...SITE_KEYWORDS,
       ],

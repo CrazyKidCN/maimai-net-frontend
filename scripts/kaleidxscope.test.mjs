@@ -44,7 +44,7 @@ test("route and nav use /kaleidxscope and 万花筒攻略", () => {
 
 test("compact vector gates and capsule emblems are on disk", async () => {
   const { readFile, stat } = await import("node:fs/promises");
-  const ids = ["blue", "white", "purple", "black", "yellow", "red"];
+  const ids = ["blue", "white", "purple", "black", "yellow", "red", "prism"];
   for (const id of ids) {
     const gatePath = new URL(`../public/kaleidxscope/gates/${id}.png`, import.meta.url);
     const emblemPath = new URL(
@@ -93,6 +93,10 @@ test("layout uses tall contain-fit portals and mock class names", async () => {
   assert.match(page, /d-songrow/);
   assert.match(page, /openShort/);
   assert.match(page, /keyShort/);
+  assert.match(page, /pill-when/);
+  assert.match(page, /d\.timing/);
+  assert.match(css, /\[data-door="prism"\]/);
+  assert.match(css, /\.pill-when/);
   assert.match(css, /\.feat-gate\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(css, /max-height:\s*176px/);
   assert.doesNotMatch(css, /\.dgate\b/);
@@ -111,7 +115,7 @@ test("layout uses tall contain-fit portals and mock class names", async () => {
   assert.doesNotMatch(page, /预览稿/);
 });
 
-test("page copy is Stage-1 only with CN LIFE-by-day", () => {
+test("page copy covers Stage-1 doors plus Prism Tower, CN LIFE-by-day", () => {
   assert.match(page, /万花筒攻略/);
   assert.match(page, /KALEIDXSCOPE/);
   assert.doesNotMatch(page, /预览稿/);
@@ -121,7 +125,32 @@ test("page copy is Stage-1 only with CN LIFE-by-day", () => {
   assert.match(data, /MASTER 或以上/);
   assert.match(data, /EXPERT 或以上/);
   assert.match(data, /BASIC 或以上/);
-  assert.doesNotMatch(data, /プリズムタワー|希望の扉|Xaleid/);
+  assert.match(data, /プリズムタワー/);
+  assert.match(data, /マスターキー（万能钥匙）/);
+  assert.match(data, /10月4号后\(预计\)/);
+  assert.match(data, /ヨミビトシラズ 不出现/);
+  assert.doesNotMatch(data, /10月1日|10月4日/);
+  assert.doesNotMatch(data, /希望の扉|Xaleid/);
+  assert.doesNotMatch(page, /希望の扉|Xaleid/);
+});
+
+test("prism tower sits immediately after red in DOORS", () => {
+  const ids = [...data.matchAll(/id: "(blue|white|purple|black|yellow|red|prism)"/g)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(ids, [
+    "blue",
+    "white",
+    "purple",
+    "black",
+    "yellow",
+    "red",
+    "prism",
+  ]);
+  assert.match(data, /pill: "棱镜塔"/);
+  assert.match(data, /timing: "10月4号后\(预计\)"/);
+  assert.match(data, /doorSongId: 11818/);
+  assert.match(data, /doorSongTitle: "World's end BLACKBOX"/);
 });
 
 test("black door uses 黒, yellow door uses U+212B", () => {
@@ -134,7 +163,7 @@ test("black door uses 黒, yellow door uses U+212B", () => {
 });
 
 test("door songs resolve from maidata or verified extras, never invent MAS", () => {
-  const extras = new Set(["宙天", "Åntinomiε", "FLΛME/FRΦST"]);
+  const extras = new Set(["宙天", "Åntinomiε", "FLΛME/FRΦST", "World's end BLACKBOX"]);
   const expected = [
     ["果ての空、僕らが見た光。", "13+"],
     ["氷滅の135小節", "14+"],
@@ -142,6 +171,7 @@ test("door songs resolve from maidata or verified extras, never invent MAS", () 
     ["宙天", "14+"],
     ["Åntinomiε", "14+"],
     ["FLΛME/FRΦST", "14+"],
+    ["World's end BLACKBOX", "14+"],
   ];
   for (const [title, mas] of expected) {
     if (extras.has(title)) {
@@ -217,6 +247,7 @@ test("kaleidx jackets are same-origin; extras are vendored on disk", async () =>
     [1753, "宙天"],
     [1809, "Åntinomiε"],
     [1814, "FLΛME/FRΦST"],
+    [11818, "World's end BLACKBOX"],
   ];
   for (const [id, title] of extras) {
     assert.match(
