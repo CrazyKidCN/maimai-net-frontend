@@ -135,7 +135,7 @@ function Featured({
           </p>
         </div>
         <div className="feat-pane">
-          <p className="lbl">门曲</p>
+          <p className="lbl">{door.songLabel ?? "门曲"}</p>
           <button
             type="button"
             onClick={() => onOpen(song)}
@@ -146,6 +146,9 @@ function Featured({
           <p className="feat-title">{song.title}</p>
           <p className="feat-artist">{song.artist}</p>
           <KaleidDiffPills song={song} />
+          {door.featuredNote ? (
+            <p className="feat-note feat-song-note">{door.featuredNote}</p>
+          ) : null}
         </div>
       </div>
 
@@ -183,8 +186,15 @@ function Featured({
           ) : null}
         </Fact>
         <Fact label="第1曲" body={door.track1} />
-        <Fact label="第2曲" body={door.track2} />
-        <Fact label="第3曲" body={`门曲固定 · ${song.title}`} />
+        {(door.trackCount ?? 3) >= 2 && door.track2 ? (
+          <Fact label="第2曲" body={door.track2} />
+        ) : null}
+        {(door.trackCount ?? 3) >= 3 ? (
+          <Fact label="第3曲" body={door.track3 ?? `门曲固定 · ${song.title}`} />
+        ) : null}
+        {door.extraFacts?.map((fact) => (
+          <Fact key={fact.label} label={fact.label} body={fact.body} />
+        ))}
         <Fact label="通关奖励" body={door.reward} />
       </div>
     </section>
