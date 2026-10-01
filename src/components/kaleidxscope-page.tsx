@@ -70,11 +70,14 @@ export function KaleidxscopePage() {
               type="button"
               data-door={d.id}
               onClick={() => selectDoor(d.id)}
-              className={cn("door-pill", on && "is-on")}
+              className={cn("door-pill", on && "is-on", d.timing && "has-when")}
               aria-pressed={on}
             >
               <img src={d.emblem} alt="" className="swatch" width={32} height={32} />
-              {d.pill}
+              <span className="pill-copy">
+                <span className="pill-name">{d.pill}</span>
+                {d.timing ? <span className="pill-when">{d.timing}</span> : null}
+              </span>
             </button>
           );
         })}
@@ -126,6 +129,9 @@ function Featured({
           <img src={door.gate} alt="" className="feat-gate" />
           <p className="feat-kicker">
             {door.title} ・ {door.area}
+            {door.timing ? (
+              <span className="feat-when">{door.timing}</span>
+            ) : null}
           </p>
         </div>
         <div className="feat-pane">
@@ -146,19 +152,35 @@ function Featured({
       <div className="feat-right">
         <Fact label="发现门的条件" body={door.discover} />
         <Fact label="获取钥匙的条件" body={door.key}>
-          <div className="jk-grid">
-            {keys.map((s) => (
-              <button
-                key={`${s.id}-${s.title}`}
-                type="button"
-                title={s.title}
-                onClick={() => onOpen(s)}
-                className="jk"
-              >
-                <KaleidJacket song={s} className="size-full" />
-              </button>
-            ))}
-          </div>
+          {door.keyNote || door.keyIcon ? (
+            <div className="key-extra">
+              {door.keyIcon ? (
+                <img
+                  src={door.keyIcon}
+                  alt=""
+                  className="key-icon"
+                  width={56}
+                  height={56}
+                />
+              ) : null}
+              {door.keyNote ? <p className="feat-note">{door.keyNote}</p> : null}
+            </div>
+          ) : null}
+          {keys.length > 0 ? (
+            <div className="jk-grid">
+              {keys.map((s) => (
+                <button
+                  key={`${s.id}-${s.title}`}
+                  type="button"
+                  title={s.title}
+                  onClick={() => onOpen(s)}
+                  className="jk"
+                >
+                  <KaleidJacket song={s} className="size-full" />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </Fact>
         <Fact label="第1曲" body={door.track1} />
         <Fact label="第2曲" body={door.track2} />
@@ -222,6 +244,7 @@ function DoorCard({
             <p className="d-song">{song.title}</p>
             <p className="d-meta">
               {door.openShort} ・ {door.keyShort}
+              {door.timing ? ` ・ ${door.timing}` : ""}
             </p>
           </div>
         </div>
