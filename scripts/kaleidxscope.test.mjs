@@ -171,6 +171,9 @@ test("prism tower sits immediately after red; Stage 2–3 follow", () => {
   assert.match(data, /国服无需 LINE ARG/);
   assert.match(data, /Critical Perfect/);
   assert.match(data, /Ref:rain \(for 7th Heaven\)/);
+  assert.match(data, /不套用页顶通用表/);
+  assert.match(data, /国服按国际服节奏放宽\(预计\)/);
+  assert.doesNotMatch(data, /国服 LIFE 仍按页顶天数表放宽/);
 });
 
 test("black door uses 黒, yellow door uses U+212B", () => {

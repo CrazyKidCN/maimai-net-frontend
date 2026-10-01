@@ -497,7 +497,7 @@ export const DOORS: DoorDef[] = [
     doorSongTitle: "Xaleid◆scopiX",
     songLabel: "乱码曲",
     featuredNote:
-      "机上显示为 ????????????，此处用官方封面标明真实曲目。ERROR 只打前半；完整版在里门。",
+      "机上曲名显示为 ????????????，封面与定数均为乱码。此处用官方封面标明真实曲目。ERROR 只打前半；完整版在里门。",
     keyNote: "第1曲从下列 Perfect Challenge 池随机。",
     extraFacts: [
       {
@@ -507,11 +507,11 @@ export const DOORS: DoorDef[] = [
     ],
     keySongs: [
       { id: 1739, title: "184億回のマルチトニック" },
-      { id: 0, title: "Deicide" },
-      { id: 0, title: "雨露霜雪" },
-      { id: 0, title: "Feel The Luv" },
-      { id: 0, title: "忙シー日" },
-      { id: 0, title: "Amereistr" },
+      { id: 1810, title: "Deicide" },
+      { id: 1811, title: "雨露霜雪" },
+      { id: 1812, title: "Feel The Luv" },
+      { id: 1813, title: "忙シー日" },
+      { id: 1815, title: "Amereistr" },
     ],
   },
   {
@@ -565,12 +565,17 @@ export const DOORS: DoorDef[] = [
     doorSongTitle: "Xaleid◆scopiX",
     songLabel: "唯一曲",
     timing: "10月4号后(预计)",
-    featuredNote: "长曲，消耗 2 个 TRACK。国服 LIFE 仍按页顶天数表放宽。",
+    featuredNote:
+      "长曲，消耗 2 个 TRACK。里门有独立 LIFE／指定难度日程，不套用页顶通用表。",
     keyNote: "首次通关的 EXTRA。重玩里门不会再出现。",
     extraFacts: [
       {
         label: "首次通关 vs 重玩",
-        body: "未通关时：前半结束后回血，后半按 Critical Perfect 判定掉 LIFE。已通关重玩：全程使用前半 LIFE、中途不停、成绩正常显示。",
+        body: "未通关时：前半结束后回满 LIFE，后半仅 Critical Perfect 不掉 LIFE（Perfect 也会掉）。已通关重玩：全程使用前半 LIFE、中途不停、成绩正常显示，也不再播放 EXTRA。",
+      },
+      {
+        label: "LIFE 日程",
+        body: "国际服首次通关时前半／后半 LIFE 不同，并从 Re:MASTER 逐步放到 MASTER／EXPERT／BASIC。国服按国际服节奏放宽(预计)，以机上为准。",
       },
     ],
     keySongs: [{ id: 11821, title: "Ref:rain (for 7th Heaven)" }],
