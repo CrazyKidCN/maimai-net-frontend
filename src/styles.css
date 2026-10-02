@@ -291,6 +291,9 @@
   --door-yellow: #ffd23c;
   --door-red: #ff4d6d;
   --door-prism: #5ec4dc;
+  --door-error: #7a5cff;
+  --door-hope: #c9a056;
+  --door-final: #b07cff;
   --font-display: "M PLUS Rounded 1c", "Noto Sans SC", sans-serif;
   --radius-xl: 28px;
   --accent: var(--door-blue);
@@ -317,6 +320,15 @@
 }
 .kaleid-page [data-door="prism"] {
   --accent: var(--door-prism);
+}
+.kaleid-page [data-door="error"] {
+  --accent: var(--door-error);
+}
+.kaleid-page [data-door="hope"] {
+  --accent: var(--door-hope);
+}
+.kaleid-page [data-door="final"] {
+  --accent: var(--door-final);
 }
 
 .kaleid-page img,
@@ -505,7 +517,8 @@
 }
 
 .kaleid-page .door-pill.is-on[data-door="white"],
-.kaleid-page .door-pill.is-on[data-door="yellow"] {
+.kaleid-page .door-pill.is-on[data-door="yellow"],
+.kaleid-page .door-pill.is-on[data-door="hope"] {
   color: var(--ink);
 }
 
@@ -595,6 +608,10 @@
   color: var(--muted);
 }
 
+.kaleid-page .feat-song-note {
+  margin-top: 10px;
+}
+
 .kaleid-page .jacket-lg {
   width: 100%;
   aspect-ratio: 1;
@@ -639,6 +656,12 @@
   background: transparent;
   border-radius: 10px;
   overflow: hidden;
+}
+
+.kaleid-page .jk-track {
+  display: block;
+  width: 72px;
+  height: 72px;
 }
 
 .kaleid-page .jk img,
@@ -746,6 +769,15 @@
 }
 .kaleid-page .dcard[data-door="prism"] .d-jp {
   color: #2a8aa8;
+}
+.kaleid-page .dcard[data-door="error"] .d-jp {
+  color: #6a48d4;
+}
+.kaleid-page .dcard[data-door="hope"] .d-jp {
+  color: #9a7a28;
+}
+.kaleid-page .dcard[data-door="final"] .d-jp {
+  color: #8a58d0;
 }
 
 .kaleid-page .d-cn {

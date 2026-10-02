@@ -2,6 +2,7 @@ import {
   COVER_URL,
   dxLevel,
   hasDx,
+  hasStd,
   stdLevel,
   type DiffKey,
   type Song,
@@ -68,17 +69,21 @@ export function guideJacketSrc(song: Pick<GuideSong, "imageFile">): string {
   return COVER_URL(file);
 }
 
-export function levelsFromSong(song: Song): {
+export function levelsFromSong(
+  song: Song,
+  preferDx = true,
+): {
   chart: "dx" | "std";
   levels: GuideLevels;
 } {
-  const preferDx = hasDx(song);
+  const useDx = preferDx ? hasDx(song) : hasStd(song);
+  const chart: "dx" | "std" = useDx ? "dx" : "std";
   const levels: GuideLevels = {};
   for (const { key } of DIFF_FULL) {
-    const lv = preferDx ? dxLevel(song, key) : stdLevel(song, key);
+    const lv = chart === "dx" ? dxLevel(song, key) : stdLevel(song, key);
     if (lv) levels[key] = lv;
   }
-  return { chart: preferDx ? "dx" : "std", levels };
+  return { chart, levels };
 }
 
 export function masLabel(levels: GuideLevels) {
