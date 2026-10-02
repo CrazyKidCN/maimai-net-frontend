@@ -47,6 +47,8 @@ export type DoorDef = {
   doorSongTitle: string;
   doorSongChart?: "dx" | "std";
   keySongs: KeySongRef[];
+  /** Jackets rendered under 第1/2/3曲 instead of the key grid. */
+  trackSongs?: KeySongRef[];
   /** Nav pill / featured timing, e.g. 10月4号后(预计) */
   timing?: string;
   /** Caption under key jackets (e.g. Master Key fragments, not replay list). */
@@ -461,8 +463,7 @@ export const DOORS: DoorDef[] = [
     doorSongId: 11818,
     doorSongTitle: "World's end BLACKBOX",
     timing: "10月4号后(预计)",
-    keyNote:
-      "下列为六扇 Stage-1 门曲（碎片来源）。通关对应的门即可，不必把这些曲再当钥匙曲打一遍。",
+    keyNote: "下列为六扇 Stage-1 门曲（碎片来源）。通关对应的门即可。",
     keyIcon: "/kaleidxscope/key-master.png",
     keySongs: [
       { id: 1740, title: "果ての空、僕らが見た光。" },
@@ -536,8 +537,8 @@ export const DOORS: DoorDef[] = [
     doorSongTitle: "AFTER PANDORA",
     doorSongChart: "std",
     timing: "10月4号后(预计)",
-    keyNote: "三曲固定，不是钥匙曲列表。",
-    keySongs: [
+    keySongs: [],
+    trackSongs: [
       { id: 1736, title: "プリズム△▽リズム", chart: "std" },
       { id: 10835, title: "Believe the Rainbow", chart: "dx" },
       { id: 1819, title: "AFTER PANDORA" },
@@ -592,4 +593,10 @@ export function doorSong(door: DoorDef): GuideSong {
 
 export function keySongsOf(door: DoorDef): GuideSong[] {
   return door.keySongs.map((s) => resolveGuideSong(s.id, s.title, s.chart));
+}
+
+export function trackSongsOf(door: DoorDef): GuideSong[] {
+  return (door.trackSongs ?? []).map((s) =>
+    resolveGuideSong(s.id, s.title, s.chart),
+  );
 }

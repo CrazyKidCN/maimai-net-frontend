@@ -658,6 +658,12 @@
   overflow: hidden;
 }
 
+.kaleid-page .jk-track {
+  display: block;
+  width: 72px;
+  height: 72px;
+}
+
 .kaleid-page .jk img,
 .kaleid-page .jacket-lg img {
   width: 100%;

@@ -138,6 +138,11 @@ test("page copy covers Stage-1 doors plus Prism Tower, CN LIFE-by-day", () => {
   assert.match(data, /AFTER PANDORA/);
   assert.match(page, /trackCount/);
   assert.match(page, /songLabel/);
+  assert.match(page, /trackSongsOf/);
+  assert.match(page, /jk-track/);
+  assert.doesNotMatch(data, /不必把这些曲再当钥匙曲打一遍/);
+  assert.doesNotMatch(data, /不是钥匙曲列表/);
+  assert.doesNotMatch(page, /不必把这些曲再当钥匙曲打一遍/);
 });
 
 test("prism tower sits immediately after red; Stage 2–3 follow", () => {
@@ -174,6 +179,9 @@ test("prism tower sits immediately after red; Stage 2–3 follow", () => {
   assert.match(data, /不套用页顶通用表/);
   assert.match(data, /国服按国际服节奏放宽\(预计\)/);
   assert.doesNotMatch(data, /国服 LIFE 仍按页顶天数表放宽/);
+  assert.match(data, /trackSongs:/);
+  assert.match(data, /title: "プリズム△▽リズム"/);
+  assert.match(data, /title: "Believe the Rainbow"/);
 });
 
 test("black door uses 黒, yellow door uses U+212B", () => {

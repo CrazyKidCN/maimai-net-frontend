@@ -9,6 +9,7 @@ import {
   RULES,
   doorSong,
   keySongsOf,
+  trackSongsOf,
   type DoorDef,
   type DoorId,
 } from "@/data/kaleidxscope";
@@ -21,6 +22,7 @@ export function KaleidxscopePage() {
   const door = DOORS.find((d) => d.id === doorId) ?? DOORS[0];
   const featured = useMemo(() => doorSong(door), [door]);
   const keys = useMemo(() => keySongsOf(door), [door]);
+  const tracks = useMemo(() => trackSongsOf(door), [door]);
 
   const selectDoor = (id: DoorId) => {
     setDoorId(id);
@@ -83,7 +85,13 @@ export function KaleidxscopePage() {
         })}
       </nav>
 
-      <Featured door={door} song={featured} keys={keys} onOpen={setActive} />
+      <Featured
+        door={door}
+        song={featured}
+        keys={keys}
+        tracks={tracks}
+        onOpen={setActive}
+      />
 
       <section className="doors-sec">
         <p className="lbl">DOOR SONGS</p>
@@ -110,13 +118,17 @@ function Featured({
   door,
   song,
   keys,
+  tracks,
   onOpen,
 }: {
   door: DoorDef;
   song: GuideSong;
   keys: GuideSong[];
+  tracks: GuideSong[];
   onOpen: (song: GuideSong) => void;
 }) {
+  const trackCount = door.trackCount ?? 3;
+
   return (
     <section
       id="kaleid-featured"
@@ -185,12 +197,27 @@ function Featured({
             </div>
           ) : null}
         </Fact>
-        <Fact label="第1曲" body={door.track1} />
-        {(door.trackCount ?? 3) >= 2 && door.track2 ? (
-          <Fact label="第2曲" body={door.track2} />
+        <Fact label="第1曲" body={door.track1}>
+          {tracks[0] ? (
+            <TrackJacket song={tracks[0]} onOpen={onOpen} />
+          ) : null}
+        </Fact>
+        {trackCount >= 2 && door.track2 ? (
+          <Fact label="第2曲" body={door.track2}>
+            {tracks[1] ? (
+              <TrackJacket song={tracks[1]} onOpen={onOpen} />
+            ) : null}
+          </Fact>
         ) : null}
-        {(door.trackCount ?? 3) >= 3 ? (
-          <Fact label="第3曲" body={door.track3 ?? `门曲固定 · ${song.title}`} />
+        {trackCount >= 3 ? (
+          <Fact
+            label="第3曲"
+            body={door.track3 ?? `门曲固定 · ${song.title}`}
+          >
+            {tracks[2] ? (
+              <TrackJacket song={tracks[2]} onOpen={onOpen} />
+            ) : null}
+          </Fact>
         ) : null}
         {door.extraFacts?.map((fact) => (
           <Fact key={fact.label} label={fact.label} body={fact.body} />
@@ -199,6 +226,31 @@ function Featured({
       </div>
     </section>
   );
+}
+
+function TrackJacket({
+  song,
+  onOpen,
+}: {
+  song: GuideSong;
+  onOpen: (song: GuideSong) => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={song.title}
+      onClick={() => onOpen(song)}
+      className="jk jk-track"
+    >
+      <KaleidJacket song={song} className="size-full" />
+    </button>
+  );
+}
+
+function hasFactChildren(node: ReactNode): boolean {
+  if (node == null || node === false || node === true) return false;
+  if (Array.isArray(node)) return node.some(hasFactChildren);
+  return true;
 }
 
 function Fact({
@@ -214,7 +266,7 @@ function Fact({
     <div className="feat-block">
       <p className="lbl">{label}</p>
       <p className="feat-body">{body}</p>
-      {children ? <div className="mt-3">{children}</div> : null}
+      {hasFactChildren(children) ? <div className="mt-3">{children}</div> : null}
     </div>
   );
 }
