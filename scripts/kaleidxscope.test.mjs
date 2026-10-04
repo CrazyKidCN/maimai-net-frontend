@@ -130,7 +130,8 @@ test("page copy covers Stage-1 doors plus Prism Tower, CN LIFE-by-day", () => {
   assert.match(data, /BASIC 或以上/);
   assert.match(data, /プリズムタワー/);
   assert.match(data, /マスターキー（万能钥匙）/);
-  assert.match(data, /10月4号后\(预计\)/);
+  assert.match(data, /10月1号后/);
+  assert.doesNotMatch(data, /10月4号后\(预计\)/);
   assert.match(data, /ヨミビトシラズ 不出现/);
   assert.doesNotMatch(data, /10月1日|10月4日/);
   assert.match(data, /希望の扉/);
@@ -165,7 +166,8 @@ test("prism tower sits immediately after red; Stage 2–3 follow", () => {
   assert.match(data, /pill: "表门"/);
   assert.match(data, /pill: "希望之门"/);
   assert.match(data, /pill: "里门"/);
-  assert.match(data, /timing: "10月4号后\(预计\)"/);
+  assert.match(data, /timing: "10月1号后"/);
+  assert.equal([...data.matchAll(/timing: "10月1号后"/g)].length, 3);
   assert.match(data, /doorSongId: 11818/);
   assert.match(data, /doorSongTitle: "World's end BLACKBOX"/);
   assert.match(data, /doorSongTitle: "Xaleid◆scopiX"/);
