@@ -53,6 +53,8 @@ export type DoorDef = {
   timing?: string;
   /** Caption under key jackets (e.g. Master Key fragments, not replay list). */
   keyNote?: string;
+  /** Render 第1/2/3曲 directly under the key jacket grid (表门 PC pool). */
+  tracksUnderKeyPool?: boolean;
   keyIcon?: string;
   /** Left-pane jacket caption. Default 门曲. */
   songLabel?: string;
@@ -487,8 +489,7 @@ export const DOORS: DoorDef[] = [
     key: "通关プリズムタワー即可进入。进入前会提示系统异常。通关表门之前，棱镜塔暂时无法选择（与尚未通关棱镜塔的玩家拼机时除外，须由未通关的一方选择）。",
     openShort: "通关棱镜塔后立即出现",
     keyShort: "无需新钥匙",
-    track1:
-      "PRiSM／PRiSM PLUS Perfect Challenge 随机：184億回のマルチトニック、Deicide、雨露霜雪、Feel The Luv、忙シー日、Amereistr",
+    track1: "PRiSM／PRiSM PLUS Perfect Challenge 随机",
     track2: "已解禁的 KALEIDXSCOPE 门曲随机（六扇门曲 + World's end BLACKBOX）",
     track3:
       "乱码曲（实为 Xaleid◆scopiX 前半）。机上曲名、封面、定数均为乱码；LIFE 下方倒计时约 2:38，归零且仍有 LIFE 即通关。",
@@ -500,6 +501,7 @@ export const DOORS: DoorDef[] = [
     featuredNote:
       "机上曲名显示为 ????????????，封面与定数均为乱码。此处用官方封面标明真实曲目。ERROR 只打前半；完整版在里门。",
     keyNote: "第1曲从下列 Perfect Challenge 池随机。",
+    tracksUnderKeyPool: true,
     extraFacts: [
       {
         label: "通关演出",

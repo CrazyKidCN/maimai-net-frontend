@@ -102,6 +102,7 @@ test("layout uses tall contain-fit portals and mock class names", async () => {
   assert.match(css, /\.pill-when/);
   assert.match(css, /\.feat-gate\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(css, /max-height:\s*176px/);
+  assert.match(css, /\.pool-tracks/);
   assert.doesNotMatch(css, /\.dgate\b/);
   assert.doesNotMatch(css, /dgate-wrap/);
   assert.doesNotMatch(css, /"gate body"/);
@@ -141,6 +142,8 @@ test("page copy covers Stage-1 doors plus Prism Tower, CN LIFE-by-day", () => {
   assert.match(page, /songLabel/);
   assert.match(page, /trackSongsOf/);
   assert.match(page, /jk-track/);
+  assert.match(page, /tracksUnderKeyPool/);
+  assert.match(page, /pool-tracks/);
   assert.doesNotMatch(data, /不必把这些曲再当钥匙曲打一遍/);
   assert.doesNotMatch(data, /不是钥匙曲列表/);
   assert.doesNotMatch(page, /不必把这些曲再当钥匙曲打一遍/);
@@ -184,6 +187,33 @@ test("prism tower sits immediately after red; Stage 2–3 follow", () => {
   assert.match(data, /trackSongs:/);
   assert.match(data, /title: "プリズム△▽リズム"/);
   assert.match(data, /title: "Believe the Rainbow"/);
+});
+
+test("表门 nests 第1/2/3曲 under the Perfect Challenge pool, without duplicate song names", () => {
+  const errorBlock = data.slice(
+    data.indexOf('id: "error"'),
+    data.indexOf('id: "hope"'),
+  );
+  const prismBlock = data.slice(
+    data.indexOf('id: "prism"'),
+    data.indexOf('id: "error"'),
+  );
+  const hopeBlock = data.slice(
+    data.indexOf('id: "hope"'),
+    data.indexOf('id: "final"'),
+  );
+  assert.match(errorBlock, /tracksUnderKeyPool: true/);
+  assert.doesNotMatch(prismBlock, /tracksUnderKeyPool/);
+  assert.doesNotMatch(hopeBlock, /tracksUnderKeyPool/);
+  assert.match(errorBlock, /PRiSM／PRiSM PLUS Perfect Challenge 随机"/);
+  assert.doesNotMatch(errorBlock, /Perfect Challenge 随机：/);
+  assert.doesNotMatch(errorBlock, /184億回のマルチトニック、Deicide/);
+  assert.match(errorBlock, /title: "184億回のマルチトニック"/);
+  assert.match(errorBlock, /title: "Deicide"/);
+  assert.match(errorBlock, /已解禁的 KALEIDXSCOPE 门曲随机/);
+  assert.match(errorBlock, /乱码曲（实为 Xaleid◆scopiX 前半）/);
+  assert.match(page, /pool-tracks/);
+  assert.match(page, /door\.tracksUnderKeyPool/);
 });
 
 test("black door uses 黒, yellow door uses U+212B", () => {

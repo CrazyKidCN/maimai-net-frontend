@@ -127,7 +127,10 @@ function Featured({
   tracks: GuideSong[];
   onOpen: (song: GuideSong) => void;
 }) {
-  const trackCount = door.trackCount ?? 3;
+  const poolTracks = Boolean(door.tracksUnderKeyPool);
+  const trackFacts = (
+    <TrackFacts door={door} song={song} tracks={tracks} onOpen={onOpen} />
+  );
 
   return (
     <section
@@ -196,35 +199,56 @@ function Featured({
               ))}
             </div>
           ) : null}
+          {poolTracks ? <div className="pool-tracks">{trackFacts}</div> : null}
         </Fact>
-        <Fact label="第1曲" body={door.track1}>
-          {tracks[0] ? (
-            <TrackJacket song={tracks[0]} onOpen={onOpen} />
-          ) : null}
-        </Fact>
-        {trackCount >= 2 && door.track2 ? (
-          <Fact label="第2曲" body={door.track2}>
-            {tracks[1] ? (
-              <TrackJacket song={tracks[1]} onOpen={onOpen} />
-            ) : null}
-          </Fact>
-        ) : null}
-        {trackCount >= 3 ? (
-          <Fact
-            label="第3曲"
-            body={door.track3 ?? `门曲固定 · ${song.title}`}
-          >
-            {tracks[2] ? (
-              <TrackJacket song={tracks[2]} onOpen={onOpen} />
-            ) : null}
-          </Fact>
-        ) : null}
+        {poolTracks ? null : trackFacts}
         {door.extraFacts?.map((fact) => (
           <Fact key={fact.label} label={fact.label} body={fact.body} />
         ))}
         <Fact label="通关奖励" body={door.reward} />
       </div>
     </section>
+  );
+}
+
+function TrackFacts({
+  door,
+  song,
+  tracks,
+  onOpen,
+}: {
+  door: DoorDef;
+  song: GuideSong;
+  tracks: GuideSong[];
+  onOpen: (song: GuideSong) => void;
+}) {
+  const trackCount = door.trackCount ?? 3;
+
+  return (
+    <>
+      <Fact label="第1曲" body={door.track1}>
+        {tracks[0] ? (
+          <TrackJacket song={tracks[0]} onOpen={onOpen} />
+        ) : null}
+      </Fact>
+      {trackCount >= 2 && door.track2 ? (
+        <Fact label="第2曲" body={door.track2}>
+          {tracks[1] ? (
+            <TrackJacket song={tracks[1]} onOpen={onOpen} />
+          ) : null}
+        </Fact>
+      ) : null}
+      {trackCount >= 3 ? (
+        <Fact
+          label="第3曲"
+          body={door.track3 ?? `门曲固定 · ${song.title}`}
+        >
+          {tracks[2] ? (
+            <TrackJacket song={tracks[2]} onOpen={onOpen} />
+          ) : null}
+        </Fact>
+      ) : null}
+    </>
   );
 }
 
