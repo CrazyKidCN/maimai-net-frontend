@@ -49,7 +49,7 @@ export type DoorDef = {
   keySongs: KeySongRef[];
   /** Jackets rendered under 第1/2/3曲 instead of the key grid. */
   trackSongs?: KeySongRef[];
-  /** Nav pill / featured timing, e.g. 10月4号后(预计) */
+  /** Nav pill / featured timing, e.g. 10月1号后 */
   timing?: string;
   /** Caption under key jackets (e.g. Master Key fragments, not replay list). */
   keyNote?: string;
@@ -462,7 +462,7 @@ export const DOORS: DoorDef[] = [
       "解禁 World's end BLACKBOX 至通常模式。通关棱镜塔后，会开放下一场 KALEIDXSCOPE 挑战。",
     doorSongId: 11818,
     doorSongTitle: "World's end BLACKBOX",
-    timing: "10月4号后(预计)",
+    timing: "10月1号后",
     keyNote: "下列为六扇 Stage-1 门曲（碎片来源）。通关对应的门即可。",
     keyIcon: "/kaleidxscope/key-master.png",
     keySongs: [
@@ -536,7 +536,7 @@ export const DOORS: DoorDef[] = [
     doorSongId: 1819,
     doorSongTitle: "AFTER PANDORA",
     doorSongChart: "std",
-    timing: "10月4号后(预计)",
+    timing: "10月1号后",
     keySongs: [],
     trackSongs: [
       { id: 1736, title: "プリズム△▽リズム", chart: "std" },
@@ -565,7 +565,7 @@ export const DOORS: DoorDef[] = [
     doorSongId: 11820,
     doorSongTitle: "Xaleid◆scopiX",
     songLabel: "唯一曲",
-    timing: "10月4号后(预计)",
+    timing: "10月1号后",
     featuredNote:
       "长曲，消耗 2 个 TRACK。里门有独立 LIFE／指定难度日程，不套用页顶通用表。",
     keyNote: "首次通关的 EXTRA。重玩里门不会再出现。",
