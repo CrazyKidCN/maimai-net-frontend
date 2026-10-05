@@ -102,7 +102,7 @@ test("layout uses tall contain-fit portals and mock class names", async () => {
   assert.match(css, /\.pill-when/);
   assert.match(css, /\.feat-gate\s*\{[^}]*object-fit:\s*contain/s);
   assert.match(css, /max-height:\s*176px/);
-  assert.match(css, /\.pool-tracks/);
+  assert.doesNotMatch(css, /\.pool-tracks/);
   assert.doesNotMatch(css, /\.dgate\b/);
   assert.doesNotMatch(css, /dgate-wrap/);
   assert.doesNotMatch(css, /"gate body"/);
@@ -142,8 +142,10 @@ test("page copy covers Stage-1 doors plus Prism Tower, CN LIFE-by-day", () => {
   assert.match(page, /songLabel/);
   assert.match(page, /trackSongsOf/);
   assert.match(page, /jk-track/);
-  assert.match(page, /tracksUnderKeyPool/);
-  assert.match(page, /pool-tracks/);
+  assert.match(page, /keySongsUnderTrack1/);
+  assert.match(page, /JacketGrid/);
+  assert.doesNotMatch(page, /tracksUnderKeyPool/);
+  assert.doesNotMatch(page, /pool-tracks/);
   assert.doesNotMatch(data, /不必把这些曲再当钥匙曲打一遍/);
   assert.doesNotMatch(data, /不是钥匙曲列表/);
   assert.doesNotMatch(page, /不必把这些曲再当钥匙曲打一遍/);
@@ -189,7 +191,7 @@ test("prism tower sits immediately after red; Stage 2–3 follow", () => {
   assert.match(data, /title: "Believe the Rainbow"/);
 });
 
-test("表门 nests 第1/2/3曲 under the Perfect Challenge pool, without duplicate song names", () => {
+test("表门 places Perfect Challenge jackets under 第1曲, not under 获取钥匙", () => {
   const errorBlock = data.slice(
     data.indexOf('id: "error"'),
     data.indexOf('id: "hope"'),
@@ -202,18 +204,24 @@ test("表门 nests 第1/2/3曲 under the Perfect Challenge pool, without duplica
     data.indexOf('id: "hope"'),
     data.indexOf('id: "final"'),
   );
-  assert.match(errorBlock, /tracksUnderKeyPool: true/);
-  assert.doesNotMatch(prismBlock, /tracksUnderKeyPool/);
-  assert.doesNotMatch(hopeBlock, /tracksUnderKeyPool/);
-  assert.match(errorBlock, /PRiSM／PRiSM PLUS Perfect Challenge 随机"/);
-  assert.doesNotMatch(errorBlock, /Perfect Challenge 随机：/);
-  assert.doesNotMatch(errorBlock, /184億回のマルチトニック、Deicide/);
+  const finalBlock = data.slice(data.indexOf('id: "final"'));
+  assert.match(errorBlock, /keySongsUnderTrack1: true/);
+  assert.doesNotMatch(prismBlock, /keySongsUnderTrack1/);
+  assert.doesNotMatch(hopeBlock, /keySongsUnderTrack1/);
+  assert.doesNotMatch(finalBlock, /keySongsUnderTrack1/);
+  assert.doesNotMatch(errorBlock, /第1曲从下列 Perfect Challenge 池随机/);
+  assert.doesNotMatch(errorBlock, /tracksUnderKeyPool/);
+  assert.match(
+    errorBlock,
+    /PRiSM／PRiSM PLUS Perfect Challenge 随机：184億回のマルチトニック、Deicide、雨露霜雪、Feel The Luv、忙シー日、Amereistr/,
+  );
   assert.match(errorBlock, /title: "184億回のマルチトニック"/);
   assert.match(errorBlock, /title: "Deicide"/);
   assert.match(errorBlock, /已解禁的 KALEIDXSCOPE 门曲随机/);
   assert.match(errorBlock, /乱码曲（实为 Xaleid◆scopiX 前半）/);
-  assert.match(page, /pool-tracks/);
-  assert.match(page, /door\.tracksUnderKeyPool/);
+  assert.match(page, /keySongsUnderTrack1/);
+  assert.match(page, /track1Pool/);
+  assert.doesNotMatch(page, /pool-tracks/);
 });
 
 test("black door uses 黒, yellow door uses U+212B", () => {
