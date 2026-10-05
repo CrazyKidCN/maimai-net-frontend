@@ -53,6 +53,8 @@ export type DoorDef = {
   timing?: string;
   /** Caption under key jackets (e.g. Master Key fragments, not replay list). */
   keyNote?: string;
+  /** Render keySongs as a jacket grid under 第1曲 (表门 PC pool), not under 获取钥匙. */
+  keySongsUnderTrack1?: boolean;
   keyIcon?: string;
   /** Left-pane jacket caption. Default 门曲. */
   songLabel?: string;
@@ -499,7 +501,7 @@ export const DOORS: DoorDef[] = [
     songLabel: "乱码曲",
     featuredNote:
       "机上曲名显示为 ????????????，封面与定数均为乱码。此处用官方封面标明真实曲目。ERROR 只打前半；完整版在里门。",
-    keyNote: "第1曲从下列 Perfect Challenge 池随机。",
+    keySongsUnderTrack1: true,
     extraFacts: [
       {
         label: "通关演出",

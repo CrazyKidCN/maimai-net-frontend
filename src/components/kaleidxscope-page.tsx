@@ -127,7 +127,7 @@ function Featured({
   tracks: GuideSong[];
   onOpen: (song: GuideSong) => void;
 }) {
-  const trackCount = door.trackCount ?? 3;
+  const keysUnderTrack1 = Boolean(door.keySongsUnderTrack1);
 
   return (
     <section
@@ -167,7 +167,7 @@ function Featured({
       <div className="feat-right">
         <Fact label="发现门的条件" body={door.discover} />
         <Fact label="获取钥匙的条件" body={door.key}>
-          {door.keyNote || door.keyIcon ? (
+          {!keysUnderTrack1 && (door.keyNote || door.keyIcon) ? (
             <div className="key-extra">
               {door.keyIcon ? (
                 <img
@@ -181,50 +181,93 @@ function Featured({
               {door.keyNote ? <p className="feat-note">{door.keyNote}</p> : null}
             </div>
           ) : null}
-          {keys.length > 0 ? (
-            <div className="jk-grid">
-              {keys.map((s) => (
-                <button
-                  key={`${s.id}-${s.title}`}
-                  type="button"
-                  title={s.title}
-                  onClick={() => onOpen(s)}
-                  className="jk"
-                >
-                  <KaleidJacket song={s} className="size-full" />
-                </button>
-              ))}
-            </div>
+          {!keysUnderTrack1 && keys.length > 0 ? (
+            <JacketGrid songs={keys} onOpen={onOpen} />
           ) : null}
         </Fact>
-        <Fact label="第1曲" body={door.track1}>
-          {tracks[0] ? (
-            <TrackJacket song={tracks[0]} onOpen={onOpen} />
-          ) : null}
-        </Fact>
-        {trackCount >= 2 && door.track2 ? (
-          <Fact label="第2曲" body={door.track2}>
-            {tracks[1] ? (
-              <TrackJacket song={tracks[1]} onOpen={onOpen} />
-            ) : null}
-          </Fact>
-        ) : null}
-        {trackCount >= 3 ? (
-          <Fact
-            label="第3曲"
-            body={door.track3 ?? `门曲固定 · ${song.title}`}
-          >
-            {tracks[2] ? (
-              <TrackJacket song={tracks[2]} onOpen={onOpen} />
-            ) : null}
-          </Fact>
-        ) : null}
+        <TrackFacts
+          door={door}
+          song={song}
+          tracks={tracks}
+          track1Pool={keysUnderTrack1 ? keys : []}
+          onOpen={onOpen}
+        />
         {door.extraFacts?.map((fact) => (
           <Fact key={fact.label} label={fact.label} body={fact.body} />
         ))}
         <Fact label="通关奖励" body={door.reward} />
       </div>
     </section>
+  );
+}
+
+function TrackFacts({
+  door,
+  song,
+  tracks,
+  track1Pool,
+  onOpen,
+}: {
+  door: DoorDef;
+  song: GuideSong;
+  tracks: GuideSong[];
+  track1Pool: GuideSong[];
+  onOpen: (song: GuideSong) => void;
+}) {
+  const trackCount = door.trackCount ?? 3;
+
+  return (
+    <>
+      <Fact label="第1曲" body={door.track1}>
+        {track1Pool.length > 0 ? (
+          <JacketGrid songs={track1Pool} onOpen={onOpen} />
+        ) : tracks[0] ? (
+          <TrackJacket song={tracks[0]} onOpen={onOpen} />
+        ) : null}
+      </Fact>
+      {trackCount >= 2 && door.track2 ? (
+        <Fact label="第2曲" body={door.track2}>
+          {tracks[1] ? (
+            <TrackJacket song={tracks[1]} onOpen={onOpen} />
+          ) : null}
+        </Fact>
+      ) : null}
+      {trackCount >= 3 ? (
+        <Fact
+          label="第3曲"
+          body={door.track3 ?? `门曲固定 · ${song.title}`}
+        >
+          {tracks[2] ? (
+            <TrackJacket song={tracks[2]} onOpen={onOpen} />
+          ) : null}
+        </Fact>
+      ) : null}
+    </>
+  );
+}
+
+function JacketGrid({
+  songs,
+  onOpen,
+}: {
+  songs: GuideSong[];
+  onOpen: (song: GuideSong) => void;
+}) {
+  if (songs.length === 0) return null;
+  return (
+    <div className="jk-grid">
+      {songs.map((s) => (
+        <button
+          key={`${s.id}-${s.title}`}
+          type="button"
+          title={s.title}
+          onClick={() => onOpen(s)}
+          className="jk"
+        >
+          <KaleidJacket song={s} className="size-full" />
+        </button>
+      ))}
+    </div>
   );
 }
 
