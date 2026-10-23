@@ -36,6 +36,23 @@ function safeResponseHeaders(upstream: Response): Headers {
   return headers;
 }
 
+/**
+ * AMap JS keys check Referer (and Origin) against the domain whitelist.
+ * Official nginx `proxy_pass` forwards the browser headers; a reconstructed
+ * fetch that only sends `accept` makes restapi.amap.com return 10006
+ * INVALID_USER_DOMAIN. Copy incoming values as-is; never synthesize a site
+ * Referer for callers that omitted one.
+ */
+function createUpstreamHeaders(request: Request): Headers {
+  const headers = new Headers();
+  headers.set("accept", request.headers.get("accept") ?? "application/json");
+  for (const name of ["origin", "referer", "user-agent"] as const) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return headers;
+}
+
 export async function handleAmapServiceProxy(
   request: Request,
   dependencies: AmapProxyDependencies = {},
@@ -50,7 +67,7 @@ export async function handleAmapServiceProxy(
 
   try {
     const upstream = await (dependencies.fetchImpl ?? fetch)(target, {
-      headers: { accept: request.headers.get("accept") ?? "application/json" },
+      headers: createUpstreamHeaders(request),
       signal: AbortSignal.timeout(dependencies.timeoutMs ?? 8_000),
     });
     const body = (await upstream.text()).split(securityCode).join("[redacted]");
