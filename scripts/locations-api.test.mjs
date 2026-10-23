@@ -193,13 +193,19 @@ test("administrative responses cascade and omit store details", async () => {
   );
 });
 
+const AMAP_PROXY_SECRETS = {
+  securityCode: "server-only-test-code",
+  webServiceKey: "web-service-test-key",
+};
+
 test("AMap proxy only forwards fixed service paths and never returns the security code", async () => {
-  const securityCode = "server-only-test-code";
+  const { securityCode, webServiceKey } = AMAP_PROXY_SECRETS;
   let forwardedUrl = "";
   const response = await handleAmapServiceProxy(
     new Request("https://example.com/_AMapService/v3/ip?key=public"),
     {
       securityCode,
+      webServiceKey,
       fetchImpl: async (input) => {
         forwardedUrl = String(input);
         return Response.json({ echoed: String(input) });
@@ -208,17 +214,90 @@ test("AMap proxy only forwards fixed service paths and never returns the securit
   );
   assert.match(forwardedUrl, /^https:\/\/restapi\.amap\.com\/v3\/ip/u);
   assert.match(forwardedUrl, /jscode=server-only-test-code/u);
-  assert.doesNotMatch(await response.text(), /server-only-test-code/u);
+  const body = await response.text();
+  assert.doesNotMatch(body, /server-only-test-code/u);
+  assert.doesNotMatch(body, new RegExp(webServiceKey, "u"));
 
   const rejected = await handleAmapServiceProxy(
     new Request("https://example.com/_AMapService/https://evil.example"),
-    { securityCode, fetchImpl: async () => Response.json({}) },
+    {
+      securityCode,
+      webServiceKey,
+      fetchImpl: async () => Response.json({}),
+    },
   );
   assert.equal(rejected.status, 404);
 });
 
+test("AMap proxy rewrites restapi and webapi key to the Web Service key", async () => {
+  const { securityCode, webServiceKey } = AMAP_PROXY_SECRETS;
+  /** @type {string[]} */
+  const forwardedUrls = [];
+
+  const restapi = await handleAmapServiceProxy(
+    new Request(
+      "https://example.com/_AMapService/v3/ip?key=js-api-public-key&key=also-js&jscode=client-forged&city=440100",
+    ),
+    {
+      securityCode,
+      webServiceKey,
+      fetchImpl: async (input) => {
+        forwardedUrls.push(String(input));
+        return Response.json({
+          status: "1",
+          info: "OK",
+          infocode: "10000",
+          key: webServiceKey,
+          echoed: String(input),
+        });
+      },
+    },
+  );
+
+  const restapiUpstream = new URL(forwardedUrls[0]);
+  assert.equal(
+    restapiUpstream.origin + restapiUpstream.pathname,
+    "https://restapi.amap.com/v3/ip",
+  );
+  assert.equal(restapiUpstream.searchParams.get("key"), webServiceKey);
+  assert.equal(restapiUpstream.searchParams.getAll("key").length, 1);
+  assert.equal(restapiUpstream.searchParams.get("jscode"), securityCode);
+  assert.equal(restapiUpstream.searchParams.getAll("jscode").length, 1);
+  assert.equal(restapiUpstream.searchParams.get("city"), "440100");
+  assert.doesNotMatch(
+    forwardedUrls[0],
+    /js-api-public-key|also-js|client-forged/u,
+  );
+  const restapiBody = await restapi.text();
+  assert.doesNotMatch(restapiBody, new RegExp(webServiceKey, "u"));
+  assert.doesNotMatch(restapiBody, /server-only-test-code/u);
+  assert.match(restapiBody, /\[redacted\]/u);
+
+  const webapi = await handleAmapServiceProxy(
+    new Request(
+      "https://example.com/_AMapService/v4/map/styles?key=js-api-public-key",
+    ),
+    {
+      securityCode,
+      webServiceKey,
+      fetchImpl: async (input) => {
+        forwardedUrls.push(String(input));
+        return Response.json({ status: "1" });
+      },
+    },
+  );
+  const webapiUpstream = new URL(forwardedUrls[1]);
+  assert.equal(
+    webapiUpstream.origin + webapiUpstream.pathname,
+    "https://webapi.amap.com/v4/map/styles",
+  );
+  assert.equal(webapiUpstream.searchParams.get("key"), webServiceKey);
+  assert.equal(webapiUpstream.searchParams.get("jscode"), securityCode);
+  assert.equal(webapi.status, 200);
+});
+
 test("AMap proxy forwards Referer for domain checks and does not leak cookies or jscode", async () => {
-  const securityCode = "server-only-test-code";
+  const { securityCode, webServiceKey } = AMAP_PROXY_SECRETS;
   let forwardedUrl = "";
   /** @type {Headers | undefined} */
   let forwardedHeaders;
@@ -238,6 +317,7 @@ test("AMap proxy forwards Referer for domain checks and does not leak cookies or
     ),
     {
       securityCode,
+      webServiceKey,
       fetchImpl: async (input, init) => {
         forwardedUrl = String(input);
         forwardedHeaders = new Headers(init?.headers);
@@ -252,6 +332,7 @@ test("AMap proxy forwards Referer for domain checks and does not leak cookies or
 
   const upstream = new URL(forwardedUrl);
   assert.equal(upstream.origin + upstream.pathname, "https://restapi.amap.com/v3/ip");
+  assert.equal(upstream.searchParams.get("key"), webServiceKey);
   assert.equal(upstream.searchParams.get("jscode"), securityCode);
   assert.equal(upstream.searchParams.getAll("jscode").length, 1);
   assert.ok(forwardedHeaders);
@@ -271,6 +352,7 @@ test("AMap proxy forwards Referer for domain checks and does not leak cookies or
     new Request("https://example.com/_AMapService/v3/ip?key=public"),
     {
       securityCode,
+      webServiceKey,
       fetchImpl: async (_input, init) => {
         headersWithoutReferer = new Headers(init?.headers);
         return Response.json({
@@ -308,7 +390,8 @@ test("AMap proxy Referer survives Node fetch to an upstream socket", async () =>
         },
       }),
       {
-        securityCode: "server-only-test-code",
+        securityCode: AMAP_PROXY_SECRETS.securityCode,
+        webServiceKey: AMAP_PROXY_SECRETS.webServiceKey,
         fetchImpl: async (_input, init) =>
           fetch(`http://127.0.0.1:${address.port}/v3/ip`, init),
       },
