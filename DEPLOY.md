@@ -97,6 +97,19 @@ curl -fsS http://127.0.0.1:3000/find > /dev/null
 curl -fsS http://127.0.0.1:3000/api/locations > /dev/null
 ```
 
+扫描器常用 `Accept: application/json` 打未知路径或乱发 POST。这些请求必须是 **非 5xx**（404 即可），不要把 `POST /`、`GET /unknown` 记进 5xx：
+
+```bash
+# 应返回 404，不能是 500
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:3000/ -H 'Accept: application/json'
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/unknown -H 'Accept: application/json'
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:3000/graphql -H 'Accept: application/json'
+
+# 真实页面和接口仍应成功（/api/locations 无查询参数时是 400，不是 5xx）
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/find
+curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/api/locations
+```
+
 ## 3. 用 systemd 常驻
 
 将运行期配置写入 `/etc/maimai-net.env`，并把文件权限设为 `600`。不要把真实密钥写入仓库或 systemd unit：
@@ -252,6 +265,9 @@ canonical 用的是 `VITE_PUBLIC_HOSTNAME` 这一个域名，所以务必保留�
 ```bash
 curl -fsS https://maimai-net.cn/find > /dev/null
 curl -fsS https://maimai-net.cn/api/locations > /dev/null
+
+curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://maimai-net.cn/ -H 'Accept: application/json'
+curl -sS -o /dev/null -w '%{http_code}\n' https://maimai-net.cn/unknown -H 'Accept: application/json'
 ```
 
 然后用浏览器打开 `https://maimai-net.cn/find`，确认：
