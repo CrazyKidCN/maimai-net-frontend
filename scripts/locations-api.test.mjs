@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import http from "node:http";
 import test from "node:test";
 
 import {
@@ -282,6 +283,49 @@ test("AMap proxy forwards Referer for domain checks and does not leak cookies or
   );
   assert.equal(headersWithoutReferer?.get("referer"), null);
   assert.equal(headersWithoutReferer?.get("accept"), "application/json");
+});
+
+test("AMap proxy Referer survives Node fetch to an upstream socket", async () => {
+  /** @type {http.IncomingHttpHeaders} */
+  let received = {};
+  const server = http.createServer((req, res) => {
+    received = req.headers;
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ status: "1", info: "OK", infocode: "10000" }));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  try {
+    const response = await handleAmapServiceProxy(
+      new Request("https://example.com/_AMapService/v3/ip?key=public", {
+        headers: {
+          referer: "https://maimai-net.cn/find",
+          origin: "https://maimai-net.cn",
+          "user-agent": "Mozilla/5.0 test",
+          cookie: "session=secret",
+          authorization: "Bearer secret",
+        },
+      }),
+      {
+        securityCode: "server-only-test-code",
+        fetchImpl: async (_input, init) =>
+          fetch(`http://127.0.0.1:${address.port}/v3/ip`, init),
+      },
+    );
+    assert.equal(response.status, 200);
+    assert.equal(received.referer, "https://maimai-net.cn/find");
+    assert.equal(received.origin, "https://maimai-net.cn");
+    assert.equal(received["user-agent"], "Mozilla/5.0 test");
+    assert.equal(received.cookie, undefined);
+    assert.equal(received.authorization, undefined);
+    const body = await response.json();
+    assert.equal(body.infocode, "10000");
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
 });
 
 test("location regeo uses the web service key and returns only 省市区", async () => {
