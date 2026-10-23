@@ -216,6 +216,74 @@ test("AMap proxy only forwards fixed service paths and never returns the securit
   assert.equal(rejected.status, 404);
 });
 
+test("AMap proxy forwards Referer for domain checks and does not leak cookies or jscode", async () => {
+  const securityCode = "server-only-test-code";
+  let forwardedUrl = "";
+  /** @type {Headers | undefined} */
+  let forwardedHeaders;
+  const response = await handleAmapServiceProxy(
+    new Request(
+      "https://example.com/_AMapService/v3/ip?key=public&jscode=client-forged",
+      {
+        headers: {
+          accept: "application/json",
+          referer: "https://maimai-net.cn/find",
+          origin: "https://maimai-net.cn",
+          "user-agent": "Mozilla/5.0 test",
+          cookie: "session=secret",
+          authorization: "Bearer secret",
+        },
+      },
+    ),
+    {
+      securityCode,
+      fetchImpl: async (input, init) => {
+        forwardedUrl = String(input);
+        forwardedHeaders = new Headers(init?.headers);
+        return Response.json({
+          status: "1",
+          info: "OK",
+          infocode: "10000",
+        });
+      },
+    },
+  );
+
+  const upstream = new URL(forwardedUrl);
+  assert.equal(upstream.origin + upstream.pathname, "https://restapi.amap.com/v3/ip");
+  assert.equal(upstream.searchParams.get("jscode"), securityCode);
+  assert.equal(upstream.searchParams.getAll("jscode").length, 1);
+  assert.ok(forwardedHeaders);
+  assert.equal(forwardedHeaders.get("referer"), "https://maimai-net.cn/find");
+  assert.equal(forwardedHeaders.get("origin"), "https://maimai-net.cn");
+  assert.equal(forwardedHeaders.get("user-agent"), "Mozilla/5.0 test");
+  assert.equal(forwardedHeaders.get("accept"), "application/json");
+  assert.equal(forwardedHeaders.get("cookie"), null);
+  assert.equal(forwardedHeaders.get("authorization"), null);
+  assert.equal(forwardedHeaders.get("host"), null);
+  assert.equal(response.status, 200);
+  assert.doesNotMatch(await response.text(), /server-only-test-code/u);
+
+  /** @type {Headers | undefined} */
+  let headersWithoutReferer;
+  await handleAmapServiceProxy(
+    new Request("https://example.com/_AMapService/v3/ip?key=public"),
+    {
+      securityCode,
+      fetchImpl: async (_input, init) => {
+        headersWithoutReferer = new Headers(init?.headers);
+        return Response.json({
+          status: "0",
+          info: "INVALID_USER_DOMAIN",
+          infocode: "10006",
+        });
+      },
+    },
+  );
+  assert.equal(headersWithoutReferer?.get("referer"), null);
+  assert.equal(headersWithoutReferer?.get("accept"), "application/json");
+});
+
 test("location regeo uses the web service key and returns only 省市区", async () => {
   const secret = "web-service-test-key";
   let forwardedUrl = "";
