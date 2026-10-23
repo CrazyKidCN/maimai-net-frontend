@@ -1,14 +1,29 @@
-import { readAmapSecurityJsCode } from "./env.server.ts";
+import {
+  readAmapSecurityJsCode,
+  readAmapWebServiceKey,
+} from "./env.server.ts";
 
 const PROXY_PREFIX = "/_AMapService/";
 
 type AmapProxyDependencies = {
   fetchImpl?: typeof fetch;
   securityCode?: string;
+  webServiceKey?: string;
   timeoutMs?: number;
 };
 
-function createTargetUrl(requestUrl: URL, securityCode: string): URL | null {
+/**
+ * restapi.amap.com / webapi.amap.com are Web 服务 endpoints. The browser
+ * Loader still sends `VITE_AMAP_KEY` (Web端 JS API); forwarding that value as
+ * `key` yields 10009 USERKEY_PLAT_NOMATCH. Replace it with
+ * `AMAP_WEB_SERVICE_KEY` and keep injecting `AMAP_SECURITY_JSCODE`. Drop any
+ * client-supplied jscode.
+ */
+function createTargetUrl(
+  requestUrl: URL,
+  securityCode: string,
+  webServiceKey: string,
+): URL | null {
   if (!requestUrl.pathname.startsWith(PROXY_PREFIX)) return null;
   const targetPath = requestUrl.pathname.slice(PROXY_PREFIX.length);
   if (!/^(v3|v4)\//u.test(targetPath)) return null;
@@ -19,8 +34,10 @@ function createTargetUrl(requestUrl: URL, securityCode: string): URL | null {
     `https://${isCustomMap ? "webapi.amap.com" : "restapi.amap.com"}/${targetPath}`,
   );
   requestUrl.searchParams.forEach((value, key) => {
-    if (key !== "jscode") target.searchParams.append(key, value);
+    if (key === "jscode" || key === "key") return;
+    target.searchParams.append(key, value);
   });
+  target.searchParams.set("key", webServiceKey);
   target.searchParams.set("jscode", securityCode);
   return target;
 }
@@ -34,6 +51,14 @@ function safeResponseHeaders(upstream: Response): Headers {
     upstream.headers.get("cache-control") ?? "private, max-age=60",
   );
   return headers;
+}
+
+function redactSecrets(body: string, secrets: readonly string[]): string {
+  let redacted = body;
+  for (const secret of secrets) {
+    if (secret) redacted = redacted.split(secret).join("[redacted]");
+  }
+  return redacted;
 }
 
 /**
@@ -62,7 +87,12 @@ export async function handleAmapServiceProxy(
   }
 
   const securityCode = dependencies.securityCode ?? readAmapSecurityJsCode();
-  const target = createTargetUrl(new URL(request.url), securityCode);
+  const webServiceKey = dependencies.webServiceKey ?? readAmapWebServiceKey();
+  const target = createTargetUrl(
+    new URL(request.url),
+    securityCode,
+    webServiceKey,
+  );
   if (!target) return new Response("Not Found", { status: 404 });
 
   try {
@@ -70,7 +100,10 @@ export async function handleAmapServiceProxy(
       headers: createUpstreamHeaders(request),
       signal: AbortSignal.timeout(dependencies.timeoutMs ?? 8_000),
     });
-    const body = (await upstream.text()).split(securityCode).join("[redacted]");
+    const body = redactSecrets(await upstream.text(), [
+      securityCode,
+      webServiceKey,
+    ]);
     return new Response(body, {
       status: upstream.status,
       headers: safeResponseHeaders(upstream),

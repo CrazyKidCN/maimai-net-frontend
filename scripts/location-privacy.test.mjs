@@ -69,6 +69,9 @@ test("finder keeps a city selected and fits the map to the chosen region", () =>
   assert.match(modelSource, /\/api\/location-regeo/u);
   assert.doesNotMatch(modelSource, /\/_AMapService\/v3\/geocode\/regeo/u);
   assert.doesNotMatch(mapSource, /VITE_AMAP_KEY[\s\S]{0,80}location-regeo/u);
+  assert.match(mapSource, /import\.meta\.env\.VITE_AMAP_KEY/u);
+  assert.match(mapSource, /serviceHost:\s*`\$\{window\.location\.origin\}\/_AMapService`/u);
+  assert.doesNotMatch(mapSource, /AMAP_WEB_SERVICE_KEY|AMAP_SECURITY_JSCODE/u);
   assert.match(regeoSource, /cache-control": "no-store"/u);
   assert.match(regeoSource, /https:\/\/restapi\.amap\.com\/v3\/geocode\/regeo/u);
   assert.match(mapSource, /geocoder\.getAddress\(\s*position,/u);

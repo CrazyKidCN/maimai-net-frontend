@@ -31,14 +31,14 @@ export VITE_TENCENT_MAP_KEY=你的腾讯位置服务_浏览器_Key
 # 仅服务端使用，负责 JS API 的同源安全代理
 export AMAP_SECURITY_JSCODE=你的_JS_API_安全密钥
 
-# 仅服务端使用：刷新门店坐标，以及 /find 定位时 GET /api/location-regeo 回退
-# 不会进入浏览器或接口响应
+# 仅服务端使用：/_AMapService 转发 restapi/webapi 时改写 key，刷新门店坐标，
+# 以及 /find 定位时 GET /api/location-regeo 回退。不会进入浏览器或接口响应
 export AMAP_WEB_SERVICE_KEY=你的高德_Web服务_Key
 ```
 
 门店坐标的持久化缓存需要设置 `DATABASE_URL`（Postgres/Neon）。未设置时，服务会使用进程内 PGLite，重启后依靠仓库内的坐标快照恢复，不会影响 `/find` 的基础浏览。
 
-浏览器只配置同源 `serviceHost`：`/_AMapService`（高德要求它必须是一级路径）。应用服务按照高德官方规则将 `v3`/`v4` 请求转发到高德，并在服务端追加 `AMAP_SECURITY_JSCODE`；不要在 Nginx 或页面脚本里再写一份明文安全密钥。
+浏览器只配置同源 `serviceHost`：`/_AMapService`（高德要求它必须是一级路径），Loader 仍使用 `VITE_AMAP_KEY`。应用服务将 `v3`/`v4` 请求转发到高德 restapi/webapi，把查询参数 `key` 改写为 `AMAP_WEB_SERVICE_KEY`（JS API Key 直接打 restapi 会返回 10009 USERKEY_PLAT_NOMATCH），并在服务端追加 `AMAP_SECURITY_JSCODE`；不要在 Nginx 或页面脚本里再写一份明文安全密钥。
 
 ## 1. 拿到源码
 
@@ -119,6 +119,7 @@ PORT=3000
 HOST=127.0.0.1
 VITE_AUTH_ENABLED=false
 AMAP_SECURITY_JSCODE=你的_JS_API_安全密钥
+AMAP_WEB_SERVICE_KEY=你的高德_Web服务_Key
 # DATABASE_URL=你的_Postgres_连接串
 ```
 
