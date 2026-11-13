@@ -39,8 +39,8 @@ export const CATEGORIES = [
 
 export const DB_META = {
   version: "Ver.CN1.56-F",
-  updated: "2026.10.30",
-  updatedZh: "2026年10月30日",
+  updated: "2026.11.13",
+  updatedZh: "2026年11月13日",
   source: "国服舞萌DX 微信公众号 maimaiNET",
   repo: "https://github.com/CrazyKidCN/maimaiDX-CN-songs-database",
   domain: "maimai-net.cn",
