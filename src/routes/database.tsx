@@ -176,7 +176,7 @@ function StatsStrip() {
     { label: "收录曲目", value: STATS.total.toLocaleString("zh-CN") },
     { label: "DX 谱面", value: STATS.dx.toLocaleString("zh-CN") },
     { label: "标准谱面", value: STATS.std.toLocaleString("zh-CN") },
-    { label: "2026 新曲", value: String(STATS.latestCount) },
+    { label: "2027 新曲", value: String(STATS.latestCount) },
   ];
   return (
     <section className="mx-auto max-w-6xl px-4 sm:px-6">
