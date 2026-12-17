@@ -38,9 +38,9 @@ export const CATEGORIES = [
 ] as const;
 
 export const DB_META = {
-  version: "Ver.CN1.56-F",
-  updated: "2026.11.13",
-  updatedZh: "2026年11月13日",
+  version: "Ver.CN1.60",
+  updated: "2026.12.17",
+  updatedZh: "2026年12月17日",
   source: "国服舞萌DX 微信公众号 maimaiNET",
   repo: "https://github.com/CrazyKidCN/maimaiDX-CN-songs-database",
   domain: "maimai-net.cn",
@@ -93,7 +93,7 @@ export function computeStats(list: Song[] = songs) {
     std,
     categories: cats,
     versions: vers,
-    latestCount: vers["舞萌DX 2026"] ?? 0,
+    latestCount: vers["舞萌DX 2027"] ?? 0,
   };
 }
 
@@ -122,6 +122,7 @@ export function matchesQuery(song: Song, q: string) {
 }
 
 export const VERSION_GROUPS = [
+  "舞萌DX 2027",
   "舞萌DX 2026",
   "舞萌DX 2025",
   "舞萌DX 2024",
@@ -133,6 +134,7 @@ export const VERSION_GROUPS = [
 ] as const;
 
 export const ALL_VERSIONS = [
+  "舞萌DX 2027",
   "舞萌DX 2026",
   "舞萌DX 2025",
   "舞萌DX 2024",
